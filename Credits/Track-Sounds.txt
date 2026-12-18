@@ -1,0 +1,28 @@
+Apex GT / Road, tyre and weather recordings
+
+BigSoundBank • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts resampled, level matched, filtered and crossfaded for real-time mix. The gravel recording is from a bicycle. Grass is a wind texture. The two car recordings were made inside a vehicle. These are sound-design layers.
+
+shingle.wav  1.91–10.690 s   380–10700 Hz
+https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html
+Original SHA256  369a0502df6ddd49b4ac458d5a5965cb768d640e87109ab5367a68e4e6561a8f
+
+brush.wav  16.91–26.360 s   360–7250 Hz
+https://bigsoundbank.com/wind-in-tall-grass-s0908.html
+Original SHA256  153ec87a4b9889efa6c7fa3c9f7115d24a234f25d3178de0056d8cf7f30cd6c1
+
+screech.wav  4.585–5.885 s   530–5480 Hz
+https://bigsoundbank.com/screeching-tires-4-s2371.html
+Original SHA256  6648d208986d24fb5272710949422ee8c02bd868616a5759cd3f62d4c5ee6b07
+
+glass-rain.wav  12.02–25.220 s   195–8100 Hz
+https://bigsoundbank.com/rain-on-car-windshield-s1295.html
+Original SHA256  f40678cf909f21200e746478021b3be75a7e2a9aa88b0b6c279ce89dc012a42e
+
+roof-rain.wav  24.51–37.250 s   146–6640 Hz
+https://bigsoundbank.com/big-rain-on-car-roof-s1294.html
+Original SHA256  ff9e12b1e04a5f6dce2030bd659d2eda8fc8db91693fd72bf18b899d4177dca1
+
+splash.wav  8.46–18.560 s   670–11320 Hz
+https://bigsoundbank.com/rain-on-puddle-s1290.html
+Original SHA256  412c59465f8b2c1e0d6f5d44b5a38d3b916347d2de2f38f4c2c360cf6788c06c

@@ -1,0 +1,468 @@
+import {locateWheels,advanceCasing,coastWheel} from './ground.js';
+import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/dynamics.mjs';
+import {LEN,route,mod,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
+import {waterAt,patterns,createClimate,advanceClimate,applyClimate,startsWet} from './conditions.js';
+import {chassis,hit,frontEfficiency,advanceVehicle,pursuit,LIMIT,tyres,damageLevel,AERO,tyreGrip,weatherNames,roadGrip,paceBand,paceGrip,waterGrip,rainTyre} from './physics.js';
+import {pitEntry,pitCommit,pitState,service,approachPit,forecastStop,weatherStop,strategyTyre} from './pit.js';
+import {Flashback} from './flashback.js';
+import {qualifyingLine,planForModel,guideScale,offset} from './sprint.js';
+import {CUTSCENE,retireIfNeeded,runOut} from './retirement.js';
+import {spec,roster,selection,vehicles} from './vehicles.js';
+import {followStar,starPlan} from './optimal.js';
+export {LIMIT} from './physics.js';
+
+export const STEP=1/120, START=2.6;
+export const grid=Array.from({length:11},(_,i)=>[i%2?3.1:-3.1,12+9*i]);
+export const levels={
+  easy:{name:'新手',pace:.72,gas:.77,pass:2.5,line:.68,brake:16,boost:false},
+  normal:{name:'标准',pace:.848,gas:.91,pass:3.3,line:.93,brake:20,boost:false},
+  pro:{name:'专业',pace:.957,gas:1,pass:4.1,line:1.08,brake:23,boost:true},
+  ace:{name:'神手',pace:1,gas:1,pass:4.6,line:1.16,brake:28,boost:true}
+};
+export const defaults={pattern:'shower',weather:'clear',line:'off',track:'spa',manual:true,level:'normal',compound:'medium',laps:3,opponents:5,wear:true,tow:true,dirty:true,damage:true,vehicle:'ferrari',number:16};
+export function optionsFor(raw={}){
+  const o={...defaults,...raw};
+  const int=(n,min,max,fallback)=>Number.isInteger(n)?clamp(n,min,max):fallback;
+  return {...selection(raw),pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
+    compound:Object.hasOwn(tyres,o.compound)?o.compound:'medium',
+    laps:int(o.laps,1,20,3),opponents:int(o.opponents,0,grid.length,5),
+    wear:o.wear!==false,tow:o.tow!==false,dirty:o.dirty!==false,damage:o.damage!==false};
+}
+export const gapTo=(a,b)=>mod(b.s-a.s+LEN/2)-LEN/2;
+export function wake(driver,cars,options){
+  let strength=0;
+  if(!driver.retired&&!driver.pit.stage&&(options.tow||options.dirty)){
+    for(const other of cars){
+      if(other===driver||other.finish||other.retired||other.pit.stage)continue;
+      const d=gapTo(driver,other);
+      if(d<5||d>105)continue;
+      const lateral=Math.abs(other.x-driver.x)/(2.6+.022*d);
+      const v=clamp((Math.min(driver.v,other.v)-14)/38);
+      strength=Math.max(strength,v*clamp(1-lateral*lateral)*Math.exp(-(d-5)/39));
+    }
+  }
+  driver.tow=options.tow?strength*spec(driver).tow:0;
+  driver.turbulence=options.dirty?strength:0;
+}
+export const REDLINE=vehicles.ferrari.redline, IDLE=vehicles.ferrari.idle;
+export function drive(speed,model=vehicles.ferrari){
+  const gears=model.gears;
+  const kmh=speed*3.6;
+  let gear=1;
+  while(kmh>gears[gear-1]&&gear<gears.length)gear++;
+  const low=gears[gear-2]||0;
+  const high=gear===gears.length?(model.category==='f1'?390:model.max*1.052):gears[gear-1];
+  const f=clamp((kmh-low)/(high-low));
+  return {gear:kmh<1?'N':gear,rpm:gear===1?lerp(.15,1,f):lerp(.62,1,f)};
+}
+// With the clutch open the engine can rev freely even though wheel speed is zero.
+function engine(c,dt,stagingTime=null){
+  const free=stagingTime!==null;
+  const model=spec(c),{gear,rpm}=drive(c.v,model);
+  const ratio=model.redline/REDLINE;
+  let target;
+  if(free){
+    const t=stagingTime;
+    const warmup=model.idle+ratio*(2100*clamp(t*2)+1100*Math.sin(t*5.9)**2);
+    const launch=ratio*(11000+290*Math.sin(t*17)+145*Math.sin(t*37));
+    target=lerp(warmup,launch,c.gas);
+  }else{
+    const slip=c.gas*Math.max(0,1-c.v/24);
+    target=Math.max(model.idle+slip*4400*ratio,rpm*model.redline);
+  }
+  c.gear=free?1:gear;
+  const response=free?(target>c.rpm?5.7:8.8):(c.v<12?6.6:24);
+  c.rpm=lerp(c.rpm,target,1-Math.exp(-response*dt));
+}
+function newCar(id,compound,entry){
+  const [x,s]=id===0?[0,0]:grid[id-1];
+  return {...entry,id,s,x,blue:null,lapMark:0,lastLap:0,aim:x,pit:pitState(compound),rpm:spec(entry).idle,gear:'N',retired:null,v:0,side:0,yaw:0,steer:0,brake:0,gas:0,acc:0,boost:false,power:spec(entry).hybrid?1:0,
+    contact:0,shunt:0,finish:0,off:false,skid:0,stuck:0,...chassis(compound)};
+}
+function envelope(level,model,weather){
+  const traction=roadGrip(weather);
+  const speeds=new Float32Array(LEN);
+  for(let i=0;i<LEN;i++){
+    const curvature=Math.abs(route[i].k);
+    const aeroCredit=traction*AERO*model.aero*model.grip*lerp(.86,1.43,clamp((.014-curvature)/.005));
+    const reserve=model.category==='f1'?1:.94;
+    const bank=-Math.sign(route[i].k)*route[i].bank;
+    const available=traction*16.8*model.grip*Math.cos(bank)+9.81*Math.sin(bank);
+    const effective=curvature*(Math.cos(bank)-traction*1.6*model.grip*Math.sin(bank));
+    speeds[i]=Math.min(model.category==='f1'?94:model.speedLimit,Math.sqrt(available/Math.max(.0001,effective-aeroCredit)))*level.pace*reserve;
+    if(circuit.id==='daytona')speeds[i]=model.speedLimit*Math.sqrt(traction)*(.67+.33*level.pace);
+  }
+  for(let i=LEN*2-1;i>=0;i--){
+    const v=speeds[(i+1)%LEN];
+    const grip=clamp(1-v*v*Math.abs(route[i%LEN].k)/(model.grip*(20+.005*v*v*model.aero)),.25,1);
+    speeds[i%LEN]=Math.min(speeds[i%LEN],Math.sqrt(v*v+2*traction*grip*(level.brake*.77*model.brake+v*v*.0014*model.aero)));
+  }
+  return speeds;
+}
+const plans=new Map();
+function planFor(level,model,weather){
+  const key=level+'-'+model.key+'-'+weather;
+  if(!plans.has(key))plans.set(key,globalThis.apexPace?.(circuit.id,model.key,roadGrip(weather),LEN,level)||envelope(levels[level],model,weather));
+  return plans.get(key);
+}
+let apexCurvature;
+onCircuit(()=>{
+  plans.clear();
+  apexCurvature=corners.map(([s])=>Math.max(...route.slice(s-50,s+51).map(p=>Math.abs(p.k))));
+});
+function cornerSpeed(turn,c){
+  const curvature=apexCurvature[turn[1]-1];
+  const model=spec(c);
+  if(curvature>.013)return Math.min(turn[4],Math.round(planFor('pro',model,paceBand(c))[turn[0]]*3.6));
+  // A fast bend can require no braking. Account for damaged wings and a wake
+  // instead of always showing the same vehicle-independent corner speed.
+  const wing=Math.min(frontEfficiency(c),
+    (1-.47*c.damage.rear)*(1-.18*c.turbulence));
+  const mu=paceGrip(c)*c.wheels.reduce((sum,w)=>sum+tyreGrip(tyres[c.compound],w),0)*.25*.84*model.grip;
+  const bank=-turn[3]*route[turn[0]].bank;
+  const speed=Math.sqrt(9.81*(mu*Math.cos(bank)+Math.sin(bank))/Math.max(.0001,curvature*(Math.cos(bank)-mu*Math.sin(bank))-AERO*model.aero*mu*wing));
+  return Math.min(model.max,Math.floor(speed*3.6));
+}
+// A car just behind on the road can be almost one or several laps ahead on time.
+export function blueFlags(cars){
+  const active=c=>!c.finish&&!c.retired&&!c.pit.stage&&!c.off&&!c.blocked&&Math.abs(c.yaw)<1.3;
+  for(const c of cars){
+    const previous=c.blue;
+    c.blue=null;
+    if(!active(c))continue;
+    for(const fast of cars){
+      if(fast.s-c.s<LEN-110||!active(fast)||fast.v<8)continue;
+      const gap=gapTo(fast,c),held=previous?.id===fast.id;
+      if(gap< -6||gap>clamp(fast.v*(held?1.7:1.2),22,110)||fast.v<c.v-(held?7:1))continue;
+      if(c.blue&&gap>=c.blue.gap)continue;
+      const side=held?previous.side:Math.abs(c.x)>1?Math.sign(c.x):fast.x>0?-1:1;
+      c.blue={id:fast.id,number:fast.number,gap,side,speed:fast.v};
+    }
+  }
+}
+export function recordCrossing(c,before,time,dt,shortStart){
+  const line=(c.lapMark+1)*LEN;
+  if(before>=line||c.s<line)return;
+  const end=time-dt*(c.s-line)/(c.s-before);
+  if(c.lapMark||!shortStart)c.lastLap=end-(c.crossedAt||0);
+  c.crossedAt=end;c.lapMark++;
+}
+export class Race {
+  constructor(mode='race',options={}){this.reset(mode,options)}
+  reset(mode=this.mode,options=this.options){
+    this.mode=mode;
+    this.options=optionsFor(options);
+    useCircuit(this.options.track);
+    this.star=mode==='star';this.demo=mode==='demo'||this.star;
+    this.length=this.demo?LEN:this.options.laps*LEN;
+    this.rolling=mode==='race'&&(spec(this.options).category==='nascar'||circuit.id==='daytona'||
+      (circuit.id==='sarthe'&&spec(this.options).category==='lemans'));
+    this.startOffset=mode==='race'&&circuit.id==='sarthe'?144.1:0;
+    const duration=this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
+      (this.demo?1:({easy:1.55,normal:1.31,pro:1.17,ace:1.07})[this.options.level]):0;
+    this.climate=createClimate(this.options,duration);
+    this.cars=roster(this.options,mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
+      const car=newCar(id,id?(startsWet(this.options)?'wet':['medium','hard','medium','soft'][id%4]):this.options.compound,entry);
+      car.weather=this.options.weather;
+      applyClimate(car,this.climate);
+      car.s+=this.startOffset;
+      if(this.rolling)car.s-=START*80/3.6;
+      car.wearEnabled=this.options.wear;car.damageEnabled=this.options.damage;
+      return car;
+    });
+    this.me=this.cars[0];
+    if(this.demo){
+      if(this.star){
+        this.me.compound=startsWet(this.options)?'wet':'soft';this.me.wearEnabled=false;
+        this.solution=starPlan(spec(this.me),this.me.weather);followStar(this.me,0);
+      }else this.me.v=planForModel(spec(this.me),paceBand(this.me)).speeds[0];
+      engine(this.me,1);
+    }
+    this.state='ready';this.time=0;this.count=START;this.sectors=[];this.max=0;
+    this.flash=0;this.impact=0;this.oldState='ready';this.rank=this.cars.length;
+    this.brakingFor=0;this.recoveries=0;this.notice=0;this.lastHit=0;
+    this.laps=[];this.lapStart=0;this.lastSplit=0;this.recentLap=0;
+    this.history=new Flashback();this.podium=[];
+  }
+  get lap(){return Math.min(this.length/LEN,1+this.laps.length)}
+  get lapTime(){return this.me.finish?this.laps.at(-1).time:this.time-this.lapStart}
+  seekTurn(id){
+    if(!this.demo||!corners[id-1])return;
+    const paused=this.state==='paused',target=Math.max(0,corners[id-1][0]-(id<=4?202:260));
+    this.reset(this.mode);this.start();
+    // Simulate to the requested approach to preserve speed, energy, and tyre history.
+    while(this.me.s<target&&this.state==='running'&&this.time<490)this.step({gas:0,steer:0,brake:0});
+    if(paused)this.pause();
+  }
+  rewindIncident(){
+    if(!this.me.retired||!this.history.frames.length)return;
+    // A tap returns far enough before impact to brake. Holding keeps scrubbing.
+    const safeTime=this.time-1.6;
+    while(this.history.frames.length>1&&this.history.frames.at(-1).time>safeTime)this.history.frames.pop();
+    this.history.step(this,true);
+    this.state='running';this.oldState='running';
+  }
+  togglePit(){
+    if(this.demo||this.me.pit.stage||this.me.retired||this.state==='finished')return;
+    this.me.pit.planned=!this.me.pit.planned;
+    if(!this.me.pit.planned){
+      this.me.pit.queue=false;
+      this.me.pit.cancelled=Math.floor(this.me.s/LEN);
+    }
+  }
+  cycleTyre(){
+    if(this.me.pit.stage==='box'||this.me.retired||this.state==='finished')return;
+    const list=Object.keys(tyres);
+    this.me.pit.chosen=true;
+    this.me.pit.next=list[(list.indexOf(this.me.pit.next)+1)%list.length];
+  }
+  start(){
+    if(this.state!=='ready')return;
+    if(this.demo){this.state='running';this.count=0}
+    else this.state='countdown';
+  }
+  pause(){
+    if(this.state==='paused')this.state=this.oldState;
+    else if(this.state==='running'||this.state==='countdown'){
+      this.oldState=this.state;this.state='paused';
+    }
+  }
+  recover(c=this.me){
+    if(this.demo||this.state!=='running'||c.finish||c.retired||c.pit.stage)return;
+    const lane=[0,-3.6,3.6,-6,6].find(x=>!this.cars.some(o=>o!==c&&!o.finish&&!o.retired&&
+      gapTo(c,o)<8&&gapTo(c,o)>-14&&Math.abs(x-o.x)<2.4))??0;
+    Object.assign(c,{x:lane,aim:lane,yaw:0,rate:0,side:0,lateral:0,shunt:0,v:0,steer:0,
+      angle:0,acc:0,latAcc:0,off:false,blocked:false,stuck:0,contact:.3});
+    if(!c.id){this.impact=0;this.recoveries++;this.notice=1.4}
+  }
+  get hint(){
+    const c=nextTurn(mod(this.me.s));
+    const d=mod(c[0]-this.me.s);
+    const target=cornerSpeed(c,this.me);
+    const need=(this.me.v**2-(target/3.6)**2)/(48*paceGrip(this.me)*spec(this.me).brake);
+    return {c,d,target,slow:(this.brakingFor===c[1]||d<need+this.me.v*.43+22)&&this.me.v*3.6>target+6};
+  }
+  step(input,dt=STEP){
+    if(this.me.retired&&input.rewind){this.rewindIncident();return}
+    if(this.state==='retiring'){
+      this.advanceField(null,dt);
+      if(this.me.retired.elapsed>=CUTSCENE)this.state='retired';
+      return;
+    }
+    if(this.state==='countdown'){
+      this.count-=dt;
+      this.me.gas=clamp(input.gas||0);
+      if(this.rolling){
+        for(const c of this.cars){
+          c.v=80/3.6;c.s=this.startOffset+(c.id?grid[c.id-1][1]:0)-Math.max(this.count,0)*c.v;
+          advanceCasing(c,dt);for(const w of c.wheels)coastWheel(w,c.v*dt);
+        }
+        engine(this.me,dt);
+      }else engine(this.me,dt,START-this.count);
+      if(this.count>1e-7)return;
+      this.state='running';this.count=0;
+    }
+    if(this.state!=='running')return;
+    if(this.history.step(this,!!input.rewind))return;
+    this.time+=dt;this.impact=Math.max(0,this.impact-dt*2.5);
+    this.flash=Math.max(0,this.flash-dt);this.notice=Math.max(0,this.notice-dt);
+    this.advanceField(input,dt);
+    if(this.me.retired){
+      this.state='retiring';this.rank=null;this.flash=0;
+      return;
+    }
+    const p=this.me,warning=this.hint;
+    this.brakingFor=warning.slow?warning.c[1]:0;
+    this.rank=1+this.cars.slice(1).filter(c=>!c.retired&&(c.finish?(!p.finish||c.finish<p.finish):c.s>p.s)).length;
+    this.max=Math.max(this.max,p.v*3.6);
+    if(p.s>=this.laps.length*LEN+splits[this.sectors.length]){
+      const end=p.finish||this.time;
+      const current=end-this.lapStart;
+      this.lastSplit=current-(this.sectors.at(-1)||0);
+      this.sectors.push(current);this.flash=2.4;
+      if(this.sectors.length===3){
+        this.laps.push({time:current,sectors:this.sectors});
+        this.recentLap=end;
+        if(!p.finish){this.sectors=[];this.lapStart=end}
+      }
+    }
+    if(p.finish){
+      this.state='finished';
+      this.results=this.classify();this.partials();
+    }
+  }
+  advanceField(input,dt){
+    advanceClimate(this.climate,this.time,this.cars,offset);
+    if(this.cars.length>1&&this.length>LEN)blueFlags(this.cars);
+    for(const c of this.cars)if(!c.finish)wake(c,this.cars,this.options);
+    for(const car of this.cars){
+      if(car.finish)continue;
+      advanceCasing(car,dt);
+      applyClimate(car,this.climate);actuate(car,spec(car),dt,car.id||this.demo?null:input);
+      if(this.star){followStar(car,this.time);locateWheels(car,spec(car),this.climate);engine(car,dt);continue}
+      retireIfNeeded(car,this.time);
+      if(car.retired){runOut(car,dt);continue}
+      if(!this.demo&&(this.climate.dynamic||car.water||rainTyre(car.compound)))
+        weatherStop(car,this.climate,this.time,this.length);
+      const before=car.s;
+      if(!car.pit.stage&&car.pit.queue&&car.pit.planned&&!approachPit(car,this.cars,this.time))continue;
+      if(car.pit.stage){
+        service(car,dt,this.cars);
+        locateWheels(car,spec(car),this.climate);
+        if(['lane','box','in','out','waiting'].includes(car.pit.stage))
+          for(const t of car.wheels)t.surface='apron';
+      }else{
+        const command=car.id?this.robot(car,dt):input;
+        if(!car.id&&!this.options.manual){
+          const boundary=halfRoad-.75;
+          car.aim=clamp(car.aim+input.steer*dt*Math.min(13,car.v*.34),-boundary,boundary);
+          if(car.off&&!input.steer)car.aim*=Math.exp(-dt*2);
+        }
+        const angle=car.id||!this.options.manual?pursuit(car,car.aim):null;
+        const impact=this.demo||car.id&&this.options.level==='ace'?
+          qualifyingLine(car,this.cars,dt,!!this.demo,this.climate):advanceVehicle(car,command,dt,angle,this.climate);
+        if(!car.id&&impact){this.impact=impact;this.lastHit=this.time}
+        if(impact)retireIfNeeded(car,this.time);
+        if(car.retired)continue;
+        if(!car.id&&!this.demo)forecastStop(car,this.length,this.startOffset);
+        if(mod(car.s)>=pitCommit&&mod(before)<pitEntry&&car.s>before){
+          if(car.id&&mod(before)<pitCommit&&car.s<this.length-LEN){
+            const wear=Math.max(...car.wheels.map(t=>t.wear));
+            car.pit.planned=!!car.pit.weatherChoice||car.wheels.some(t=>t.flat)||wear>(car.compound==='soft'?.39:.49)||car.damage.front>.4||car.wheels.some(t=>t.damage>.4);
+            car.pit.next=car.pit.weatherChoice||strategyTyre(car,this.climate,this.time,this.length);
+          }
+          if(car.pit.planned)approachPit(car,this.cars,this.time);
+        }
+      }
+      recordCrossing(car,before,this.time,dt,this.startOffset);
+      if(car.id&&!car.pit.stage&&car.wheels.some(t=>t.flat)&&car.s<this.length-LEN)car.pit.planned=true;
+      if(!car.id){engine(car,dt);engineDisplay(car,spec(car));}
+      if(car.s>=this.length){
+        car.finish=this.time-dt*(car.s-this.length)/Math.max(1e-6,car.s-before);
+        car.s=this.length;
+      }
+      if(car.id&&!car.pit.stage){
+        car.stuck=(car.v<2||Math.abs(car.yaw)>1.38)?car.stuck+dt:0;
+        if(car.stuck>2.25)this.recover(car);
+      }
+    }
+    for(let i=1;i<this.cars.length;i++)for(let j=0;j<i;j++)this.collide(this.cars[i],this.cars[j]);
+  }
+  partials(){const update=this.results.next();this.podium=update.value;if(update.done)this.results=null;}
+  *classify(){
+    // Run the outstanding podium places to the line without changing the player's clock.
+    const sim=Object.create(Race.prototype);
+    sim.state='running';sim.climate=structuredClone(this.climate);sim.startOffset=this.startOffset;
+    sim.cars=structuredClone(this.cars);sim.me=sim.cars[0];
+    sim.options=this.options;sim.time=this.time;sim.length=this.length;
+    const wanted=Math.min(3,sim.cars.length);let next=0;
+    while(sim.time<this.time+185&&sim.cars.filter(c=>c.finish).length<wanted&&sim.cars.some(c=>!c.finish&&!c.retired)){
+      sim.time+=STEP;sim.advanceField(null,STEP);if(++next===4){next=0;yield sim.cars.filter(c=>c.finish).sort((a,b)=>a.finish-b.finish).slice(0,3).map(c=>({id:c.id,finish:c.finish,vehicle:c.vehicle,number:c.number}));}
+    }
+    return sim.cars.filter(c=>c.finish).sort((a,b)=>a.finish-b.finish).slice(0,3)
+      .map(c=>({id:c.id,finish:c.finish,vehicle:c.vehicle,number:c.number}));
+  }
+  robot(c,dt){
+    const i=Math.floor(c.s),pos=mod(i),k=route[mod(i+13+Math.round(c.v*.14))].k;
+    const config=levels[this.options.level];
+    const skill=.916+.08*(c.id/Math.max(1,this.cars.length-1));
+    let aim=clamp(k*132,-2.15,2.15)*config.line+Math.sin(c.s*.008+c.id*4)*.47;
+    aim=lerp((c.id%2?-1:1)*3.1,aim,clamp((c.s-73)/128));
+    const band=paceBand(c),wetTyre=rainTyre(c.compound);
+    let v=planFor(this.options.level,spec(c),band)[mod(pos+Math.round(c.v*.14))]*skill;
+    if(wetTyre||c.water>.04){
+      // Look ahead for standing water or a drying patch. Hot treaded tyres
+      // have less reserve on a dry racing line even before the next stop.
+      const film=waterAt(this.climate,c.s+c.v*.69,aim);
+      const usable=Math.min(paceGrip(c),waterGrip(c.compound,film,c.v));
+      const care=wetTyre&&c.water<.32?.89:.97;
+      v*=care*Math.min(1,guideScale(c)*Math.sqrt(usable/band));
+    }
+    for(const other of this.cars){
+      if(other===c||other.finish||other.retired?.elapsed>=CUTSCENE||other.pit.stage)continue;
+      const gap=gapTo(c,other);
+      const closing=Math.max(0,c.v-other.v);
+      if(gap>12+c.v*config.pass*.12+closing*.91||gap< -5.6)continue;
+      if(Math.abs(other.x-aim)<2.76&&gap>0){
+        const side=other.x>3?-1:other.x< -3?1:c.x>other.x?1:-1;
+        aim=clamp(other.x+side*3.12,-5.1,5.1);
+      }
+      if(gap>0&&gap<16+closing*.5&&Math.abs(other.x-c.x)<2.35)v=Math.min(v,other.v+gap-7);
+    }
+    if(c.blue){
+      const alongside=this.cars.some(o=>o!==c&&!o.finish&&!o.retired&&!o.pit.stage&&Math.abs(gapTo(c,o))<7);
+      aim=alongside?c.x:c.blue.side*Math.min(4.45,halfRoad-1.65);
+      v=Math.min(v,Math.max(8,c.blue.speed*.78));
+    }else{
+      const slow=this.cars.find(o=>o.blue?.id===c.id&&o.blue.gap>4);
+      if(slow)aim=-slow.blue.side*2.1;
+    }
+    if(c.damage.front||c.damage.nose||c.damage.rear)v*=1-.265*c.damage.front-.1*(c.damage.nose||0)-.14*c.damage.rear;
+    if(c.wheels.some(t=>t.flat))v=Math.min(v,24);
+    c.aim=lerp(c.aim,aim,1-Math.exp(-dt*config.pass));
+    if(c.off)v=Math.min(v,13);
+    const boost=spec(c).manualERS&&config.boost&&c.v>46&&Math.abs(k)<.0014&&v>c.v+4;
+    const gasLimit=wetTyre||c.water>.04?clamp(.54*paceGrip(c)+c.v*.014,.39,1):1;
+    return {gas:clamp((v-c.v)*.92)*config.gas*gasLimit,brake:clamp((c.v-v)*.52,0,c.blue&&v>=c.blue.speed*.77?.23:1),boost:!c.blue&&boost};
+  }
+  collide(a,b){
+    if(a.finish||b.finish)return;
+    if(a.retired||b.retired){
+      const obstacle=a.retired?a:b,active=a.retired?b:a;
+      if(active.retired||active.pit.stage||obstacle.retired.elapsed>=CUTSCENE)return;
+      const gap=gapTo(active,obstacle);
+      const width=2.14+1.51*Math.abs(Math.sin(obstacle.yaw));
+      if(gap>0&&gap<5.55&&Math.abs(active.x-obstacle.x)<width){
+        const impact=Math.max(0,active.v-obstacle.v);
+        active.s=Math.max(0,active.s+gap-5.55);
+        active.v=Math.min(active.v,obstacle.v);
+        if(impact>1&&active.contact<=0){
+          hit(active,'front',impact);active.contact=.32;
+          if(!active.id){this.impact=clamp(impact*.03);this.lastHit=this.time}
+          retireIfNeeded(active,this.time);
+        }
+      }
+      return;
+    }
+    if(a.pit.stage&&b.pit.stage)return; // Managed by the through-lane queue and reserved stalls.
+    if(a.pit.stage||b.pit.stage){
+      const pit=a.pit.stage?a:b,track=pit===a?b:a;
+      if(pit.x*circuit.side>12.95||pit.pit.stage==='lane'||(pit.pit.stage==='entry'&&mod(pit.s)>=pitEntry+43))return;
+      const d=gapTo(pit,track);
+      if(track.pit.planned&&track.pit.queue)return;
+      if(Math.abs(d)<6.3&&Math.abs(track.x-pit.x)<2.65){
+        track.x=clamp(pit.x+(track.x>pit.x?2.65:-2.65),-LIMIT,LIMIT);
+        if(Math.abs(track.x-pit.x)<2.3)track.x=pit.x-2.65;
+        track.shunt=track.x<pit.x?-2:2;
+      }
+      return;
+    }
+    const along=gapTo(b,a),across=a.x-b.x;
+    if(Math.abs(along)>=5.35||Math.abs(across)>=2.07)return;
+    let speed;
+    if((5.35-Math.abs(along))<2.07-Math.abs(across)){
+      const [front,back]=along>0?[a,b]:[b,a];
+      back.s=Math.max(0,back.s+Math.abs(along)-5.35);
+      speed=Math.max(0,back.v-front.v);
+      if(speed>0){
+        if(back.contact<=0)hit(back,'front',speed);
+        if(front.contact<=0)hit(front,'rear',speed);
+        back.v=Math.max(0,front.v-speed*.12);
+        front.v=Math.min(100,front.v+speed*.28);
+      }
+    }else{
+      const side=across<0?-1:1,correction=(2.075-Math.abs(across))*.5;
+      speed=Math.max(0,(b.side-a.side)*side);
+      if(a.contact<=0)hit(a,'body',speed,-side);
+      if(b.contact<=0)hit(b,'body',speed,side);
+      a.x=clamp(a.x+side*correction,-LIMIT,LIMIT);
+      b.x=clamp(b.x-side*correction,-LIMIT,LIMIT);
+      a.shunt=side*2.2;b.shunt=-a.shunt;
+    }
+    if(speed>1){
+      retireIfNeeded(a,this.time);retireIfNeeded(b,this.time);
+      if(!b.id&&b.contact<=0){this.impact=clamp(.21+speed*.023);this.lastHit=this.time}
+      a.contact=Math.max(a.contact,.25);b.contact=Math.max(b.contact,.25);
+    }
+  }
+}

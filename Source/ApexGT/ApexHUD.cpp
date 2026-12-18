@@ -1,6 +1,7 @@
 #include "ApexSession.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
+#include "TextureResource.h"
 #include "Fonts/SlateFontInfo.h"
 
 using namespace Apex;
@@ -175,6 +176,8 @@ struct FBoard
     }
     void Backdrop(Col Color){Box(Left,Top,Wide,Tall,Color);}
     void DrawReady();
+    void DrawCoach();
+    void DrawWelcome(bool Done);
     void DrawTrack();
     void DrawSetup();
     void DrawGarage();
@@ -210,48 +213,149 @@ void FBoard::DrawOptions(){
     Tile("quality",I(F,"quality")==3?TEXT("F1  LUMEN"):I(F,"quality")==2?TEXT("F1   极致"):I(F,"quality")==1?TEXT("F1   高清"):TEXT("F1   流畅"),96);
 }
 void FBoard::DrawReady(){
-    Gradient(Left,Top,Wide,184,Fade(Ink,.72),Fade(Ink,0),true);
-    Gradient(Left,Top,208-Left,Tall,Fade(RGB(0x070c14),.97),Fade(RGB(0x070c14),.93));
-    Gradient(208,Top,503,Tall,Fade(RGB(0x070c14),.93),Fade(RGB(0x070c14),0));
-    Gradient(Left,660,Wide,240-Top,Fade(Ink,0),Fade(Ink,.93),true);
-    Insignia(60,58);Box(272,44,1,28,Stroke);
-    Label(TEXT("赛道极速"),291,57,21,White);
-    DrawOptions();
-    Flag(T,66,159,35);
-    Label(Str(T,"country")+TEXT("     /     ")+Str(T,"code"),116,168,18,White,0);
+    const bool Race=Mode=="race",Dyn=Str(Opt,"weather")=="dynamic";
     const auto Id=Str(T,"id");
-    Label(Id=="spa"?TEXT("斯帕"):Id=="sarthe"?TEXT("勒芒 · 萨尔特"):TEXT("戴通纳"),62,231,63,White,0,0,495);
-    Label(Str(T,"full"),64,293,32,White,3,0,503);
-    Box(66,323,52,4,Red,3);
-    const bool Race=Mode=="race";
-    const FString Length=Km(Num(T,"length"));
-    Label(Length+TEXT("     /     ")+Dig(Arr(T,"corners").Num())+TEXT(" 个弯道     /     ")+Dig(I(Opt,"laps"))+TEXT(" 圈     /     ")+ClimateName(Opt),66,357,20,Soft,0);
-    const auto Body=Str(V,"label");
-    const auto Tag=HashNum(I(C,"number"));
-    Label(Body+TEXT("     /     ")+Tag,67,420,19,Red,1);
-    Label(Str(V,"name"),65,460,31,White,0,0,465);
-    Label(Str(V,"engine")+TEXT("    ·    ")+Dig(Arr(V,"gears").Num())+TEXT(" 速    ·    ")+TyreName(Data,Str(C,"compound")),66,501,18,Soft,2,0,488);
-    Button(66,548,174,51,TEXT("选择赛车"),"J","J");
-    Button(251,548,174,51,TEXT("选择赛道"),"K","K");
-    Button(66,611,174,51,Race?TEXT("正赛"):TEXT("单人计时"),"mode","TAB");
-    Button(251,611,174,51,TEXT("赛前设置"),"G","G");
-    Button(64,693,360,70,Race?TEXT("开始比赛"):TEXT("开始计时"),"Enter","ENTER",true);
+    const auto Circuit=Id=="spa"?Cn(TEXT("斯帕")):Id=="sarthe"?Cn(TEXT("勒芒 · 萨尔特")):Cn(TEXT("戴通纳"));
+    const Col Shadow=RGB(0x070b12);
+    const int Focus=I(F,"homeIndex");
+    Gradient(Left,Top,Wide,168-Top,Fade(Shadow,.94),Fade(Shadow,0),true);
+    Gradient(Left,Top,268-Left,Tall,Fade(Shadow,.96),Fade(Shadow,.87));
+    Gradient(268,Top,483,Tall,Fade(Shadow,.87),Fade(Shadow,0));
+    Gradient(Left,526,Wide,252,Fade(Shadow,0),Fade(Shadow,.95),true);
+    Box(Left,778,Wide,122-Top,Fade(Shadow,.97));
+    Insignia(63,55,.96);Box(260,41,1,29,Stroke);
+    Label(TEXT("赛道极速"),282,54,21);
+    DrawOptions();
+    Box(62,104,1475,1,Stroke);
+    Flag(T,63,156,42);
+    Label(Str(T,"country")+TEXT("     /     ")+Str(T,"code"),125,168,20,Soft,3);
+    Label(Circuit,57,246,82,White,0,0,539);
+    Label(Str(T,"full"),60,317,32,White,1,0,585);
+    Box(64,363,84,5,Red,3);
+    Label(Km(Num(T,"length"))+TEXT("     /     ")+Dig(Arr(T,"corners").Num())+TEXT(" 个弯道"),63,407,23,White,0);
+    Label(Race?Dig(I(Opt,"laps"))+TEXT(" 圈     /     ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时   /   无对手"),63,445,20,Soft,2);
     const double Best=Num(F,"best");
-    Label(Best>0?TEXT("个人最快圈   ")+Clock(Best):Race?Dig(I(Opt,"opponents"))+TEXT(" 辆对手    /    ")+(Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向")):TEXT("单人计时挑战"),68,799,18,Soft,2,0,405);
+    if(Best>0)Label(TEXT("个人最快     ")+Clock(Best),63,493,22,Green,3);
     const auto& Results=Arr(Obj(Data,"lapData"),Id+TEXT("/")+Str(C,"vehicle")+LapKey(Opt));
-    for(int k=0;k<2;k++){
-        const double X=1012+265*k,Y=746;
-        bool Hover=Hit(X,Y,248,86,k?"O":"L");
-        Box(X,Y,248,86,Hover?Panel2:Fade(Ink,.84));
-        Box(X,Y,248,3,k?Blue:Green);
-        Label(k?TEXT("星辰一圈"):TEXT("神手示范"),X+18,Y+27,19,White);
-        Keycap(X+201,Y+29,k?"O":"L");
-        Label(Str(Opt,"weather")=="dynamic"?TEXT("随天气变化"):Clock(D(Results,k)),X+16,Y+60,28,k?Blue:Green,3);
-        Label(k?"STAR LAP":"PRO LAP",X+229,Y+61,13,Muted,0,1);
+    auto Action=[&](int Index,double X,double Width,FString Title,FString Note,FString Key,FString Control){
+        constexpr double Y=687,H=105;
+        const bool Hot=Hit(X,Y,Width,H,Control);
+        const bool Strong=Index==0;
+        const Col Fill=Strong?(Hot?RGB(0xff3b49):RGB(0xdd1534)):Hot?RGB(0x29394c):Focus==Index?RGB(0x213044):RGB(0x151e2b,.956f);
+        Box(X,Y,Width,H,Fill,Strong?10.:0.);
+        if(!Strong)Box(X,Y,Width,3,Focus==Index?Red:Hot?White:Stroke);
+        if(Index==Focus&&Index!=0)Frame(X,Y,Width,H,White,2.);
+        const double KeyW=Key.Len()>1?62.:30.;
+        Label(Title,X+23,Y+35,Strong?30:23,White,0,0,Width-KeyW-53);
+        Label(Note,X+23,Y+75,Strong?19:18,Strong?White:Soft,2,0,Width-40);
+        Keycap(X+Width-KeyW-15,Y+36,Key,KeyW,White);
+    };
+    const auto ModelName=Str(V,"name");
+    const FString Number=HashNum(I(C,"number"));
+    Box(63,548,5,89,Red,3);
+    Label(Str(V,"label")+TEXT("     /     ")+Number+TEXT("     /     ")+TyreName(Data,Str(C,"compound")),89,562,19,Soft);
+    Label(ModelName,86,611,38,White,0,0,498);
+    Action(0,62,326,Race?TEXT("开始比赛"):TEXT("开始计时"),Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向"),"ENTER","start");
+    Action(1,409,219,TEXT("选择赛车"),Str(V,"engine"),"J","J");
+    Action(2,638,202,TEXT("选择赛道"),Circuit,"K","K");
+    Action(3,850,232,TEXT("赛道天气"),(Dyn?Cn(TEXT("动态  ·  ")):FString())+ClimateName(Opt),"Y","weatherMenu");
+    Action(4,1092,210,TEXT("赛前设置"),Yes(Obj(Opt,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"G","G");
+    Action(5,1312,225,TEXT("比赛模式"),Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
+    for(int j=0;j<3;j++){
+        const double X=61+326*j,W=j==2?252.:307.;
+        const bool Hot=Hit(X,812,W,57,j==0?"L":j==1?"O":"U");
+        const auto Tint=j==0?Green:j==1?Blue:Gold;
+        if(Hot||Focus==6+j){Box(X,812,W,57,Panel2);Box(X,866,W,3,Tint);}
+        Keycap(X+10,841,j==0?"L":j==1?"O":"U",30,Tint);
+        Label(j==0?TEXT("神手示范"):j==1?TEXT("星辰一圈"):TEXT("新手教学"),X+55,840,19,White);
+        if(j<2)Label(Dyn?Cn(TEXT("动态天气")):Clock(D(Results,j)),X+W-18,840,20,Tint,3,1,119);
     }
-    Box(64,847,1472,1,Stroke);
-    Label(TEXT("W  油门       S  制动       A / D  转向       R  回溯       H  数据       P  暂停"),66,871,16,Soft,2);
-    Label(TEXT("F2  隐藏界面"),1535,871,15,Soft,2,1);
+    Label(TEXT("左右选择     /     回车确认     /     W 直接发车"),1534,840,17,Muted,0,1,470);
+}
+
+void FBoard::DrawWelcome(bool Done){
+    const auto Tint=Done?Green:Blue;
+    if(Done)Gradient(1191,Top,409-Left,Tall,Fade(Ink,0),Fade(Ink,.97));
+    const bool Skip=!Done&&I(F,"menu")==1;
+    Gradient(Left,Top,Wide,Tall,Fade(Ink,.97),Fade(Ink,.17));
+    Gradient(Left,Top,682-Left,Tall,Fade(Ink,.96),Fade(Ink,.07));
+    Gradient(Left,Top,Wide,275,Fade(Ink,.76),Fade(Ink,0),true);
+    Gradient(Left,644,Wide,256-Top,Fade(Ink,0),Fade(Ink,.88),true);
+    Insignia(68,66,1.03);
+    Label(TEXT("赛道极速"),294,65,22);
+    Label(Done?"STAR LAP   /   COMPLETE":"STAR LAP   /   DRIVER SCHOOL",1525,64,19,Soft,1,1);
+    Box(69,112,1462,1,Stroke);
+    Box(72,215,47,5,Tint,2);
+    Label(Done?TEXT("星辰一圈    /    教学完成"):TEXT("首次驾驶    /    星辰一圈"),72,255,23,Tint);
+    Label(Done?TEXT("现在，轮到你了"):TEXT("先熟悉赛道吗？"),67,338,62,White,0,0,710);
+    Label(Done?TEXT("准备好后从发车格开始，自己掌握刹车和油门。"):TEXT("跟着示范车跑一圈，听工程师讲解。"),72,432,25);
+    Label(Done?TEXT("随时按 H 查看车辆数据，按 T 呼叫工程师。"):TEXT("试着切换视角，查看四轮抓地和下压力。"),72,481,23,Soft);
+    Label(Done?TEXT("赛前按 G 可以更换轮胎、调整辅助和天气。"):
+      Yes(V,"manualERS")?TEXT("还可以练习 ERS、车队电台和进站操作。"):TEXT("还可以练习车队电台和进站操作。"),72,525,23,Soft);
+    const FString Detail=Str(V,"name")+TEXT("   /   ")+Str(T,"full");
+    Label(Detail,73,596,19,Muted,3,0,646);
+    Button(71,667,324,72,Done?TEXT("自己驾驶"):TEXT("开始教学"),Done?"practice":"learn","ENTER",!Skip);
+    Button(413,667,243,72,Done?TEXT("回发车区"):TEXT("跳过教学"),Done?"home":"skip","ESC",Skip);
+    Label(Done?TEXT("按 U 再看一次"):TEXT("随时可以退出，在发车区按 U 重看。"),74,795,18,Soft,2);
+    if(!Done)Label(TEXT("手柄    A 确认    /    B 跳过"),1525,795,17,Soft,2,1);
+}
+
+void FBoard::DrawCoach(){
+    const J Guide=Obj(F,"tutorial");
+    const auto Topic=Str(Guide,"stage"),Key=Str(Guide,"key");
+    const bool Paused=State=="paused",Tried=Yes(Guide,"tried");
+    const bool SidePanel=Yes(F,"tele")||Yes(F,"radio");
+    const auto Tint=Paused?Gold:Tried?Green:Blue;
+    const int Step=I(Guide,"step"),Total=I(Guide,"count");
+    Gradient(Left,Top,Wide,158-Top,Fade(Ink,.84),Fade(Ink,0),true);
+    Box(42,36,444,75,Fade(Ink,.89),8);Box(42,36,5,75,Tint,8);
+    Label(TEXT("星辰一圈   /   新手教学"),67,62,20,White);
+    Label(Paused?TEXT("暂停中"):Cn(TEXT("自动驾驶   ·   "))+Str(T,"code"),67,89,16,Soft,2);
+    Label(Two(Step)+TEXT("   /   ")+Two(Total),469,73,27,Tint,3,1);
+    Button(1128,44,125,45,Paused?TEXT("继续"):TEXT("暂停"),"P","P",false,Paused);
+    Button(1265,44,148,45,TEXT("自己开"),"practice");
+    Button(1424,44,135,45,TEXT("退出"),"home","ESC");
+    const int W=603;
+    const bool TopRight=SidePanel||!Str(F,"subtitle").IsEmpty();
+    const double X=TopRight?949.:42.,Y=TopRight?129.:585.;
+    Box(X,Y,W,266,RGB(0x0a111c,.948f));Box(X,Y,W,4,Tint);
+    for(int k=0;k<Total;k++){
+        const double Len=(W-48.)/Total;
+        Box(X+24+k*Len,Y+235,Len-6,5,Fade(White,.17));
+        const double Fill=k<Step-1?1.:k==Step-1?Num(Guide,"progress"):0.;
+        Box(X+24+k*Len,Y+235,(Len-6)*Sat(Fill),5,Tint);
+    }
+    Label(Str(Guide,"title"),X+25,Y+42,29,White,0,0,W-294);
+    Label(Str(Guide,"hint"),X+26,Y+101,20,White,0,0,W-55);
+    Label(Str(Guide,"detail"),X+26,Y+139,18,Soft,2,0,W-55);
+    Button(X+W-257,Y+18,233,48,Tried?Cn(TEXT("已尝试")):Str(Guide,"action"),Key=="SPACE"?Cn(TEXT("SpaceBar")):Key,Key,false,Tried);
+    if(Topic=="box"){
+        const auto Type=Str(Guide,"tyre");
+        Label(TEXT("模拟预约"),X+26,Y+193,17,Soft);
+        Label(TyreName(Data,Type),X+133,Y+193,19,TireColor(Type));
+        Button(X+304,Y+172,233,42,Yes(Guide,"pit")?TEXT("取消模拟进站"):TEXT("模拟进站"),"B","B",false,Yes(Guide,"pit"));
+    }else if(Topic=="tow"){
+        Box(X+25,Y+191,254,1,Stroke);Box(X+25,Y+178,254,1,Stroke);
+        Box(X+192,Y+176,41,17,White,4);
+        Gradient(X+43,Y+176,144,17,Fade(Blue,.06),Fade(Blue,.73));
+        Box(X+104,Y+176,39,17,Red,4);
+        Label(TEXT("示意    红车利用白车身后的低阻区"),X+300,Y+185,17,Blue,0,0,W-316);
+    }else if(Topic=="ers"){
+        Label(TEXT("可用电量"),X+26,Y+192,17,Soft);
+        Box(X+132,Y+188,224,9,Stroke);Box(X+132,Y+188,224*Sat(Num(F,"power")),9,Green);
+        Label(Pct(Num(F,"power"))+(Yes(C,"boost")?TEXT("    /    正在部署"):TEXT("    /    未部署")),X+383,Y+192,20,Green);
+    }else if(Topic=="aero"||Topic=="damage"){
+        Label(TEXT("当前前轴气动载荷"),X+26,Y+190,18,Soft);
+        Label(FString::Printf(TEXT("%.2f × 车重"),Num(C,"frontG")),X+222,Y+190,24,Blue,3);
+        Label(TEXT("前翼损伤   ")+Pct(Num(Obj(C,"damage"),"front")),X+420,Y+190,18,Soft);
+    }else{
+        Label(TEXT("油门"),X+26,Y+191,16,Soft);
+        Label(TEXT("制动"),X+237,Y+191,16,Soft);
+        Box(X+79,Y+187,132,10,Stroke);Box(X+79,Y+187,132*Sat(Num(F,"gas")),10,Green);
+        Box(X+289,Y+187,127,10,Stroke);Box(X+289,Y+187,127*Sat(Num(C,"brake")),10,Red);
+        Label(Dig(FMath::RoundToInt(Num(C,"v")*3.6))+TEXT("   KM/H"),X+W-26,Y+190,23,White,3,1);
+    }
+    DrawWheel();DrawTelemetry();DrawStatus();
 }
 
 #include "ApexMenus.inl"

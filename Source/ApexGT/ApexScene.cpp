@@ -86,7 +86,7 @@ namespace
 void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality)
 {
     bool Tree=H->ComponentHasTag("Canopy"),Meadow=H->ComponentHasTag("Meadow");
-    const int Limit=Meadow?(Quality==0?3200:Quality==1?5200:7500):Tree?
+    const int Limit=H->ComponentHasTag("Shrubs")?(Quality==0?4300:Quality==1?8100:11600):Meadow?(Quality==0?3200:Quality==1?5200:7500):Tree?
         (Quality==0?11600:Quality==1?20300:28300):(Quality==0?8750:Quality==1?16400:25500);
     H->SetCullDistances(Limit*3/4,Limit);
     H->SetCastShadow(Tree&&Quality>0);
@@ -94,22 +94,22 @@ void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality)
 void Vegetation(FRig& Road,const J& Manifest,int Quality)
 {
     const auto& Rows=Arr(Manifest,"growth");
-    TArray<FTransform> Points[10];
+    TArray<FTransform> Points[13];
     for(const auto& R:Rows){
         const auto& Plant=R->AsArray();
         if(Plant.Num()!=7)continue;
         const int Group=int(D(Plant,0));
-        if(Group<0||Group>=10)continue;
+        if(Group<0||Group>=13)continue;
         const double Width=D(Plant,4);
         Points[Group].Emplace(FRotator(0,D(Plant,6),0),Vec(Plant,1),FVector(Width,Width,D(Plant,5)));
     }
-    for(int K=0;K<10;++K){
+    for(int K=0;K<13;++K){
         if(!Points[K].Num())continue;
         auto* Asset=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/woodland/SM_woodland_%03d"),K));
         if(!Asset)continue;
         auto* Greenery=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
         Greenery->SetStaticMesh(Asset);
-        Greenery->ComponentTags.Add(K<5?FName(TEXT("Meadow")):FName(TEXT("Canopy")));
+        Greenery->ComponentTags.Add(K<5?FName(TEXT("Meadow")):K>=10?FName(TEXT("Shrubs")):FName(TEXT("Canopy")));
         SetRange(Greenery,Quality);
         Greenery->InstancingRandomSeed=9713+K*107;
         Greenery->bAutoRebuildTreeOnInstanceChanges=false;
@@ -126,7 +126,7 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality)
     const auto& Rows=Arr(Manifest,"terraces");
     if(!Rows.Num())return;
     FRandomStream RNG(2548);
-    TArray<FTransform> Instances[25];
+    TArray<FTransform> Instances[33];
     int Seats=0,People=0;
     for(const auto& R:Rows){
         const auto& Cells=R->AsArray();
@@ -137,14 +137,14 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality)
         const int Width=int(D(Cells,5)),Depth=int(D(Cells,7));
         const double Vacancy=RNG.FRandRange(.025f,.19f);
         for(int j=0;j<Depth;j++)for(int i=0;i<Width;i++){
-            const int Shape=RNG.FRand()<Vacancy?0:RNG.RandRange(1,24);
+            const int Shape=RNG.FRand()<Vacancy?0:RNG.RandRange(1,32);
             const FVector Where=Origin+100*D(Cells,6)*i*Across+j*Back;
-            const FRotator Facing(0,Orientation.Yaw+RNG.FRandRange(-5.f,5.f),0);
-            Instances[Shape].Emplace(Facing,Where,FVector(1,1,RNG.FRandRange(.941f,1.064f)));
+            const FRotator Facing(0,Orientation.Yaw+RNG.FRandRange(-8.f,8.f),0);
+            Instances[Shape].Emplace(Facing,Where,FVector(RNG.FRandRange(.94f,1.056f),RNG.FRandRange(.921f,1.056f),RNG.FRandRange(.924f,1.068f)));
             Seats++;People+=int(Shape>0);
         }
     }
-    for(int j=0;j<25;j++){
+    for(int j=0;j<33;j++){
         if(!Instances[j].Num())continue;
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/crowd/SM_crowd_%03d"),j));
         if(!Mesh)continue;
@@ -197,7 +197,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
         Mesh->bReceivesDecals=false;
         const FVector Pivot=Vec(Arr(Part,"pivot"));
         Mesh->SetRelativeLocation(Pivot);
-        const int Wheel=(Role.StartsWith("wheel")||Role.StartsWith("flat")||Role.StartsWith("blur")||Role.StartsWith("brake"))?FCString::Atoi(*Role.Right(1)):-1;
+        const int Wheel=(Role.StartsWith("wheel")||Role.StartsWith("rotor")||Role.StartsWith("blur")||Role.StartsWith("brake"))?FCString::Atoi(*Role.Right(1)):-1;
         if(Track){
             Mesh->SetCullDistance(Role.StartsWith("far")?450000:Role.StartsWith("wide")?195000:126000);
             Mesh->SetCastShadow(!Role.StartsWith("far"));
@@ -212,8 +212,8 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
             const auto Type=Str(S->AsObject(),"type");
             if(Fx.IsEmpty()&&Type=="Paint")Fx="clearcoat";
             if(Fx.IsEmpty()&&Type=="Road")Fx="road";
-            if(Fx.IsEmpty()&&(Type=="Ballast"||Type=="Verge"||Type=="Barrier"))Fx="porous";
-            if(!Fx.IsEmpty()){
+            if(Fx.IsEmpty()&&(Type=="Ballast"||Type=="Verge"||Type=="Barrier"||Type=="Concrete"))Fx="porous";
+            if(!Fx.IsEmpty()&&Fx!="camp"&&Fx!="post"){
                 const int Actual=Mesh->GetMaterialIndex(FName(*FString::Printf(TEXT("Surface_%02d"),Slot)));
                 auto* MID=Mesh->CreateDynamicMaterialInstance(Actual<0?Slot:Actual);
                 if(MID){
@@ -584,6 +584,7 @@ void FApexSession::UpdateScene(float Dt)
     else {Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);}
     if(Test.ProfileFrame)Test.FrameWater=FPlatformTime::Seconds()-WaterStart;
     if(!Cars.IsEmpty())Reflect(Cars[0],false);
+    PaintReflections();
 }
 
 void FApexSession::Showroom(float Dt)
@@ -593,12 +594,12 @@ void FApexSession::Showroom(float Dt)
     DisplayCar.Show(true);
     if(DisplayCar.Number!=I(Draft,"number"))Label(DisplayCar,Draft);
     DisplayCar.Root->SetActorLocation(StudioOrigin);
-    for(auto& P:DisplayCar.Parts)P.Show(!(P.Role=="cockpit"||P.Role=="steeringWheel"||P.Role.StartsWith("arm")||P.Role.StartsWith("crew")||P.Role.StartsWith("flat")||P.Role.StartsWith("blur")||P.Role=="wiper"));
+    for(auto& P:DisplayCar.Parts)P.Show(!(P.Role=="cockpit"||P.Role=="steeringWheel"||P.Role.StartsWith("arm")||P.Role.StartsWith("crew")||P.Role.StartsWith("blur")||P.Role=="wiper"));
     for(auto& M:DisplayCar.Materials){
         if(M.Fx=="stop")M.Color(FLinearColor(2,.026f,.01f));
         if(M.Fx=="disc")M.Color(RGB(0x574e47));
         if(M.Fx=="head")M.Color(FLinearColor(2.55f,2.69f,3.03f));
-        if(M.Fx=="ring")M.Color(Yes(Vehicle(Id),"open")?RGB(0xffd03a):RGB(0x343439));
+        if(M.Fx=="wear")M.MID->SetVectorParameterValue("Stripe",Yes(Vehicle(Id),"open")?RGB(0xffd03a):RGB(0x343439));
     }
     Reflect(DisplayCar,true);
     if(Rotating&&!Test.Active)GarageYaw+=Dt*8;

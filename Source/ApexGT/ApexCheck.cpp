@@ -123,7 +123,36 @@ void FApexSession::TestStep()
         HideUI=false;
         FString Code=TEXT("(()=>{const {race:r,init,act,reset}=apex;init();const run=(t,g=1)=>{for(let k=0;k<t*120;k++)r.step({gas:g,steer:0,brake:0})};");
         const auto SetUpService=TEXT("init({quality:2,options:{vehicle:'ferrari',opponents:3,manual:false}});act('W');run(2.7);r.me.s=6601.98;r.time=130;r.me.v=29;r.togglePit();r.cycleTyre();for(let j=0;j<6200&&r.me.pit.stage!=='box';j++)r.step({gas:1,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No service');");
-        if(Name.StartsWith("venue")){
+        if(Name.StartsWith("atlas")){
+            Test.PaintData.Reset();
+            const auto Circuit=Name=="atlassarthe"?TEXT("sarthe"):Name=="atlasdaytona"?TEXT("daytona"):TEXT("spa");
+            Code+=FString::Printf(TEXT("init({mode:'time',quality:2,options:{manual:false,track:'%s',light:'day',weather:'clear'}});r.state='running';r.count=0;r.time=12;r.me.s=0;r.me.v=0;"),Circuit);
+            HideUI=true;
+        }else if(Name.StartsWith("enamel")){
+            HideUI=true;
+            Code+=FString::Printf(TEXT("init({quality:2,options:{manual:false,vehicle:'%s',weather:'%s',compound:'%s',track:'spa'}});act('O');act('I');run(%s);"),Name.Contains("gt")?TEXT("gt3rs"):TEXT("ferrari"),Name.Contains("wet")?TEXT("rain"):TEXT("clear"),Name.Contains("wet")?TEXT("wet"):TEXT("soft"),Name.Contains("woods")?TEXT("22"):TEXT(".46"));
+        }else if(Name=="welcome"||Name=="welcomegt"||Name=="welcomeskip"){
+            Code+=Name=="welcomegt"?TEXT("init({options:{vehicle:'499p',track:'sarthe',number:51}},true);"):TEXT("init({},true);");
+            if(Name=="welcomeskip")Code+=TEXT("act('Right');");
+        }else if(Name.StartsWith("teach")){
+            Code+=TEXT("init({introVersion:1});act('U');");
+            if(Name=="teachdone")Code+=TEXT("run(r.solution.duration+.1);");
+            else if(Name=="teachdata"||Name=="teachtr"||Name=="teachpit"||Name=="teachwing"){
+                const double Fraction=Name=="teachdata"?.693:Name=="teachtr"?.784:Name=="teachpit"?.975:.566;
+                Code+=FString::Printf(TEXT("run(r.solution.duration*%.3f);"),Fraction);
+            }
+        }else if(Name=="setupweather"||Name=="setupfront"){
+            Code+=TEXT("act('Y');act('weather:dynamic');");
+            if(Name=="setupfront")Code+=TEXT("act('pattern:front');");
+        }else if(Name=="pitgap"||Name=="wingloss"||Name=="graveldata"||Name=="grassdata"||Name=="concretedata"||Name=="curbdata"){
+            Code+=TEXT("init({options:{opponents:2,laps:5}});r.state='running';r.count=0;r.time=120;r.cars.forEach((c,k)=>Object.assign(c,{s:1650+80*k,x:0,aim:0,v:44,gear:4,rpm:7560}));act('H');");
+            if(Name=="wingloss")Code+=TEXT("r.me.damage.front=1;r.me.damage.nose=.38;");
+            if(Name=="graveldata")Code+=TEXT("r.me.s=348;r.me.x=-15.6;");
+            if(Name=="grassdata")Code+=TEXT("r.me.x=7.7;");
+            if(Name=="curbdata")Code+=TEXT("r.me.s=1532;r.me.x=7.34;");
+            if(Name=="concretedata")Code+=TEXT("r.me.s=1530;r.me.x=-9.58;");
+            Code+=TEXT("run(.01);");
+        }else if(Name.StartsWith("venue")){
             const bool LeMans=Name.Contains("ford")||Name.Contains("dunlop")||Name.Contains("wheel");
             const bool Daytona=Name.Contains("oval")||Name.Contains("palm")||Name.Contains("speedway");
             const int Station=Name.Contains("bus")?6610:Name.Contains("speedway")?3502:Name.Contains("source")?166:Name.Contains("apex")?221:Name.Contains("raid")?1009:Name.Contains("dunlop")?821:Name.Contains("wheel")?13048:LeMans?12988:Name.Contains("palm")?998:Daytona?3862:690;
@@ -155,7 +184,7 @@ void FApexSession::TestStep()
             IFileManager::Get().MakeDirectory(*(Test.Output/Name),true);
             Sound.OutputTap.Reset();
             Test.MovieFrames=300;
-            if(Name=="filmtyre"||Name=="filmrim"){
+            if(Name=="filmtyre"||Name=="filmrim"||Name.StartsWith("filmroll")){
                 Test.MovieFrames=327;HideUI=true;
                 Code+=TEXT("init({quality:2,cam:4,options:{vehicle:'ferrari',track:'spa'}});act('O');act('I');run(11.01);");
             }else if(Name=="filmblade"){
@@ -199,9 +228,9 @@ void FApexSession::TestStep()
                 // Set the grid and approach speeds only. Both passes, impact and damage come from the race simulation.
                 Code+=Contact?TEXT("Object.assign(c,{s:1520,v:89,x:.25,gear:7,rpm:10500,aim:.25});for(let j=1;j<=2;j++)Object.assign(r.cars[j],{s:1548+62*(j-1),x:0,aim:0,v:55,gear:5});"):
                     TEXT("Object.assign(c,{s:1530,v:88,x:2.6,gear:7,rpm:10500,aim:2.6});for(let j=1;j<=2;j++)Object.assign(r.cars[j],{s:1559+38*(j-1),x:-1.6,aim:-1.6,v:73,gear:5});");
-            }else if(Name=="filmblow"||Name=="filmblowhud"){
+            }else if(Name.StartsWith("filmblow")){
                 Test.MovieFrames=212;
-                HideUI=Name=="filmblow";
+                HideUI=!Name.Contains("hud");
                 Code+=TEXT("init({mode:'time',quality:2,cam:4,options:{manual:false,compound:'soft'}});r.state='running';r.count=0;r.time=21;Object.assign(r.me,{s:1550,v:71,x:0,gear:6,rpm:10500,aim:0});r.me.wheels[0].wear=.9985;");
             }else if(Name=="filmwreck"){
                 Test.MovieFrames=320;
@@ -218,6 +247,12 @@ void FApexSession::TestStep()
             }else if(Name=="filmfinish"){
                 Test.MovieFrames=369;Code+=TEXT("init({options:{track:'sarthe',vehicle:'499p',number:51}});act('O');run(r.solution.duration-3.37);");
             }
+        }
+        else if(Name.StartsWith("audiopatch")){
+            const double Across=Name=="audiopatchleft"?-7.61:Name=="audiopatchright"?7.61:0.;
+            Code+=FString::Printf(TEXT("init({mode:'time',options:{manual:true}});r.state='running';r.count=0;r.time=10;Object.assign(r.me,{s:1640,x:%.3f,v:42,gear:4,rpm:7500});run(.01,0);"),Across);
+        }else if(Name.StartsWith("audiocall")){
+            Code+=TEXT("init({options:{opponents:2,manual:false,laps:4}});r.state='running';r.count=0;r.time=125;r.laps=[{time:105,sectors:[33,75,105]}];r.lapStart=105;r.rank=2;r.cars.forEach((c,i)=>Object.assign(c,{s:8620+[0,68,-112][i],v:65,gear:6,rpm:8960,lastLap:[105.312,106.812,104.109][i],lapMark:1}));");
         }
         else if(Name=="audiojack")Code+=SetUpService;
         else if(Name=="audiogrid")Code+=TEXT("init({options:{vehicle:'ferrari',opponents:8,manual:false}});act('W');");
@@ -348,6 +383,7 @@ void FApexSession::TestStep()
         Test.Costs.Empty();
     }
     const double Now=FPlatformTime::Seconds();
+    if(Name.StartsWith("atlas")){BakeReflections(Name);return;}
     if(Test.ProfileFrame){
         if(Test.Hold==18){
             if(auto* Level=IConsoleManager::Get().FindConsoleVariable(TEXT("r.SSR.Quality")))
@@ -395,6 +431,14 @@ void FApexSession::TestStep()
         static const double Pattern[]={.0086,.0135,.0064,.0093,.0186,.0102,.0089,.0124};
         Test.StepSeconds=Name=="motionlive"?World->GetDeltaSeconds():Name=="motion90"?1./90:Pattern[Test.Hold%8];
         Boost=Test.Hold>=89&&Test.Hold<274;
+    }
+    if(Name.StartsWith("audiopatch")||Name.StartsWith("audiocall")){
+        if(Test.Hold==0)Sound.OutputTap.Reset();
+        if(Test.Hold==4)Test.Report+=Sound.TrackAudio?TEXT("PASS  track sound library loaded\n"):TEXT("FAIL  track sound library\n");
+        if(Test.Hold==396&&Name=="audiocalls")Pending.Add("5");
+        if(Name.StartsWith("audiocall"))Test.StepSeconds=0.;
+        if(++Test.Hold>=(Name.StartsWith("audiocall")?1698:144))TakeShot(Name);
+        return;
     }
     if(Name=="audiojack"||Name=="audiogrid"){
         if(Test.Hold==2){
@@ -453,6 +497,14 @@ void FApexSession::TestStep()
                     Test.Report+=FString::Printf(TEXT("%s %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.6f %.6f\n"),*Name,Frame-1,I(F,"rank"),Num(Car,"v")*3.6,Num(Car,"x"),Num(Rival,"x"),Num(Rival,"s")-Num(Car,"s"),Num(F,"tow"),Num(Obj(Car,"damage"),"front"),Num(Obj(Car,"damage"),"body"),Num(Car,"finish"),Num(Rival,"finish"));
                 }
             }
+            if(Name.StartsWith("filmroll")||Name.StartsWith("filmblow")){
+                const int Id=0;
+                if(Frame>0&&Cars.Num()&&Cars[0].Root){
+                    const auto& Tire=Cars[0].WheelState[Id];
+                    const auto Local=Cars[0].Root->GetActorTransform().InverseTransformPosition(Tire.Hub);
+                    Test.Report+=FString::Printf(TEXT("tread %s %d %.4f %.4f %.4f %.5f %.6f %.6f %.6f %.6f\n"),*Name,Frame-1,Local.X,Local.Y,Local.Z,Tire.Phase,Tire.Angular,Tire.Shutter,Tire.Deflation,Tire.Compression);
+                }
+            }
             if(Name.StartsWith("filmpass")||Name.StartsWith("filmblow")||Name=="filmcontact"||Name=="filmwreck"){
                 Gas=1;Boost=true;
                 if(Name=="filmcontact"&&Frame==68)Pending.Add("H");
@@ -482,6 +534,9 @@ void FApexSession::TestStep()
     }
     if(Name.StartsWith("back_")&&Test.Hold>=1)GarageYaw=144.;
     if(Name.StartsWith("show_")&&Test.Hold>=1)GarageYaw=36.;
+    if(Test.Hold==4&&Name=="teachdata")Pending.Add("H");
+    if(Test.Hold==4&&Name=="teachtr")Pending.Add("T");
+    if(Test.Hold==4&&Name=="teachpit"){Pending.Add("V");Pending.Add("B");}
     if(Name=="controls")InputCheck();
     if((Name=="sprayleft"||Name=="sprayright")&&Test.Hold==33){
         for(int j=0;j<4;++j){
@@ -491,7 +546,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?312:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?352:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -524,14 +579,14 @@ void FApexSession::InputCheck()
     case 13:TestValue(Str(Obj(F,"draft"),"vehicle")=="mclaren","select constructor");Click(1420,641,"num:81");break;
     case 14:TestValue(I(Obj(F,"draft"),"number")==81,"select driver");Tap(EKeys::Enter);break;
     case 16:TestValue(I(Car,"number")==81&&Str(Car,"vehicle")=="mclaren","commit vehicle");Tap(EKeys::G);break;
-    case 18:TestValue(U=="setup","G settings");Click(1227,610,"option:10:1");break;
-    case 19:Click(969,655,"option:12:-1");break;
-    case 20:Click(1000,117,"tuning");break;
+    case 18:TestValue(U=="setup","G settings");Click(878,652,"option:10:1");break;
+    case 19:Click(643,698,"option:12:-1");break;
+    case 20:Click(1200,55,"tuning");break;
     case 21:TestValue(U=="tune","tuning page");Tap(EKeys::Right);break;
     case 22:Tap(EKeys::Down);break;
     case 23:Tap(EKeys::Right);break;
     case 24:Tap(EKeys::Enter);break;
-    case 25:Click(1100,770,"confirm");break;
+    case 25:Click(1215,823,"confirm");break;
     case 26:TestValue(Yes(Obj(F,"rig"),"sim")&&Yes(Obj(F,"rig"),"shift"),"shift mode");
         TestValue(Str(Obj(F,"options"),"weather")=="overcast","overcast");
         TestValue(Str(Obj(F,"options"),"light")=="sunset"&&Num(F,"twilight")>.95,"dusk lighting");break;
@@ -586,6 +641,21 @@ void FApexSession::InputCheck()
     case 298:TestValue(Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"restore lens");Tap(EKeys::Escape);break;
     case 300:Tap(EKeys::F5);Tap(EKeys::D);Tap(EKeys::D);break;
     case 303:TestValue(Photo.Active&&Photo.Aperture==2,"shallow photo depth");Tap(EKeys::Escape);Tap(EKeys::J);break;
+    case 310:Click(953,720,"weatherMenu");break;
+    case 312:TestValue(U=="setup"&&I(F,"menu")==10,"weather focus");Click(1428,246,"weather:dynamic");break;
+    case 314:Click(1432,314,"pattern:clearing");break;
+    case 316:TestValue(Str(Obj(F,"draft"),"compound")=="wet"&&D(Arr(F,"forecast"),0)>.8,"rain forecasts");Tap(EKeys::Escape);break;
+    case 319:Click(775,842,"U");break;
+    case 321:TestValue(Obj(F,"tutorial").IsValid()&&Yes(F,"star"),"enter guided lap");Tap(EKeys::C);break;
+    case 323:TestValue(Yes(Obj(F,"tutorial"),"tried"),"try camera");Tap(EKeys::H);break;
+    case 325:TestValue(Yes(F,"tele"),"try telemetry");Tap(EKeys::T);break;
+    case 327:TestValue(Yes(F,"radio"),"try radio");Tap(EKeys::Three);break;
+    case 329:TestValue(!Str(F,"subtitle").IsEmpty(),"try tyre report");Tap(EKeys::P);break;
+    case 331:TestValue(State=="paused","pause lesson");Tap(EKeys::Escape);break;
+    case 333:TestValue(State=="ready"&&!Obj(F,"tutorial"),"leave lesson");Tap(EKeys::Gamepad_DPad_Left);break;
+    case 335:TestValue(I(F,"homeIndex")==8,"home gamepad back wrap");Tap(EKeys::Gamepad_FaceButton_Bottom);break;
+    case 337:TestValue(Obj(F,"tutorial").IsValid(),"gamepad start lesson");Tap(EKeys::Gamepad_FaceButton_Right);break;
+    case 340:TestValue(State=="ready","gamepad leave lesson");break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

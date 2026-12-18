@@ -1,4 +1,4 @@
-APEX GT • 赛道极速 • Windows v1.4.1
+APEX GT • 赛道极速 • Windows v1.5.0
 Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.
 Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States and elsewhere.
 Unofficial simulation. Manufacturer and team names identify vehicle configurations. No endorsement is implied.
@@ -23,6 +23,11 @@ https://polyhaven.com/a/rural_asphalt_road
 https://polyhaven.com/a/asphalt_04
 https://polyhaven.com/a/leafy_grass
 https://polyhaven.com/a/fir_tree_01
+https://polyhaven.com/a/shrub_03
+https://polyhaven.com/a/shrub_02
+https://polyhaven.com/a/fern_02
+https://polyhaven.com/a/sparse_grass
+https://polyhaven.com/a/concrete_slab_wall
 Rubber001, ambientCG, CC0 — https://ambientcg.com/view?id=Rubber001
 Graphics are adapted into new Unreal Engine materials, collision-aligned road meshes, procedural vegetation and car components.
 
@@ -34,3 +39,4 @@ https://github.com/googlefonts/roboto • https://android.googlesource.com/platf
 Engine audio, track ambience and derivative clip licenses are listed in Audio-Credits.txt.
 The separately licensed Ferrari F60 loop adaptations are supplied in the CC-BY-SA-3.0 folder.
 Six independent track and pit sound excerpts by rubin16 and ProtoplasmaKid are provided in ApexGT/Content/FieldRecordings under CC BY-SA 4.0. See Field-Recordings-CC-BY-SA-4.0.txt.
+Six additional tyre, road and rain recordings from BigSoundBank are used under CC0. See Track-Sounds.txt.

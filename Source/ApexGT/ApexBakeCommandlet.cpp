@@ -232,6 +232,25 @@ static bool Model(const FString& Dir,const FString& Key)
         Params.bUseHashAsGuid=true;
         if (!Mesh->BuildFromMeshDescriptions({&MD},Params)) return false;
         FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
+        if((Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
+            const bool Crowd=Key=="crowd",Small=Key=="woodland"&&PartIndex>=11;
+            Mesh->SetNumSourceModels(3);
+            Mesh->SetAutoComputeLODScreenSize(false);
+            Mesh->GetSourceModel(0).ScreenSize.Default=1.f;
+            for(int Level=1;Level<=2;Level++){
+                auto& Model=Mesh->GetSourceModel(Level);
+                Model.BuildSettings=Mesh->GetSourceModel(0).BuildSettings;
+                Model.ReductionSettings.BaseLODModel=0;
+                Model.ReductionSettings.PercentTriangles=Level==1?(Crowd?.39f:.57f):(Crowd?.132f:.265f);
+                Model.ScreenSize.Default=Level==1?(Crowd?.062f:Small?.09f:.23f):(Crowd?.024f:Small?.043f:.12f);
+            }
+            Mesh->Build(true);
+            FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
+            if(Mesh->GetNumLODs()<3||Mesh->GetNumTriangles(2)<4||Mesh->GetNumTriangles(2)>=Mesh->GetNumTriangles(0)){
+                UE_LOG(LogTemp,Error,TEXT("APEX LOD failure %s"),*Name);return false;
+            }
+            UE_LOG(LogTemp,Display,TEXT("APEX LODS %s %d %d %d"),*Name,Mesh->GetNumTriangles(0),Mesh->GetNumTriangles(1),Mesh->GetNumTriangles(2));
+        }
         if (!Write(Mesh)) return false;
     }
     UE_LOG(LogTemp,Display,TEXT("APEX BAKED %s: %d assets"),*Key,PartIndex);

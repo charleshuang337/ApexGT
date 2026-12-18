@@ -1,33 +1,44 @@
 void FBoard::DrawTrack(){
-    Backdrop(Fade(Ink,.9));Insignia(66,61);
-    Label(TEXT("选择赛道"),67,139,42);Label("CIRCUITS    /    03",69,187,17,Muted);
-    Button(1360,48,166,48,TEXT("返回"),"back","ESC");
+    Backdrop(Fade(Ink,.878));
+    Gradient(Left,Top,Wide,420,Fade(Panel2,.83),Fade(Panel,0),true);
+    Insignia(66,53,.94);Box(256,38,1,27,Stroke);
+    Label(TEXT("赛道选择"),277,53,22);
+    Button(1360,32,166,46,TEXT("返回"),"back","ESC");
+    Box(67,101,1464,1,Stroke);
+    Label(TEXT("选择赛道"),67,152,39);
+    Label(TEXT("上下或左右切换    /    回车确认"),1525,159,17,Soft,2,1);
     const auto& List=Arr(Data,"tracks");
     for(int k=0;k<List.Num();k++){
-        auto A0=At(List,k);auto Id=Str(A0,"id");
-        bool On=Id==Str(Draft,"track");
-        const double X=69+496*k,Y=235,W=467,H=457;
-        bool Over=Hit(X,Y,W,H,TEXT("track:")+Id);
-        Box(X,Y,W,H,On?RGB(0x1e2b3e):Over?RGB(0x1b2735):RGB(0x131c27));
-        Gradient(X,Y,W,230,Fade(On?RGB(0x53687f):RGB(0x2a3c52),.4),Fade(Ink,0),true);
+        auto A0=At(List,k);const auto Id=Str(A0,"id");
+        const bool On=Id==Str(Draft,"track");
+        const double X=69+496*k,Y=213,W=467,H=487;
+        const bool Over=Hit(X,Y,W,H,TEXT("track:")+Id);
+        Box(X,Y,W,H,On?RGB(0x1a293b):Over?RGB(0x1d2a3b):RGB(0x121c2a));
+        const int Card=Id=="spa"?0:Id=="sarthe"?1:2;
+        if(S.Posters[Card].IsValid()&&S.Posters[Card]->GetResource()){
+            Flush();
+            FCanvasTileItem Item(Convert(Pt(X,Y)),S.Posters[Card]->GetResource(),Pt(W*SX,263*SX),FLinearColor::White);
+            Item.BlendMode=SE_BLEND_Opaque;Canvas->DrawItem(Item);
+        }
+        Gradient(X,Y,W,124,Fade(Ink,.88),Fade(Ink,0),true);
+        Gradient(X,Y+193,W,72,Fade(Ink,0),On?RGB(0x1a293b):Over?RGB(0x1d2a3b):RGB(0x121c2a),true);
         Frame(X,Y,W,H,On?Red:Over?Soft:Stroke,On?2:1);
         Box(X,Y,W,4,On?Red:Fade(White,.13));
-        Flag(A0,X+26,Y+28,31);Label(Str(A0,"country"),X+72,Y+36,17,White,0);
-        Label(Two(k+1),X+W-23,Y+36,27,On?White:Muted,3,1);
-        TrackMap(A0,X+63,Y+78,W-126,185,5,false,true);
-        Label(Id=="spa"?TEXT("斯帕"):Id=="sarthe"?TEXT("勒芒 · 萨尔特"):TEXT("戴通纳"),X+25,Y+317,31);
-        Label(Str(A0,"full"),X+27,Y+356,22,Soft,3,0,W-47);
-        Box(X+26,Y+388,W-52,1,Stroke);
-        Label(Km(Num(A0,"length")),X+25,Y+421,19,White,0);
-        Label(Dig(Arr(A0,"corners").Num())+TEXT(" 个弯道"),X+186,Y+421,18,Soft);
-        Label(Id=="daytona"?"PIT  55 MPH":TEXT("PIT  ")+Dig(I(A0,"limit"))+TEXT(" KM/H"),X+W-25,Y+421,17,White,0,1);
+        Flag(A0,X+26,Y+27,34);Label(Str(A0,"country"),X+73,Y+36,18,White);
+        Label(Two(k+1),X+W-23,Y+36,27,White,3,1);
+        Label(Id=="spa"?TEXT("斯帕"):Id=="sarthe"?TEXT("勒芒 · 萨尔特"):TEXT("戴通纳"),X+25,Y+305,32,White,0,0,231);
+        Label(Str(A0,"full"),X+27,Y+352,20,Soft,3,0,226);
+        TrackMap(A0,X+260,Y+261,178,117,3.3,false,true);
+        Box(X+26,Y+399,W-52,1,Stroke);
+        Label(Km(Num(A0,"length")),X+26,Y+442,19,White,3);
+        Label(Dig(Arr(A0,"corners").Num())+TEXT(" 个弯道"),X+180,Y+442,18,Soft);
+        Label(Id=="daytona"?"PIT  55 MPH":TEXT("PIT  ")+Dig(I(A0,"limit"))+TEXT(" KM/H"),X+W-25,Y+442,18,White,3,1);
     }
     for(auto& R:List)if(Str(R->AsObject(),"id")==Str(Draft,"track")){
         Label(TEXT("进站路线"),69,751,19,Red);
         Label(Str(R->AsObject(),"detail"),69,793,21,Soft,2,0,1012);
     }
     Button(1153,750,370,66,TEXT("选用赛道"),"confirm","ENTER",true);
-    Label(TEXT("方向键切换赛道    /    回车确认"),69,860,16,Muted,2);
 }
 void FBoard::DrawGarage(){
     Gradient(Left,Top,Wide,265,Fade(Ink,.96),Fade(Ink,.04),true);
@@ -96,44 +107,91 @@ void FBoard::DrawGarage(){
     Label(TEXT("左右选组别    /    上下选车"),1166,864,15,Muted,2);
 }
 void FBoard::DrawSetup(){
-    Backdrop(Fade(Ink,.71));
-    Box(295,63,1010,776,RGB(0x0c121c,.984f));Box(295,63,1010,5,Red);
-    Label(TEXT("赛前设置"),343,119,33);
-    Label("SESSION SETUP",560,125,16,Muted,0);
-    Button(900,99,200,41,TEXT("驾驶调校"),"tuning","Y");
-    Button(1113,99,151,41,TEXT("返回"),"back","ESC");
+    Backdrop(Fade(Ink,.85));
+    Gradient(Left,Top,Wide,Tall,Fade(Ink,.78),Fade(Ink,.30));
+    Insignia(62,55,.9);
+    Box(243,39,1,30,Stroke);Label(TEXT("赛前设置"),265,54,24);
+    Button(1132,32,208,47,TEXT("驾驶调校"),"tuning","Y");
+    Button(1352,32,180,47,TEXT("返回"),"back","ESC");
+    Box(64,104,1469,1,Stroke);
+    Label(TEXT("比赛与辅助"),70,147,28);
+    Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),904,150,18,Green,0,1);
     const FString Titles[]={TEXT("比赛圈数"),TEXT("对手数量"),TEXT("对手水平"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
-    const FString Notes[]={TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需自己控制车速"),TEXT("四个车轮分别计算"),TEXT("严重损伤会强制退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),TEXT("可在驾驶时按 I 切换"),TEXT("根据天气预选起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛从白天逐渐进入黄昏")};
+    const FString Notes[]={TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
     const FString Toggle[]={"wear","damage","tow","dirty"};
-    const FString L=Str(Draft,"level"),K=Str(Draft,"compound");
+    const FString L=Str(Draft,"level"),K=Str(Draft,"compound"),Wth=Str(Draft,"weather"),Kind=Str(Draft,"pattern");
+    const bool Dynamic=Wth=="dynamic";
     int RowIndex=0;
     for(int j=0;j<13;j++){
-        if(j==11&&Str(Draft,"weather")!="dynamic")continue;
-        double Y=148+RowIndex++*44;
+        if(j==11&&!Dynamic)continue;
+        const double Y=183+RowIndex++*45;
         bool Current=j==I(F,"menu");
-        bool Over=Hit(336,Y,928,42,TEXT("option:")+Dig(j)+TEXT(":1"));
-        Box(336,Y,928,42,Current?RGB(0x233245):Over?Panel2:RGB(0x131c29));
-        if(Current)Box(336,Y,4,45,Red);
-        Label(Titles[j],363,Y+22,20,White);
-        Label(j==3?(K=="wet"?TEXT("深水排水，干地磨耗快"):K=="inter"?TEXT("小雨或雨后过渡"):Notes[j]):Notes[j],580,Y+22,16,Muted,2,0,325);
+        bool Over=Hit(65,Y,850,43,TEXT("option:")+Dig(j)+TEXT(":1"));
+        Box(65,Y,850,43,Current?RGB(0x263a52):Over?Panel2:j%2?RGB(0x141e2c,.97f):RGB(0x111925,.97f));
+        if(Current)Box(65,Y,4,43,Red);
+        Label(Titles[j],88,Y+21,20,Current?White:Soft);
+        Label(j==3?(K=="wet"?TEXT("深水排水，干地磨耗快"):K=="inter"?TEXT("小雨或雨后过渡"):Notes[j]):Notes[j],300,Y+21,16,Current?Soft:Muted,2,0,306);
         FString Value;
         if(j==0)Value=Dig(I(Draft,"laps"));
         else if(j==1)Value=Dig(I(Draft,"opponents"));
         else if(j==2)Value=L=="ace"?TEXT("神手"):L=="pro"?TEXT("专业"):L=="easy"?TEXT("新手"):TEXT("标准");
         else if(j==3)Value=TyreName(Data,K);
         else if(j==4)Value=Yes(Draft,"manual")?TEXT("手动"):TEXT("辅助");
-        else if(j==10)Value=Weather(Str(Draft,"weather"));
+        else if(j==10)Value=Weather(Wth);
         else if(j==12)Value=Str(Draft,"light")=="sunset"?TEXT("黄昏"):Str(Draft,"light")=="day"?TEXT("白天"):TEXT("自动");
-        else if(j==11)Value=Pattern(Str(Draft,"pattern"));
+        else if(j==11)Value=Pattern(Kind);
         else if(j==9)Value=Str(Draft,"line")=="all"?TEXT("全开"):Str(Draft,"line")=="corners"?TEXT("弯道显示"):TEXT("全关");
         else Value=Yes(Draft,Toggle[j-5])?TEXT("开启"):TEXT("关闭");
-        Button(949,Y+5,47,35,"<",TEXT("option:")+Dig(j)+TEXT(":-1"));
-        Button(1200,Y+5,47,35,">",TEXT("option:")+Dig(j)+TEXT(":1"));
-        Label(Value,1098,Y+22,j<2?23:18,j==3?TireColor(K):j>4&&j<9&&Yes(Draft,Toggle[j-5])?Green:White,0,.5,175);
+        Button(618,Y+4,46,35,"<",TEXT("option:")+Dig(j)+TEXT(":-1"));
+        Button(858,Y+4,46,35,">",TEXT("option:")+Dig(j)+TEXT(":1"));
+        Label(Value,760,Y+21,j<2?23:19,j==3?TireColor(K):j>4&&j<9&&Yes(Draft,Toggle[j-5])?Green:White,0,.5,168);
     }
-    Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),343,754,19,White);
-    Label(Str(Draft,"weather")=="dynamic"?TEXT("轮胎建议会随雨势和积水调整"):TEXT("上下选择    /    左右调整"),343,790,16,Soft,2);
-    Button(913,738,344,66,TEXT("保存设置"),"confirm","ENTER",true);
+    constexpr double X=950,W=583;
+    Box(X,133,W,629,RGB(0x101a28,.98f));
+    Box(X,133,W,4,Blue);
+    Label(TEXT("赛道天气"),X+29,182,29);
+    Label(Str(T,"code")+TEXT("     /     ")+Dig(I(Draft,"laps"))+TEXT(" 圈"),X+W-29,182,19,Soft,0,1);
+    FString Conditions[]={"clear","overcast","rain","dynamic"};
+    auto Tile=[&](int j,double Y,double Width,FString Title,FString Key,bool Active){
+        const double Lx=X+28+j*(Width+8);
+        bool Hot=Hit(Lx,Y,Width,53,Key);
+        Box(Lx,Y,Width,53,Active?RGB(0x18617c):Hot?RGB(0x2d4359):RGB(0x1c2a3c));
+        if(Active)Box(Lx,Y+50,Width,3,Blue);
+        Label(Title,Lx+Width*.5,Y+26,19,Active?White:Soft,0,.5,Width-10);
+    };
+    for(int k=0;k<4;k++)Tile(k,222,125,Weather(Conditions[k]),TEXT("weather:")+Conditions[k],Wth==Conditions[k]);
+    if(Dynamic){
+       FString Shapes[]={"shower","front","clearing"};
+       for(int k=0;k<3;k++)Tile(k,289,167,Pattern(Shapes[k]),TEXT("pattern:")+Shapes[k],Kind==Shapes[k]);
+    }else Label(TEXT("选择动态天气，设置比赛中的降雨过程。"),X+29,318,18,Muted,2);
+    Label(Dynamic?TEXT("预计雨量"):TEXT("雨量"),X+29,386,19,White);
+    Label(ClimateName(Draft),X+W-29,386,19,Blue,0,1);
+    const auto& Series=Arr(F,"forecast");
+    for(int k=0;k<3;k++){
+        const double Y=432+k*59;
+        Label(k==0?TEXT("100%"):k==1?TEXT("50%"):TEXT("0%"),X+73,Y,15,Muted,0,1);
+        Box(X+88,Y,460,1,Stroke);
+    }
+    if(Series.Num()>1){
+        for(int i=1;i<Series.Num();i++){
+            const double Span=460./(Series.Num()-1);
+            const Pt A1(X+88+(i-1)*Span,550-118*D(Series,i-1)),B1(X+88+i*Span,550-118*D(Series,i));
+            Quad(A1,B1,Pt(B1.X,550),Pt(A1.X,550),Fade(Blue,.36),Fade(Blue,.36),Fade(Blue,.02),Fade(Blue,.02));
+            Line(A1,B1,3,Blue);
+        }
+    }
+    Label(TEXT("发车"),X+88,578,16,Muted);
+    Label(TEXT("半程"),X+318,578,16,Muted,0,.5);
+    Label(TEXT("完赛"),X+548,578,16,Muted,0,1);
+    Box(X+28,616,W-56,1,Stroke);
+    const bool Wet=Wth=="rain"||(Dynamic&&Kind=="clearing");
+    Label(TEXT("起步轮胎"),X+29,661,20,Soft);
+    Label(TyreName(Data,K),X+W-29,661,22,TireColor(K),0,1);
+    Label(Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
+       Dynamic?TEXT("干地起步，雨量增大时留意电台的换胎提醒。"):
+       Wth=="overcast"?TEXT("阴天是干地，路面温度较低，注意暖胎。"):TEXT("干地起步，选择适合赛程的干胎。"),X+29,716,18,Soft,2,0,W-60);
+    Label(TEXT("上下选择    /    左右调整    /    回车保存"),66,821,18,Soft);
+    Button(1147,788,384,66,TEXT("保存设置"),"confirm","ENTER",true);
 }
 void FBoard::DrawHelp(){
     Backdrop(Fade(Ink,.86));

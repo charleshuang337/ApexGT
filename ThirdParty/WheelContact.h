@@ -10,7 +10,7 @@ enum { VEL,STEERING,YAW_RATE,LAT_ACC,FRONT_LOAD,REAR_LOAD,FRONT_ALPHA,REAR_ALPHA
        TYRE_WEAR,MODEL_WEAR,CLOUD,ALLOW_WEAR,TREAD_KIND,F_ARM,R_ARM,
        SUM_FX,SUM_FY,SUM_MOMENT,SUM_RESIST,MAX_SLIP,BURNOUT };
 enum { TEMP,WEAR,SPIN,DAMAGE,FLAT,SURFACE_MU,DRAG,SURFACE_WET,GRASS,WATER,
-       LOAD,MU,USAGE,SLIP,LATERAL_OFFSET };
+       LOAD,MU,USAGE,SLIP,LATERAL_OFFSET,ROLLING_RADIUS };
 static inline double w_max(double x,double y){return x>y?x:y;}
 static inline double w_min(double x,double y){return x<y?x:y;}
 static inline double w_clamp(double x,double a,double b){return w_min(b,w_max(a,x));}
@@ -61,7 +61,7 @@ static void w_solve(double* car){
         t[SLIP]=w_sat(w_max(w_max((fabs(alpha)-.077)*5.4,(norm-1.)*1.55),(fabs(ratio)-1.)*.83))*w_sat(v*.16);
         peakSlip=w_max(peakSlip,t[SLIP]);
         if(!front&&ratio>1.)burn=w_max(burn,w_sat((ratio-1.)*.8));
-        t[SPIN]+=(v-car[YAW_RATE]*offset)*dt/(t[FLAT]?.258:.369)*(1.+w_sat(ratio-1.)*.48-w_sat(-ratio-1.)*.52);
+        t[SPIN]+=(v-car[YAW_RATE]*offset)*dt/t[ROLLING_RADIUS]*(1.+w_sat(ratio-1.)*.48-w_sat(-ratio-1.)*.52);
         if(front){
             const double local=a*x-b*y;
             y=b*x+a*y;x=local;

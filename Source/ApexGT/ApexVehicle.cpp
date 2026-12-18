@@ -1,7 +1,6 @@
 #include "ApexSession.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
-#include "Rendering/MotionVectorSimulation.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 
@@ -180,7 +179,7 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         Damped(Rig.Pitch,Rig.PitchRate,PitchTarget,Dt,Open?27:14);
         Damped(Rig.Roll,Rig.RollRate,RollTarget,Dt,Open?24:12);
     }
-    const double Jounce=Speed*(I(C,"id")==0&&Yes(F,"curb")?1.48:.08)*FMath::Sin(Num(F,"renderTime")*97);
+    const int Spokes=Open?14:Str(V,"body")=="jdm"?6:Str(V,"key")=="gt3rs"?12:10;
     const auto& Wheels=Arr(C,"wheels");
     double Sag=0,Lean=0,Dive=0,BodyTravel=0;
     const bool Physical=I(C,"id")==0&&Obj(F,"rig").IsValid();
@@ -190,14 +189,28 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         auto& Spring=Rig.WheelState[k];const auto& Value=Wheels[k]->AsArray();
         const double Normal=D(Value,6),Slip=D(Value,7);
         const bool Locked=D(Value,10)>.5;
-        const double AngularSpeed=Locked?0.:Num(C,"v")/(Spring.Radius*.01)*(1.+(k>=2?Slip*.24:-Slip*.42));
-        Spring.Angular=Photo.Active?0.:Sat((AngularSpeed-19)*.011);
+        const double Omega=Photo.Active||Locked||Box||Yes(F,"rewind")?0.:FMath::Abs(D(Value,14));
+        const double Delta=Cycle-Spring.LastTime;
+        const bool Contiguous=!Jump&&Delta>0.0001&&Delta<.09;
+        const double Interval=Contiguous?Delta:FMath::Clamp(double(Dt),1./240.,1./30.);
+        const double Aperture=Omega*FMath::Clamp(Interval*.84,1./120.,1./30.);
+        Spring.LastTime=Cycle;
+        Spring.Phase=Wrap(D(Value,0),UE_TWO_PI);
+        Spring.Deflation=Swap?0.:Sat(D(Value,15));
+        // Sample angular occupancy per spoke pitch. A small dead band prevents
+        // rapid switching as measured frame times straddle the Nyquist limit.
+        const double PitchCoverage=Sat(Aperture*Spokes/UE_TWO_PI);
+        Spring.Shutter=Omega<.01?0.:Contiguous?FMath::Lerp(Spring.Shutter,PitchCoverage,1.-FMath::Exp(-Delta*39.)):PitchCoverage;
+        Spring.Integrated=Spring.Shutter>(Spring.Integrated?.28:.39);
+        const double TargetBlur=Sat((Aperture-.065)/.94);
+        Spring.Angular=Omega<.01?0.:Contiguous?FMath::Lerp(Spring.Angular,TargetBlur,1.-FMath::Exp(-Delta*38.)):TargetBlur;
         const auto Surface=Value[5]->AsString();
-        const double Offset=FMath::Abs(Num(C,"x")+(k%2?.82:-.82))-Num(Venue,"half");
-        const double Curb=Surface=="curb"?6.2*Sat(FMath::Min(Offset/.82,(1.04-Offset)/.22)):0.;
-        const double Roughness=Surface=="gravel"?2.4:Surface=="grass"?1.4:Surface=="curb"?.82:.09;
-        const double Target=(Box?0.:Curb+Roughness*Speed*(.67*FMath::Sin(Cycle*77+k)+.33*FMath::Cos(Cycle*109+k*4)));
-        const double Load=Box?0.:FMath::Clamp(.53+Normal*.12+.14*Slip,.46,1.89);
+        const double Offset=FMath::Abs(D(Value,12))-Num(Venue,"half");
+        const double Curb=Surface=="curb"?FMath::Max(0.,Offset<.86?.4+6.5*Offset/.86:.6+6.3*(1.04-Offset)/.18):0.;
+        const double Roughness=Surface=="gravel"?2.5:Surface=="grass"?1.17:Surface=="curb"?.43:Surface=="concrete"?.14:.042;
+        const double Station=D(Value,13);
+        const double Target=Box?0.:Curb+Roughness*Speed*(.64*FMath::Sin(Station*1.24+(k%2))+.36*FMath::Cos(Station*2.83+(k%2)*2.87));
+        const double Load=Box?0.:FMath::Clamp(.51+Normal*.115+.095*Slip,.45,1.7)*(1.-.68*Spring.Deflation);
         if(Jump){
             Spring.Rise=Target;Spring.Compression=Load;Spring.Velocity=Spring.Spring=0;
         }else if(Tick>0){
@@ -212,10 +225,11 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             Spring.Temp=Jump?74.:FMath::Clamp(Spring.Temp+Tick*(Work-Dissipation),39.,1090.);
         }
     }
-    for(int k=0;k<Wheels.Num();k++)if(!Swap&&D(Wheels[k]->AsArray(),8)){
-        Sag+=2.4;Lean+=k%2?1.78:-1.78;Dive+=k<2?-1.03:1.03;
+    for(int k=0;k<NumWheels;k++){
+        const double Lost=Rig.WheelState[k].Deflation;
+        Sag+=2.4*Lost;Lean+=Lost*(k%2?1.78:-1.78);Dive+=Lost*(k<2?-1.03:1.03);
     }
-    const double Heave=Lift+BodyTravel-Sag-Settle*4+Jounce-Speed*Speed*(Open?1.3:.75);
+    const double Heave=Lift+BodyTravel-Sag-Settle*4-Speed*Speed*(Open?1.3:.75);
     const double Pitch=Rig.Pitch+Dive+1.92*FMath::Sin(Age*20)*FMath::Exp(-Age*3);
     const double Roll=Rig.Roll+Lean+Num(Crash,"side")*Settle*2.1;
     const FQuat BodyR=FRotator(Pitch,0,Roll).Quaternion();
@@ -230,40 +244,24 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         if(Wheel>=0){
             const auto& W=Wheels[Wheel]->AsArray();
             auto& Spring=Rig.WheelState[Wheel];
-            const bool BrakeAssembly=P.Role.StartsWith("brake"),SpinCover=P.Role.StartsWith("blur");
-            const double Phase=D(W,0)*(Physical?1.:36.9/Spring.Radius);
-            const double Spin=Wrap(Phase,2*UE_PI),Damage=D(W,2),Side=Wheel%2?1.:-1.;
-            const bool Flat=D(W,8)>0&&!Swap;
-            const bool Selected=BrakeAssembly||(SpinCover?(!Flat&&Spring.Angular>.015&&!Box):P.Role.StartsWith("flat")==Flat);
+            const bool BrakeAssembly=P.Role.StartsWith("brake"),SpinCover=P.Role.StartsWith("blur"),Rotor=P.Role.StartsWith("rotor");
+            const double Spin=Spring.Phase,Damage=D(W,2),Side=Wheel%2?1.:-1.;
+            const bool Selected=SpinCover?Spring.Integrated:Rotor?!Spring.Integrated:true;
             P.Show(Selected);if(!Selected)continue;
             const double Struck=Crash&&I(Crash,"wheel")==Wheel?Settle:0;
-            const double Toe=(Wheel<2?Angle:0)+.024*Damage*FMath::Sin(Spin)-.32*Struck;
-            const double Camber=Side*(Damage*.12+.54*Struck+(Open?.029:.013)+Spring.Rise*.003);
+            const double Toe=(Wheel<2?Angle:0)+Side*.014*Damage-.32*Struck;
+            const double Camber=Side*(Damage*.105+.54*Struck+(Open?.029:.013)+Spring.Rise*.002);
             FVector Pivot=P.Pivot+FVector((Swap?1:-1)*62*Sat((Pull-.68)*3.1),Side*Pull*53,Lift);
-            if(Flat)Pivot.Z-=P.Pivot.Z*(.27-.018*FMath::Sin(5*Spin));
-            else Pivot.Z+=Spring.Rise-Spring.Compression;
+            Pivot.Z+=Spring.Rise-Spring.Compression-Spring.Radius*.267*Spring.Deflation;
             if(BrakeAssembly){Pivot.X=P.Pivot.X;Pivot.Y=P.Pivot.Y;}
             const FQuat Steered=FQuat(UP,Toe)*FQuat(FVector::ForwardVector,Camber);
-            if(!SpinCover&&!BrakeAssembly){
-                // A vertex on a rotating tyre can traverse more than a semicircle
-                // per frame. A straight screen-space velocity across that chord
-                // smears the entire silhouette. Preserve translation, steering and
-                // suspension, and integrate fast rotation in the tread and rim shaders.
-                const double Delta=Phase-Spring.LastSpin;
-                const bool Continuous=Spring.HasTransform&&!Jump&&Spring.WasFlat==Flat&&!Box;
-                if(Continuous&&FMath::Abs(Delta)>.088&&FMotionVectorSimulation::IsEnabled()){
-                    const double Arc=FMath::Sign(Delta)*(.088+.034*FMath::Tanh((FMath::Abs(Delta)-.088)*3.1));
-                    const auto Before=Spring.LastUpright*FQuat(FVector::RightVector,Spin-Arc);
-                    FMotionVectorSimulation::Get().SetPreviousTransform(P.Mesh,FTransform(Before,Spring.Hub));
-                }
-                Spring.LastUpright=Q*Steered;
-                Spring.LastSpin=Phase;
-                Spring.WasFlat=Flat;
-                Spring.HasTransform=!Box;
+            if(!BrakeAssembly&&!SpinCover&&!Rotor){
                 Spring.Hub=Position+Q.RotateVector(Pivot);
                 Spring.Axle=Q.RotateVector(Steered.GetRightVector());
             }
-            const FQuat Rotation=BrakeAssembly||SpinCover?Steered:Steered*FQuat(FVector::RightVector,Spin);
+            // The casing is axisymmetric. Its UVs move by the integrated tyre
+            // angle while the silhouette retains pure suspension velocity.
+            const FQuat Rotation=Rotor?Steered*FQuat(FVector::RightVector,Spin):Steered;
             P.Mesh->SetRelativeLocationAndRotation(Pivot,Rotation);
         }else if(P.Role.StartsWith("crew")){
             P.Show(Box);
@@ -319,13 +317,18 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         if(M.Fx=="ring")M.Color(Open||Str(V,"category")=="lemans"||Compound=="wet"||Compound=="inter"?Rubber:RGB(0x5c6067));
         if(M.Wheel>=0&&M.Wheel<NumWheels){
             const auto& WL=Rig.WheelState[M.Wheel];
-            if(M.Fx=="spin")M.MID->SetScalarParameterValue("Spin",WL.Angular*.87);
+            if(M.Fx=="spin"&&WL.Integrated){
+                M.MID->SetScalarParameterValue("Shutter",WL.Shutter);
+                M.MID->SetScalarParameterValue("Angle",WL.Phase);
+                M.MID->SetScalarParameterValue("Side",M.Wheel%2?1.:-1.);
+                M.MID->SetScalarParameterValue("Spokes",Spokes);
+            }
             if(M.Fx=="disc"){
                 M.Color(RGB(0x625d55));
                 const float Embers=Sat((WL.Temp-355.)/431.);
                 M.MID->SetVectorParameterValue("Heat",FLinearColor(4.9f*Embers*Embers,.33f*Embers*Embers*Embers,.011f*Embers));
             }
-            if(M.Fx=="inscription")M.Color(FLinearColor::White*float(1.-.82*WL.Angular));
+            if(M.Fx=="inscription")M.MID->SetScalarParameterValue("Opacity",Sat(1.-WL.Shutter*2.8)*Sat(1.-WL.Deflation*6.5));
         }
         if(M.Fx=="stop"){
             const float Wet=Num(C,"water");
@@ -344,14 +347,18 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             const auto& WL=Rig.WheelState[M.Wheel];
             const auto& W=Wheels[M.Wheel]->AsArray();
             auto Color3=[](const FVector& A0){return FLinearColor(float(A0.X),float(A0.Y),float(A0.Z),1.f);};
-            M.MID->SetVectorParameterValue("Centre",Color3(WL.Hub));
+            const bool ShowColor=Open||Str(V,"category")=="lemans"||Compound=="wet"||Compound=="inter";
+            M.MID->SetVectorParameterValue("Stripe",ShowColor?Rubber:RGB(0x444448));
+            M.MID->SetScalarParameterValue("Turn",-WL.Phase/UE_TWO_PI);
+            M.MID->SetScalarParameterValue("Film",Sat(D(W,11)));
+            M.MID->SetScalarParameterValue("Deflation",WL.Deflation);
             M.MID->SetVectorParameterValue("Vertical",Color3(Q.GetUpVector()));
             M.MID->SetVectorParameterValue("Axle",Color3(WL.Axle));
             M.MID->SetScalarParameterValue("Radius",WL.Radius);
-            M.MID->SetScalarParameterValue("Sink",D(W,8)>0?0.:WL.Compression);
+            M.MID->SetScalarParameterValue("Sink",WL.Compression);
             M.MID->SetScalarParameterValue("Lateral",FMath::Clamp(Num(C,"lat")*-.012,-.72,.72));
             M.MID->SetTextureParameterValue("Swept",Swept[GrooveKind].Get());
-            M.MID->SetScalarParameterValue("Angular",WL.Angular*(GrooveKind?.85:.61));
+            M.MID->SetScalarParameterValue("Angular",WL.Angular);
             const float Wear=Swap?0:D(W,8)>0?1:float(Sat(D(W,1)*1.4+D(W,2)*.73));
             if(FMath::Abs(M.Wear-Wear)>.012f){M.MID->SetScalarParameterValue("Wear",Wear*(GrooveKind?.52f:1.f));M.Wear=Wear;}
         }

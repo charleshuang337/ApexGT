@@ -88,7 +88,7 @@ struct FBinding
     int Wheel=-1;
     FLinearColor Last=FLinearColor(-1,-1,-1,-1);
     float Wear=-1;
-    int Tread=-1;
+    int Tread=-1,LocalField=-1;
     void Color(FLinearColor C);
 };
 struct FRig
@@ -103,9 +103,8 @@ struct FRig
     {
         FVector Hub=FVector::ZeroVector,Axle=FVector::RightVector;
         double Radius=36.9,Compression=.36,Velocity=0,Rise=0,Spring=0,Temp=65,Angular=0,Discharge=0;
-        FQuat LastUpright=FQuat::Identity;
-        double LastSpin=0;
-        bool HasTransform=false,WasFlat=false;
+        double LastTime=-1.,Phase=0,Shutter=0,Deflation=0;
+        bool Integrated=false;
     };
     FWheel WheelState[4];
     struct FTrailPoint
@@ -131,7 +130,9 @@ struct FMix
     bool Capture=false,MeasureMix=false;
     int64 MixedSamples=0;
     struct FClip { int At=0, Length=0; double Head=0; };
-    FClip Tracks[23];
+    FClip Tracks[29];
+    double Bed[2][6]={},RattlePhase=0,TyreBeat=0;
+    bool TrackAudio=false;
     bool FieldLoaded=false;
     int ServiceHead=-1;
     double GridBed=0;
@@ -162,6 +163,7 @@ struct FRunCheck
     int Shot=0,Hold=0,Frames=0,Wait=0,MovieFrames=0;
     double Start=0,Time=0,StepSeconds=0,PhotoTime=0,PhotoFov=0;
     FString Trace;
+    TArray<uint8> PaintData;
     TArray<double> Costs;
     TArray<FString> Sequence;
 };
@@ -200,7 +202,9 @@ struct FApexSession
     int WaterRevision=-1;
     USceneCaptureComponentCube* EnamelProbe=nullptr;
     int ShotAnchor=INDEX_NONE,ProbeCountdown=-1;
-    FString ProbeKey;
+    FString ProbeKey,RadianceId;
+    TStrongObjectPtr<UTexture2D> TrackRadiance;
+    TStrongObjectPtr<UTexture2D> Posters[3];
     FString ClimateId;
     TStrongObjectPtr<UTextureCube> DayHDR,CloudHDR,MistHDR,StudioHDR,ArdennesHDR;
     TStrongObjectPtr<UTexture2D> WaterTexture,InterTread,WetTread;
@@ -267,6 +271,8 @@ struct FApexSession
     void Text(UCanvas* Canvas,const FString& Value,double X,double Y,double Size,FLinearColor Color,int Face=0,double Align=0,double Width=0,bool Shadow=false);
     void BeginTest();
     void TestStep();
+    void PaintReflections();
+    void BakeReflections(const FString& Name);
     void InputCheck();
     void TakeShot(const FString& Name);
     void ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors);

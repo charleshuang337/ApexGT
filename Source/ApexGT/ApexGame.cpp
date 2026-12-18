@@ -136,6 +136,15 @@ void FApexSession::Begin(AApexController* Controller)
         UE_LOG(LogTemp,Error,TEXT("APEX %s"),*Failure);return;
     }
     LoadProfile();
+    for(int k=0;k<3;k++){
+        TArray<uint8> Data;
+        if(FFileHelper::LoadFileToArray(Data,*DataPath(FString::Printf(TEXT("circuit-%d.bin"),k)))&&Data.Num()==896*504*4){
+            Posters[k].Reset(UTexture2D::CreateTransient(896,504,PF_B8G8R8A8,NAME_None,TConstArrayView64<uint8>(Data.GetData(),Data.Num())));
+            if(Posters[k].IsValid()){
+                Posters[k]->SRGB=true;Posters[k]->NeverStream=true;Posters[k]->Filter=TF_Bilinear;Posters[k]->UpdateResource();
+            }
+        }
+    }
     MakeScene();
     Step(0);
     if(!F||!Failure.IsEmpty())return;
@@ -158,6 +167,7 @@ FString FApexSession::Pick(FVector2D AtPos,bool bHold) const
 void FApexSession::Dispatch(const FString& Key)
 {
     if(Key.IsEmpty())return;
+    if((Str(F,"ui")=="welcome"||Str(F,"ui")=="learned")&&(Key=="F2"||Key=="F5"))return;
     if(Photo.Active||Key=="F5"){PhotoCommand(Key);return;}
     if(Key=="F"){
         if(auto* Settings=UGameUserSettings::GetGameUserSettings()){

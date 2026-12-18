@@ -58,20 +58,23 @@ void FMix::Setup(AActor* Host)
     }
     // Discrete license-bearing WAVs are staged next to the game content.
     // The original engine mix also works on its own if any file is missing.
-    const TCHAR* Extras[]={TEXT("grid"),TEXT("pack"),TEXT("hybrid"),TEXT("remove"),TEXT("fasten"),TEXT("snap")};
-    FieldLoaded=true;
-    for(int k=0;k<6;k++){
+    const TCHAR* Extras[]={TEXT("grid"),TEXT("pack"),TEXT("hybrid"),TEXT("remove"),TEXT("fasten"),TEXT("snap"),
+        TEXT("shingle"),TEXT("brush"),TEXT("screech"),TEXT("glass-rain"),TEXT("roof-rain"),TEXT("splash")};
+    FieldLoaded=TrackAudio=true;
+    for(int k=0;k<12;k++){
         TArray<uint8> SoundBytes;
         const FString Path=FPaths::ProjectContentDir()/TEXT("FieldRecordings")/(FString(Extras[k])+TEXT(".wav"));
         if(!FFileHelper::LoadFileToArray(SoundBytes,*Path)||SoundBytes.Num()<1800||SoundBytes.Num()>1920044||SoundBytes.Num()%2){
-            FieldLoaded=false;break;
+            if(k<6)FieldLoaded=false;else TrackAudio=false;
+            continue;
         }
         const uint8* Audio=SoundBytes.GetData();
         uint32 Hz=0,Size=0;
         FMemory::Memcpy(&Hz,Audio+24,4);FMemory::Memcpy(&Size,Audio+40,4);
         if(FMemory::Memcmp(Audio,"RIFF",4)||FMemory::Memcmp(Audio+8,"WAVEfmt ",8)||FMemory::Memcmp(Audio+36,"data",4)||
            Hz!=48000||Audio[20]!=1||Audio[22]!=1||Audio[34]!=16||Size!=uint32(SoundBytes.Num()-44)){
-            FieldLoaded=false;break;
+            if(k<6)FieldLoaded=false;else TrackAudio=false;
+            continue;
         }
         Tracks[17+k]={Library.Num()/2,int(Size/2),0.};
         Library.Append(Audio+44,int(Size));
@@ -149,7 +152,7 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         Stands=FMath::Max(Stands,Sat(1.-FMath::Abs(Distance-Mark)/180));
     const double CrowdTarget=Finish?.69:Stands*(State=="countdown"?.4:.145)*(Cockpit?.48:1.);
     const int Side=Venue=="daytona"?1:-1;
-    const bool Open=Yes(Model,"open"),Off=Yes(F,"off"),Curb=Yes(F,"curb"),Boost=Yes(Car,"boost");
+    const bool Open=Yes(Model,"open"),Boost=Yes(Car,"boost");
     const double Slip=Num(F,"skid"),Brake=Num(Car,"brake");
     const double TargetVol=(.091+.097*Demand)*(Cockpit?.93:1.);
     const double Stall=Obj(Car,"crash")?Sat(1-Num(Obj(Car,"crash"),"elapsed")/.81):1.;
@@ -160,6 +163,29 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const double CamGain=Camera?FMath::Min(1.,19./Range):1.;
     const double FlyPan=Camera?Num(Camera,"side")*GapToCamera/Range*.46:0.;
     const bool WheelView=I(F,"cam")==4&&!Camera;
+    // Mix the actual contacts. Tarmac outside the line needs no gravel layer.
+    double Goals[2][6]={};
+    const auto& Patches=Arr(Car,"wheels");
+    for(int j=0;j<Patches.Num();j++){
+        const auto& P=Patches[j]->AsArray();
+        const auto Ground=P[5]->AsString();
+        const double Film0=Sat(D(P,11)),Weight=.28+.22*Sat(D(P,6)/3.2);
+        double* Channel=Goals[j%2];
+        if(Ground=="gravel")Channel[0]+=Weight*(1.-.33*Film0);
+        else if(Ground=="grass")Channel[1]+=Weight;
+        else if(Ground=="curb")Channel[2]+=Weight;
+        else if(Ground=="concrete")Channel[3]+=Weight;
+        if(D(P,8)>.5)Channel[4]+=Weight;
+        Channel[5]+=Weight*Film0;
+    }
+    const double SurfaceSpeed=Sat(Speed*3.4),Rolling=FMath::Sqrt(Speed);
+    const double GravelRate=.64+.91*Speed;
+    const double RattleHz=Num(Car,"v")*.5;
+    const double ContactVolume=SurfaceSpeed*(Camera?.29:WheelView?1.17:Cockpit?.72:1.);
+    const double SkidPitch=.685+.17*Speed-.077*Slip;
+    const bool RoofRain=Cockpit&&!Open&&!Camera;
+    const double RainBed=RainLevel*(RoofRain?.258:.103);
+    const double NumFlatHz=Num(Car,"v")/(UE_TWO_PI*.26);
     const double Ambient=Camera?.28:WheelView?1.31:1.;
     const double Stroke=FMath::Abs(FMath::Sin(UE_TWO_PI*Num(Obj(F,"climate"),"sweep")));
     const double RubTarget=(Cockpit&&!Open&&!Camera)?Sat(RainLevel*5.)*(.012+.057*Stroke):0.;
@@ -205,8 +231,35 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         const double Cut=1.-.81*FMath::Max(0.,Shift);
         const double Valve=(Exhaust+SubOrder+Intake)*TargetVol*Cut+.035*Hi*(Demand+.22);
         const double Crackle=(.129*FMath::Abs(Shift)+.018*Brake*Speed)*(Hi+Sin(Phase)*.58);
-        const double Road=Speed*(.16+.13*Speed)*Wind+Speed*(Off?.28:0.)*Hi+(Curb?.095:0.)*Speed*Sin(Tick*(52+Speed*34));
-        const double Squeal=(.073*Sin(Slips)+.031*Sin(1.981*Slips)+.058*Hi)*Slip;
+        double Gravel=0.,Brush=0.,Scrub=0.,Roof=0.,Sluice=0.;
+        if(TrackAudio){
+            const bool Loose=Goals[0][0]+Goals[1][0]+Bed[0][0]+Bed[1][0]>.0001;
+            const bool Soft=Goals[0][1]+Goals[1][1]+Bed[0][1]+Bed[1][1]>.0001;
+            if(Loose)Gravel=Play(23,GravelRate);
+            if(Soft)Brush=Play(24,.83+Speed*.58);
+            if(Slip>.012)Scrub=Play(25,SkidPitch);
+            if(RainLevel>.002){
+               Roof=Play(26,.972+Speed*.04)*.71;
+               if(RoofRain)Roof+=.61*Play(27,1.046);
+            }
+            if(Film>.01||Goals[0][5]+Goals[1][5]+Bed[0][5]+Bed[1][5]>.008)Sluice=Play(28,.78+.66*Speed);
+        }
+        // The pulse train follows physical curb spacing, with two harmonics for joints.
+        const double CurbTone=Sin(RattlePhase)+.42*Sin(2.*RattlePhase+.347)+.22*Hi;
+        RattlePhase+=Step*RattleHz;if(RattlePhase>UE_TWO_PI)RattlePhase-=UE_TWO_PI;
+        TyreBeat+=Step*NumFlatHz;if(TyreBeat>UE_TWO_PI)TyreBeat-=UE_TWO_PI;
+        const double Knock=Sin(TyreBeat)+.33*Sin(3.*TyreBeat);
+        double Surface[2]={};
+        for(int j=0;j<2;j++){
+            double* Channel=Bed[j];
+            for(int k=0;k<6;k++)Channel[k]+=(Goals[j][k]-Channel[k])*.00165;
+            Surface[j]=ContactVolume*(Channel[0]*(Gravel*.64+Wind*.21+Hi*.087)+
+                Channel[1]*(Brush*.51+Wind*.18+Hi*.125)+Channel[2]*CurbTone*.115+
+                Channel[3]*(.032*Hi+.033*Wind)+Channel[4]*(.104*Knock+.061*Hi)+
+                Channel[5]*Sluice*(.135+.14*Rolling));
+        }
+        const double Road=Speed*(.16+.13*Speed)*Wind+Roof*RainBed;
+        const double Squeal=(.056*Sin(Slips)+.024*Sin(1.981*Slips)+.045*Hi+.276*Scrub)*Slip;
         const double Transient=(.39*Sin(Tick*82)+.32*Hi+.47*Wind)*Crash;
         // Layer exhaust orders, intake and road noise. No pitch adjustment is performed on speech.
         const double Normal=Sat(Rev/(Limit*Doppler)), Pitch=Normal*Doppler*(1.-.07*Shift+.002*Wind);
@@ -273,9 +326,11 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
             Outward=Gain*(ReleaseR+TightenR+.24*Socket);
         }
         if(Workshop)++ServiceHead;
+        const double SurfaceGate=Finish?0.:VoiceIndex<Speech.Num()?.38:1.;
         const double Mid=Dry+Radio;
-        Output[2*i]=int16(FMath::Tanh(Level*(Mid+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
-        Output[2*i+1]=int16(FMath::Tanh(Level*(Mid+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
+        const double LSide=SurfaceGate*(Surface[0]+Surface[1]*.21),RSide=SurfaceGate*(Surface[1]+Surface[0]*.21);
+        Output[2*i]=int16(FMath::Tanh(Level*(Mid+LSide+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
+        Output[2*i+1]=int16(FMath::Tanh(Level*(Mid+RSide+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
         Pulse*=SignalHz>1010?.99979:.99957;
         Shift*=.99948;Crash*=.99975;
     }

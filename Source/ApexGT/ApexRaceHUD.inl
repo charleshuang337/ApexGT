@@ -91,13 +91,13 @@ void FBoard::DrawTelemetry(){
         Box(X1+124,Y1+72,53,5,Stroke);Box(X1+124,Y1+72,53*Sat(D(R,4)),5,Green);
     }
     J Loss=Obj(C,"damage");
-    FString Keys[]={"front","rear","body"};
-    const TCHAR* Section[]={TEXT("前翼"),TEXT("后翼"),TEXT("车身")};
-    for(int k=0;k<3;k++){
+    FString Keys[]={"front","nose","rear","body"};
+    const TCHAR* Section[]={TEXT("前翼"),TEXT("车头"),TEXT("后翼"),TEXT("车身")};
+    for(int k=0;k<4;k++){
         auto Amount=Num(Loss,Keys[k]);
-        double X2=X+17+132*k;
-        Label(Section[k],X2,Y+281,16,Soft);Label(Pct(Amount),X2+112,Y+281,17,Amount>.7?Red:White,0,1);
-        Box(X2,Y+303,112,5,Stroke);Box(X2,Y+303,112*Amount,5,Amount>.7?Red:Gold);
+        double X2=X+17+98*k;
+        Label(Section[k],X2,Y+281,16,Soft);Label(Pct(Amount),X2+88,Y+281,16,Amount>.7?Red:White,0,1);
+        Box(X2,Y+303,88,5,Stroke);Box(X2,Y+303,88*Amount,5,Amount>.7?Red:Gold);
     }
     const auto& Pose=Arr(C,"pose");
     Label(FString::Printf(TEXT("纵坡   %+.1f%%       横倾   %+.1f°"),FMath::Tan(D(Pose,1))*100,Deg(D(Pose,2))),X+17,Y+339,17);
@@ -170,7 +170,8 @@ void FBoard::DrawStatus(){
         const auto& Wheels=Arr(C,"wheels");
         const TCHAR* WN[]={TEXT("左前"),TEXT("右前"),TEXT("左后"),TEXT("右后")};
         FString Flat;
-        double Loss=FMath::Max(Num(Obj(C,"damage"),"body"),Num(Obj(C,"damage"),"rear"));
+        const double Nose=Num(Obj(C,"damage"),"nose");
+        double Loss=FMath::Max(Nose,FMath::Max(Num(Obj(C,"damage"),"body"),Num(Obj(C,"damage"),"rear")));
         for(int i=0;i<4;i++){
             const auto& W=Wheels[i]->AsArray();
             if(D(W,8)>0)Flat+=FString(WN[i])+TEXT(" ");
@@ -178,7 +179,7 @@ void FBoard::DrawStatus(){
         }
         if(!Flat.IsEmpty())Notice(Flat+TEXT("爆胎    /    减速进站换胎"),Red,208,484);
         else if(Loss>.7&&!Yes(Pit,"planned"))Notice(TEXT("严重车损   ")+Pct(Loss)+TEXT("    /    90% 强制退赛"),Red,207);
-        else if(Num(Obj(C,"damage"),"front")>=.7&&!Yes(Pit,"planned"))Notice(TEXT("前翼损坏    /    按 B 进站更换"),Gold,208);
+        else if(Num(Obj(C,"damage"),"front")>=.25&&!Yes(Pit,"planned"))Notice(TEXT("前翼损坏    /    按 B 进站更换"),Gold,208);
         if(J B=Obj(F,"blue"))Notice(TEXT("蓝旗   ")+HashNum(I(B,"number"))+TEXT("  即将套圈    ")+Dig(I(B,"gap"))+TEXT(" m   /   保持一侧，松油让行"),Blue,Flat.IsEmpty()&&Loss<.7?206:260,562,19);
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>1.46)Notice(TEXT("车辆失控     [R]  回溯     [X]  复位"),Red,638);
         else if(Yes(F,"off"))Notice(TEXT("驶出赛道     /     减速回正"),Gold,638,371,20);
@@ -188,15 +189,15 @@ void FBoard::DrawStatus(){
     }
     if(!Str(F,"subtitle").IsEmpty()){
         const FString Msg=Str(F,"subtitle");
-        const int Width=Msg.Len()>46?922:744;
-        const int Lines=Msg.Len()>46?2:1;
-        const double X=800-Width*.5,Y=Lines==2?690:712;
+        const int Width=Msg.Len()>46?958:744;
+        const int Lines=Msg.Len()>88?3:Msg.Len()>46?2:1;
+        const double X=800-Width*.5,Y=Lines==3?666:Lines==2?690:712;
         Box(X,Y,Width,Lines*27+27,Fade(Ink,.94));
         Box(X,Y,5,Lines*27+27,Green);
         Label("TR",X+22,Y+24,22,Green,1);
         for(int k=0;k<Lines;k++){
-            int Half=(Msg.Len()+1)/2;
-            Label(Lines==2?Msg.Mid(k*Half,Half):Msg,X+74,Y+25+k*27,19,White,0,0,Width-94);
+            int Half=(Msg.Len()+Lines-1)/Lines;
+            Label(Lines>1?Msg.Mid(k*Half,Half):Msg,X+74,Y+25+k*27,19,White,0,0,Width-94);
         }
     }
     if(Yes(F,"radio")){
@@ -381,7 +382,9 @@ void FBoard::DrawFinish(){
     if(!DNF)Label(Str(T,"full")+TEXT("    /    ")+Str(T,"country"),62,849,23,White,1,0,780,true);
 }
 void FBoard::Draw(){
-    if(Menu=="tune")DrawTuning();
+    if(Menu=="welcome"||Menu=="learned")DrawWelcome(Menu=="learned");
+    else if(Obj(F,"tutorial"))DrawCoach();
+    else if(Menu=="tune")DrawTuning();
     else if(Menu=="garage")DrawGarage();
     else if(Menu=="setup")DrawSetup();
     else if(Menu=="track")DrawTrack();

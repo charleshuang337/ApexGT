@@ -1,0 +1,16 @@
+{
+  "name": "apex-gt-ue",
+  "version": "1.5.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "build": "node Tools/bundle.mjs",
+    "test": "node Tools/run-tests.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

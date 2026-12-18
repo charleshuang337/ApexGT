@@ -5,6 +5,8 @@ param(
     [string] $Engine="C:\Program Files\Epic Games\UE_5.8",
     [int] $Width=1600,[int] $Height=900,
     [ValidatePattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")] [string] $Variant="",
+    [ValidatePattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")] [string] $Bucket="",
+    [switch]$Launcher,
     [string[]] $Extra=@()
 )
 $ErrorActionPreference="Stop"
@@ -40,13 +42,16 @@ if ($Task -in "build","shipping","develop") {
 } elseif ($Task -eq "play") {
     & "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" $project -game -nosplash @Extra
 } else {
-    $reportPath=Join-Path $base "Checks\run.txt"
+    $captureDir=if($Bucket){Join-Path $base "Checks\$Bucket\Checks"}else{Join-Path $base 'Checks'}
+    if(!(Test-Path -LiteralPath $captureDir)){[void](New-Item -ItemType Directory -Force -Path $captureDir)}
+    $reportPath=Join-Path $captureDir 'run.txt'
     $previousReport=if(Test-Path -LiteralPath $reportPath){(Get-Item -LiteralPath $reportPath).LastWriteTimeUtc.Ticks}else{0}
-    $checks=@("-RenderOffscreen","-windowed","-ResX=$Width","-ResY=$Height","-ForceRes","-NoVSync","-ApexTest=$Scenario","-ApexOutput=$base\Checks")
+    $checks=@("-RenderOffscreen","-windowed","-ResX=$Width","-ResY=$Height","-ForceRes","-NoVSync","-ApexTest=$Scenario","-ApexOutput=$captureDir")
     if ($Task -eq "runpack") {
         if (!$Variant) { $Variant="Shipping" }
         $exe=if ($Variant -notlike "Development*") {"ApexGT-Win64-Shipping.exe"} else {"ApexGT.exe"}
-        & "$base\Release\$Variant\Windows\ApexGT\Binaries\Win64\$exe" @common @checks @Extra | Out-Host
+        $binary=if($Launcher){"$base\Release\$Variant\Windows\ApexGT.exe"}else{"$base\Release\$Variant\Windows\ApexGT\Binaries\Win64\$exe"}
+        & $binary @common @checks @Extra | Out-Host
     } else {
         & $editor $project -game @common @checks @Extra
     }
