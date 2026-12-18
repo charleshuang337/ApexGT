@@ -177,9 +177,18 @@ void FApexSession::TestStep()
                 Test.MovieFrames=492;Code+=TEXT("init({quality:2,options:{manual:false,opponents:7}});");
             }else if(Name=="filmclimb"){
                 Test.MovieFrames=350;Code+=TEXT("init({quality:2,cam:3});act('O');act('I');run(10.15);");
-            }else if(Name=="filmdraft"||Name=="filmdraftclean"){
-                Test.MovieFrames=393;HideUI=Name=="filmdraftclean";
-                Code+=TEXT("init({quality:2,options:{manual:false,opponents:1,compound:'soft',tow:true,dirty:true,line:'all'}});r.state='running';r.count=0;r.time=20;Object.assign(r.me,{s:1420,v:81,x:0,gear:7,rpm:10500,aim:0});Object.assign(r.cars[1],{s:1443,x:0,v:76,aim:0,gear:7});");
+            }else if(Name.StartsWith("filmdraft")){
+                int View=Name=="filmdraftseat"?1:Name=="filmdraftvisor"?2:0;
+                Test.MovieFrames=View?227:393;HideUI=Name!="filmdraft";
+                Code+=FString::Printf(TEXT("init({quality:2,cam:%d,options:{manual:false,opponents:1,compound:'soft',tow:true,dirty:true,line:'all'}});r.state='running';r.count=0;r.time=20;Object.assign(r.me,{s:1420,v:81,x:0,gear:7,rpm:10500,aim:0});Object.assign(r.cars[1],{s:1443,x:0,v:76,aim:0,gear:7});"),View);
+            }else if(Name.StartsWith("filmdoor")){
+                const int View=Name=="filmdoorlow"?4:Name=="filmdoorseat"?1:0;
+                HideUI=true;Test.MovieFrames=263;
+                Code+=FString::Printf(TEXT("init({quality:2,cam:%d,options:{manual:false,track:'daytona',level:'pro',light:'sunset',number:22,vehicle:'mustang',opponents:1,laps:1,compound:'soft'}});r.state='running';r.count=0;r.time=9;Object.assign(r.me,{s:856,v:80,x:2,gear:5,rpm:6200,aim:2});Object.assign(r.cars[1],{s:858.3,x:-.94,v:78,aim:-.94,gear:5});"),View);
+            }else if(Name.StartsWith("filmclose")){
+                const int View=Name=="filmcloseseat"?1:Name=="filmcloseroof"?3:0;
+                HideUI=View!=0;Test.MovieFrames=View?289:365;
+                Code+=FString::Printf(TEXT("init({quality:2,cam:%d,options:{manual:false,track:'sarthe',level:'normal',number:51,vehicle:'499p',opponents:1,laps:1,compound:'soft'}});r.state='running';r.count=0;r.time=182;r.sectors=[34.8,104.5];Object.assign(r.me,{s:13364,v:34,x:.4,gear:5,rpm:6200,aim:.4});Object.assign(r.cars[1],{s:13380.55,x:0,v:35,aim:0,gear:5});"),View);
             }else if(Name=="filmpass"||Name=="filmpassside"||Name=="filmcontact"){
                 const bool Contact=Name=="filmcontact",Side=Name=="filmpassside";
                 Test.MovieFrames=Contact?203:289;
@@ -434,13 +443,14 @@ void FApexSession::TestStep()
                 Gas=Frame<182?1:Frame<227?.35:0;Brake=Frame>=227?.52:0.;
             }
             if(Name=="filmblade"){Gas=Frame<118?.64:.32;Brake=Frame>200?.23:0.;}
-            if(Name.StartsWith("filmdraft")){
-                Gas=Frame<106?.74:1.;Boost=Frame>=106;
-                Steer=Frame>=106&&Frame<139?.436:Frame>=244&&Frame<277?-.436:0.;
+            if(Name.StartsWith("filmdraft")||Name.StartsWith("filmdoor")||Name.StartsWith("filmclose")){
+                const bool Draft=Name.StartsWith("filmdraft");
+                Gas=Draft&&Frame<106?.74:1.;Boost=!Draft||Frame>=106;
+                Steer=!Draft?0.:Frame>=106&&Frame<139?.436:Frame>=244&&Frame<277?-.436:0.;
                 const auto& Field=Arr(F,"cars");
                 if(Frame>0&&Field.Num()==2){
                     auto Rival=Field[1]->AsObject();
-                    Test.Report+=FString::Printf(TEXT("draft %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f\n"),Frame-1,I(F,"rank"),Num(Car,"v")*3.6,Num(Car,"x"),Num(Rival,"x"),Num(Rival,"s")-Num(Car,"s"),Num(F,"tow"),Num(Obj(Car,"damage"),"front"),Num(Obj(Car,"damage"),"body"));
+                    Test.Report+=FString::Printf(TEXT("%s %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.6f %.6f\n"),*Name,Frame-1,I(F,"rank"),Num(Car,"v")*3.6,Num(Car,"x"),Num(Rival,"x"),Num(Rival,"s")-Num(Car,"s"),Num(F,"tow"),Num(Obj(Car,"damage"),"front"),Num(Obj(Car,"damage"),"body"),Num(Car,"finish"),Num(Rival,"finish"));
                 }
             }
             if(Name.StartsWith("filmpass")||Name.StartsWith("filmblow")||Name=="filmcontact"||Name=="filmwreck"){

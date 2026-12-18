@@ -2,9 +2,9 @@
 
 **一条直道，极速争锋。** 在斯帕跟住前车，借尾流加速，向右抽头。超到第一之后，留出并线空间，再回到绿色赛车线。
 
-[下载 Windows 游戏](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-v1.4.1-Win64.zip) · [观看 60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-Slipstream-60s.mp4) · [操作说明](快速开始.txt) · [全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 游戏](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-v1.4.1-Win64.zip) · [观看 60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-PhotoFinish-60s.mp4) · [操作说明](快速开始.txt) · [全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
-[![斯帕凯梅尔直道上的连续超车镜头。点击查看完整视频](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-Slipstream-60s.mp4)
+[![斯帕凯梅尔直道上的连续超车镜头。点击查看完整视频](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-PhotoFinish-60s.mp4)
 
 *UE5 单机赛车游戏，支持中文界面、中文车队电台、键盘和手柄。以上动图截自 PC 实机宣传片第 14–20 秒。*
 
@@ -29,10 +29,10 @@
 
 | 比利时 · 斯帕 | 法国 · 萨尔特 |
 |:---:|:---:|
-| ![斯帕发车区](Images/ready.jpg) | ![萨尔特黄昏](Images/venuewheeldusk.jpg) |
+| ![斯帕发车区](Images/ready.jpg) | ![萨尔特紧贴冲线](Images/close.jpg) |
 | 7.004 km · 长直道与起伏弯道 | 13.626 km · 原型车与耐力赛 |
 | **美国 · 戴通纳** | **雨中驾驶** |
-| ![戴通纳倾斜弯道](Images/phototrack.jpg) | ![湿地水雾与雨刷](Images/wiper.jpg) |
+| ![戴通纳并排行驶](Images/door.jpg) | ![湿地水雾与雨刷](Images/wiper.jpg) |
 | 4.023 km · 高倾角椭圆赛道 | 阵雨、晴转雨、先雨后晴 |
 | **轮侧机位** | **进站换胎** |
 | ![车轮与湿路](Images/wheelrain.jpg) | ![维修区换胎](Images/pit.jpg) |
