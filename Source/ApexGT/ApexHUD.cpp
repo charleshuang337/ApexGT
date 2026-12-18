@@ -192,6 +192,7 @@ struct FBoard
     void DrawTelemetry();
     void DrawStatus();
     void DrawWheel();
+    void DrawWheelPanel(bool Small);
     void DrawMobile();
     void Draw();
 };
@@ -228,6 +229,7 @@ void FBoard::DrawReady(){
     Label(TEXT("赛道极速"),282,54,21);
     DrawOptions();
     Button(425,38,218,40,TEXT("实战演示"),"F7","F7");
+    Button(654,38,167,40,TEXT("控制设置"),"F9","F9");
     Box(62,104,1475,1,Stroke);
     Flag(T,63,156,42);
     Label(Str(T,"country")+TEXT("     /     ")+Str(T,"code"),125,168,20,Soft,3);
@@ -317,49 +319,43 @@ void FBoard::DrawCoach(){
     Button(1128,44,125,45,Paused?TEXT("继续"):TEXT("暂停"),"P","P",false,Paused);
     Button(1265,44,148,45,TEXT("自己开"),"practice");
     Button(1424,44,135,45,TEXT("退出"),"home","ESC");
-    const int W=603;
-    const bool TopRight=SidePanel||!Str(F,"subtitle").IsEmpty();
-    const double X=TopRight?949.:42.,Y=TopRight?129.:585.;
-    Box(X,Y,W,266,RGB(0x0a111c,.948f));Box(X,Y,W,4,Tint);
-    for(int k=0;k<Total;k++){
-        const double Len=(W-48.)/Total;
-        Box(X+24+k*Len,Y+235,Len-6,5,Fade(White,.17));
-        const double Fill=k<Step-1?1.:k==Step-1?Num(Guide,"progress"):0.;
-        Box(X+24+k*Len,Y+235,(Len-6)*Sat(Fill),5,Tint);
-    }
-    Label(Str(Guide,"title"),X+25,Y+42,29,White,0,0,W-294);
-    Label(Str(Guide,"hint"),X+26,Y+101,20,White,0,0,W-55);
-    Label(Str(Guide,"detail"),X+26,Y+139,18,Soft,2,0,W-55);
-    Button(X+W-257,Y+18,233,48,Tried?Cn(TEXT("已尝试")):Str(Guide,"action"),Key=="SPACE"?Cn(TEXT("SpaceBar")):Key,Key,false,Tried);
+    const bool High=SidePanel||!Str(F,"subtitle").IsEmpty();
+    const double W=554,X=High?1000.:42.,Y=High?128.:665.;
+    Box(X,Y,W,157,RGB(0x09121c,.9f),6);
+    Box(X,Y,5,157,Tint,6);
+    Label(Str(Guide,"title"),X+23,Y+34,24,White,0,0,305);
+    Button(X+325,Y+14,207,42,Tried?Cn(TEXT("已尝试")):Str(Guide,"action"),Key=="SPACE"?Cn(TEXT("SpaceBar")):Key,Key,false,Tried);
+    Label(Str(Guide,"cue"),X+24,Y+79,19,White,2,0,W-51);
     if(Topic=="box"){
         const auto Type=Str(Guide,"tyre");
-        Label(TEXT("模拟预约"),X+26,Y+193,17,Soft);
-        Label(TyreName(Data,Type),X+133,Y+193,19,TireColor(Type));
-        Button(X+304,Y+172,233,42,Yes(Guide,"pit")?TEXT("取消模拟进站"):TEXT("模拟进站"),"B","B",false,Yes(Guide,"pit"));
-    }else if(Topic=="tow"){
-        Box(X+25,Y+191,254,1,Stroke);Box(X+25,Y+178,254,1,Stroke);
-        Box(X+192,Y+176,41,17,White,4);
-        Gradient(X+43,Y+176,144,17,Fade(Blue,.06),Fade(Blue,.73));
-        Box(X+104,Y+176,39,17,Red,4);
-        Label(TEXT("示意    红车利用白车身后的低阻区"),X+300,Y+185,17,Blue,0,0,W-316);
+        Label(TyreName(Data,Type),X+25,Y+118,18,TireColor(Type));
+        Button(X+303,Y+101,227,33,Yes(Guide,"pit")?TEXT("取消模拟进站"):TEXT("模拟进站"),"B","B",false,Yes(Guide,"pit"));
     }else if(Topic=="ers"){
-        Label(TEXT("可用电量"),X+26,Y+192,17,Soft);
-        Box(X+132,Y+188,224,9,Stroke);Box(X+132,Y+188,224*Sat(Num(F,"power")),9,Green);
-        Label(Pct(Num(F,"power"))+(Yes(C,"boost")?TEXT("    /    正在部署"):TEXT("    /    未部署")),X+383,Y+192,20,Green);
+        Label(TEXT("电量"),X+24,Y+117,15,Soft);
+        Box(X+73,Y+114,164,6,Stroke);
+        Box(X+73,Y+114,164*Sat(Num(F,"power")),6,Yes(C,"boost")?Blue:Green);
+        Label(Pct(Num(F,"power")),X+253,Y+117,17,White);
+        Label(TEXT("观察右下角的闪电"),X+523,Y+117,16,Blue,2,1);
     }else if(Topic=="aero"||Topic=="damage"){
-        Label(TEXT("当前前轴气动载荷"),X+26,Y+190,18,Soft);
-        Label(FString::Printf(TEXT("%.2f × 车重"),Num(C,"frontG")),X+222,Y+190,24,Blue,3);
-        Label(TEXT("前翼损伤   ")+Pct(Num(Obj(C,"damage"),"front")),X+420,Y+190,18,Soft);
+        Label(TEXT("前轴载荷"),X+25,Y+117,16,Soft);
+        Label(FString::Printf(TEXT("%.2f × 车重"),Num(C,"frontG")),X+117,Y+117,19,Blue,3);
+        Label(TEXT("前部气动损伤  ")+Pct(Num(Obj(C,"damage"),"front")),X+522,Y+117,16,Soft,0,1);
     }else{
-        Label(TEXT("油门"),X+26,Y+191,16,Soft);
-        Label(TEXT("制动"),X+237,Y+191,16,Soft);
-        Box(X+79,Y+187,132,10,Stroke);Box(X+79,Y+187,132*Sat(Num(F,"gas")),10,Green);
-        Box(X+289,Y+187,127,10,Stroke);Box(X+289,Y+187,127*Sat(Num(C,"brake")),10,Red);
-        Label(Dig(FMath::RoundToInt(Num(C,"v")*3.6))+TEXT("   KM/H"),X+W-26,Y+190,23,White,3,1);
+        Label(TEXT("油门"),X+24,Y+117,15,Soft);Label(TEXT("制动"),X+198,Y+117,15,Soft);
+        Box(X+72,Y+114,106,7,Stroke);Box(X+72,Y+114,106*Sat(Num(F,"gas")),7,Green);
+        Box(X+246,Y+114,106,7,Stroke);Box(X+246,Y+114,106*Sat(Num(C,"brake")),7,Red);
+        Label(Dig(FMath::RoundToInt(Num(C,"v")*3.6))+TEXT(" KM/H"),X+W-24,Y+117,19,White,3,1);
+    }
+    for(int k=0;k<Total;k++){
+        const double Len=(W-45.)/Total;
+        Box(X+23+k*Len,Y+144,Len-4,3,Fade(White,.19));
+        const double Fill=k<Step-1?1.:k==Step-1?Num(Guide,"progress"):0.;
+        Box(X+23+k*Len,Y+144,(Len-4)*Sat(Fill),3,Tint);
     }
     DrawWheel();DrawTelemetry();DrawStatus();
 }
 
+#include "ApexWheelPanel.inl"
 #include "ApexMenus.inl"
 #include "ApexRaceHUD.inl"
 }
@@ -389,5 +385,8 @@ void FApexSession::Interface(UCanvas* Canvas)
         return;
     }
     if(UI.State!="finished"&&UI.Menu.IsEmpty())UI.Visor();
-    if(!HideUI)UI.Draw();
+    if(WheelPanel){UI.DrawWheelPanel(false);return;}
+    if(HideUI)return;
+    UI.Draw();
+    if(WheelDock())UI.DrawWheelPanel(true);
 }

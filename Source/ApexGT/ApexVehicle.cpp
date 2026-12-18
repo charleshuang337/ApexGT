@@ -142,6 +142,7 @@ void FApexSession::Dashboard()
     LastDash=Elapsed;
     const auto V=Vehicle(Str(Car,"vehicle")),Compound=Obj(Obj(Catalog,"tyres"),Str(Car,"compound"));
     const bool ERS=Yes(V,"manualERS"),BrakeOn=Num(Car,"brake")>.01;
+    const auto Electric=Yes(Car,"boost")?RGB(0x37d9ff):RGB(0x32f3b7);
     const double Meter=ERS?Num(F,"power"):BrakeOn?Num(Car,"brake"):Num(F,"gas");
     const int Rpm=I(F,"rpm"),Kph=FMath::RoundToInt(Num(Car,"v")*3.6);
     const float Rev=float(Rpm)/FMath::Max(1,I(V,"redline"));
@@ -151,15 +152,44 @@ void FApexSession::Dashboard()
     if(C){
         Fill(C,0,0,512,320,RGB(0x080b10));
         for(int i=0;i<15;i++)Fill(C,18.f+32*i,16,26,15,(i+1)/15.f>Rev?RGB(0x202832):i<5?Green:i<10?Red:RGB(0x3e8eff));
+        if(ERS){
+            // Central wheel display: gear remains the visual anchor. The outer
+            // fields come from the current lap, battery and four contact patches.
+            Fill(C,15,50,15,213,RGB(0x192634));
+            const int Blocks=FMath::Clamp(FMath::RoundToInt(Meter*22.),0,22);
+            for(int j=0;j<Blocks;j++)Fill(C,15,251-j*9,15,7,Yes(Car,"boost")?Electric:RGB(0x4282ef));
+            Text(C,Dig(Kph),103,85,68,White,0,.5,127);
+            Text(C,"KM/H",105,132,25,Ice,0,.5,112);
+            Text(C,GearName(F),230,129,148,White,0,.5,124);
+            Text(C,Str(Compound,"letter"),225,224,43,FLinearColor::FromSRGBColor(FColor::FromHex(Str(Compound,"color"))),0,.5);
+            Text(C,Clock(Num(F,"lapTime")),486,73,39,White,0,1,184);
+            const int Delta=FMath::RoundToInt(Num(Car,"frontG")*100.);
+            Text(C,FString::Printf(TEXT("F  %.2f G"),Delta/100.),485,121,26,RGB(0xfbe170),0,1,174);
+            Text(C,TEXT("L")+Dig(I(F,"lap")),45,183,31,White,0,0,104);
+            Text(C,TEXT("P")+Dig(FMath::Max(1,I(F,"rank"))),45,227,31,Ice,0,0,104);
+            const auto& TyresNow=Arr(Car,"wheels");
+            for(int k=0;k<TyresNow.Num()&&k<4;k++){
+                const double Temp=D(TyresNow[k]->AsArray(),3);
+                const float A=318+(k%2)*85,B=150+(k/2)*45;
+                const auto Color=Temp>123.?Red:Temp<58.?RGB(0x6ec7ff):Green;
+                Fill(C,A,B,80,40,Color);
+                Text(C,Dig(FMath::RoundToInt(Temp)),A+40,B+20,33,RGB(0x06121a),0,.5,75);
+            }
+            Text(C,Pct(Meter),51,285,32,Electric,0,0,116);
+            Text(C,Dig(Rpm/10*10)+TEXT(" RPM"),489,285,32,Rev>.86?RGB(0xffcf51):White,0,1,223);
+            Fill(C,165,281,123,7,RGB(0x243043));
+            Fill(C,165,281,123*Sat(BrakeOn?Num(Car,"brake"):Num(F,"gas")),7,BrakeOn?Red:Green);
+        }else{
         Fill(C,174,48,164,184,RGB(0x21303a));
         Text(C,GearName(F),256,133,174,White,0,.5);
         Text(C,Dig(Kph),85,116,69,White,0,.5,155);Text(C,"KM/H",85,177,30,Ice,0,.5);
         Text(C,"LAP",424,96,32,Ice,0,.5);
         Text(C,Dig(I(F,"lap"))+TEXT("/")+Dig(I(F,"laps")),424,161,54,White,0,.5,154);
         Text(C,Str(Compound,"letter"),40,264,44,FLinearColor::FromSRGBColor(FColor::FromHex(Str(Compound,"color"))),0,.5);
-        Text(C,ERS?TEXT("ERS ")+Pct(Meter):TEXT("#")+Two(I(Car,"number")),155,267,35,Green,0,.5,182);
+        Text(C,ERS?TEXT("ERS ")+Pct(Meter):TEXT("#")+Two(I(Car,"number")),155,267,35,Electric,0,.5,182);
         Text(C,Dig(Rpm/10*10)+TEXT(" RPM"),385,265,37,Rev>.86?RGB(0xffcf51):White,0,.5,228);
-        Fill(C,13,298,486,9,RGB(0x223440));Fill(C,13,298,float(486*Meter),9,BrakeOn&&!ERS?Red:Green);
+        Fill(C,13,298,486,9,RGB(0x223440));Fill(C,13,298,float(486*Meter),9,BrakeOn&&!ERS?Red:Electric);
+        }
         // Adjacent halves of one texture keep both displays synchronized without an extra scene capture.
         if(!Yes(V,"open")){
             const FString Body=Str(V,"body"),Id=Str(V,"key");
@@ -294,12 +324,17 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
     const double Pitch=Rig.Pitch+Dive+1.92*FMath::Sin(Age*20)*FMath::Exp(-Age*3);
     const double Roll=Rig.Roll+Lean+Num(Crash,"side")*Settle*2.1;
     const FQuat BodyR=FRotator(Pitch,0,Roll).Quaternion();
-    const FQuat Yoke(FVector(.987227,0,-.159318),-FMath::Clamp(Angle*6.8,-1.31,1.31));
+    const FQuat Yoke(FVector(.987227,0,-.159318),-FMath::Clamp(Num(C,"handwheel",Angle*6.8),-1.31,1.31));
     const auto Compound=Swap?Str(Pit,"next"):Str(C,"compound");
     const auto Rubber=FLinearColor::FromSRGBColor(FColor::FromHex(Str(Obj(Obj(Catalog,"tyres"),Compound),"color")));
     const FVector UP=FVector::UpVector;
     FVector Hub=FVector::ZeroVector;
     if(Seat)for(auto& P:Rig.Parts)if(P.Role=="steeringWheel")Hub=P.Pivot;
+    const J Hands=Seat?Obj(F,"hands"):J{};
+    const FQuat Grip=Yoke*FQuat(FVector::RightVector,.16);
+    if(!I(C,"id")){
+        for(int j=0;j<2;j++)Rig.Gloves[j].Pose(Obj(Hands,j?"right":"left"),Hub,Grip,Num(Hands,j?"up":"down"));
+    }
     for(auto& P:Rig.Parts){
         const int Wheel=P.Wheel;
         if(Wheel>=0){
@@ -341,12 +376,40 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         }else if(P.Role=="cockpit")P.Show(Seat);
         else if(P.Role=="steeringWheel"){
             P.Show(Seat);if(Seat)P.Mesh->SetRelativeRotation(Yoke);
+        }else if(P.Role.StartsWith("hand")){
+            P.Show(Seat&&Hands.IsValid());
+            if(!Seat||!Hands)continue;
+            const bool Right=P.Role[4]=='R';
+            const double Side=Right?1.:-1.;
+            const auto PoseData=Obj(Hands,Right?"right":"left");
+            FVector AtHub=Hub+Yoke.RotateVector(P.Pivot-Hub);
+            FQuat Rotation=Yoke;
+            if(P.Role.Mid(5,3)=="cap"){
+                if(I(PoseData,"row")==P.Role[8]-'0')
+                    AtHub+=Grip.GetForwardVector()*(.35*Num(PoseData,"pressure"));
+            }else if(P.Role.EndsWith("paddle")){
+                const double PullAngle=Side*Num(Hands,Right?"up":"down")*.157;
+                Rotation=FQuat(Grip.GetUpVector(),PullAngle)*Yoke;
+            }else if(P.Role.EndsWith("encoder")){
+                Rotation=FQuat(Grip.GetRightVector(),.33*Num(PoseData,"reach"))*Yoke;
+            }
+            P.Mesh->SetRelativeLocationAndRotation(AtHub,Rotation);
         }else if(P.Role.StartsWith("arm")){
             P.Show(Seat);
             if(Seat){
                 const double Side=P.Role=="arm0"?-1:1;
-                const FVector Cuff=Hub+Yoke.RotateVector(FVector(-7.37,19.2*Side,-10.21));
-                const FVector Elbow=Rig.Eye+FVector(11.9,34.9*Side,-41);
+                const FVector Cuff=Hub+Grip.RotateVector(FVector(-11.8,20.2*Side,-6.7));
+                // Constrain both bones: a fixed elbow used to stretch the sleeve
+                // by nearly twenty centimetres at full lock.
+                const FVector Shoulder=Rig.Eye+FVector(-2.8,20.3*Side,-22.3);
+                const FVector Reach=Cuff-Shoulder;
+                const double Span=FMath::Max(1.,Reach.Size());
+                const FVector Direction=Reach/Span;
+                const FVector Pole=FVector(-.12,.64*Side,-.81);
+                const FVector Out=FVector::VectorPlaneProject(Pole,Direction).GetSafeNormal();
+                constexpr double Humerus=31.8,Forearm=29.5;
+                const double Along=(Humerus*Humerus-Forearm*Forearm+Span*Span)/(2.*Span);
+                const FVector Elbow=Shoulder+Direction*Along+Out*FMath::Sqrt(FMath::Max(0.,Humerus*Humerus-Along*Along));
                 const FVector Axis=Elbow-Cuff;
                 P.Mesh->SetRelativeLocationAndRotation((Cuff+Elbow)*.5,FRotationMatrix::MakeFromZX(Axis,FVector::UpVector).Rotator());
                 P.Mesh->SetRelativeScale3D(FVector(1,1,(Axis.Size()+3.3)*.01));
@@ -354,7 +417,8 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         }else{
             FVector Displace(0,0,Heave);
             FQuat Rotation=BodyR;
-            if(P.Role=="driver")P.Show(!Seat);
+            if(Test.Active&&P.Role=="body")P.Show(true);
+            if(P.Role=="driver"||P.Role=="pilotHead")P.Show(!Seat);
             const bool FrontPlane=P.Role.StartsWith("aeroFront");
             const bool RearPlane=P.Role.StartsWith("aeroRear")||P.Role=="aeroBoard";
             if(P.Role=="tail"||RearPlane){
@@ -367,6 +431,12 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
                 Rotation*=FQuat(FVector::ForwardVector,-Front*.11);
             }
             const auto Attachment=Rotation.RotateVector(P.Pivot);
+            if(P.Role=="pilotHead"){
+                // Look towards the bend, with a small load-dependent roll and braking nod.
+                const double HeadYaw=FMath::Clamp(Angle*61.+Num(C,"lat")*.081,-14.,14.);
+                const double HeadPitch=FMath::Clamp(Rig.Pitch*1.47,-4.,2.5);
+                Rotation*=FRotator(HeadPitch,HeadYaw,FMath::Clamp(Rig.Roll*2.1,-5.,5.)).Quaternion();
+            }
             if(FrontPlane||RearPlane){
                 const double MaxTravel=P.Role=="aeroBoard"?-.87:P.Role=="aeroFront3"?-.245:FrontPlane?-.191:P.Role=="aeroRear2"?-.22:-.156;
                 Rotation*=FQuat(FVector::RightVector,Num(C,"aero")*MaxTravel);
@@ -383,6 +453,25 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
                 M.MID->SetScalarParameterValue("Angle",WL.Phase);
                 M.MID->SetScalarParameterValue("Side",M.Wheel%2?1.:-1.);
                 M.MID->SetScalarParameterValue("Spokes",Spokes);
+            }
+            if(M.Fx=="link"){
+                // Weight zero stays bolted to the chassis. Weight one shares the
+                // transform of the brake upright, even during wheel removal.
+                const int K=M.Wheel;
+                const double Side=K%2?1.:-1.;
+                const double Damage=D(Wheels[K]->AsArray(),2);
+                const double Struck=Crash&&I(Crash,"wheel")==K?Settle:0;
+                const FQuat Steered=FQuat(UP,(K<2?Angle:0)+Side*.014*Damage-.32*Struck)*
+                    FQuat(FVector::ForwardVector,Side*(Damage*.105+.54*Struck+.029+WL.Rise*.002));
+                const FVector Centre=WL.Mount+UP*(Lift+WL.Rise-WL.Compression-WL.Radius*.267*WL.Deflation);
+                auto VectorParameter=[&](const TCHAR* Key,const FVector& Value){
+                    const FVector W=Q.RotateVector(Value);
+                    M.MID->SetVectorParameterValue(Key,FLinearColor(W.X,W.Y,W.Z,1));
+                };
+                VectorParameter(TEXT("Upright"),Centre-BodyR.RotateVector(WL.Mount)-UP*Heave);
+                VectorParameter(TEXT("LinkX"),Steered.GetForwardVector()-BodyR.GetForwardVector());
+                VectorParameter(TEXT("LinkY"),Steered.GetRightVector()-BodyR.GetRightVector());
+                VectorParameter(TEXT("LinkZ"),Steered.GetUpVector()-BodyR.GetUpVector());
             }
             if(M.Fx=="disc"){
                 M.Color(RGB(0x625d55));

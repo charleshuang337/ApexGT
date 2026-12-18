@@ -201,7 +201,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
         const auto& Part=PV->AsObject();
         const FString Role=Str(Part,"role");
         const FString Path=FString::Printf(TEXT("/Game/Models/%s/SM_%s_%03d"),*Id,*Id,Index++);
-        if(Other&&(Role=="cockpit"||Role=="steeringWheel"||Role.StartsWith("arm")))continue;
+        if(Other&&(Role=="cockpit"||Role=="steeringWheel"||Role.StartsWith("arm")||Role.StartsWith("hand")))continue;
         UStaticMesh* Asset=LoadObject<UStaticMesh>(nullptr,*Path);
         if(!Asset){Failure=TEXT("Missing mesh ")+Path;UE_LOG(LogTemp,Error,TEXT("%s"),*Failure);return false;}
         auto* Mesh=Add<UStaticMeshComponent>(Rig.Root);
@@ -218,7 +218,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
             Mesh->SetCullDistance(Role.StartsWith("far")?450000:Role.StartsWith("wide")?195000:126000);
             Mesh->SetCastShadow(!Role.StartsWith("far"));
         }
-        if(Role.StartsWith("wheel")&&Wheel>=0&&Wheel<4)Rig.WheelState[Wheel].Radius=Pivot.Z;
+        if(Role.StartsWith("wheel")&&Wheel>=0&&Wheel<4){Rig.WheelState[Wheel].Radius=Pivot.Z;Rig.WheelState[Wheel].Mount=Pivot;}
         if(Role.StartsWith("blur"))Mesh->SetCastShadow(false);
         Mesh->RegisterComponent();
         Rig.Parts.Add({Role,Pivot,Mesh,Wheel});
@@ -242,7 +242,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
                 auto* MID=Mesh->CreateDynamicMaterialInstance(MaterialSlot);
                 if(MID){
                     if(Batch&&Source)Shared.Add(Source,MID);
-                    Rig.Materials.Add({Fx,MID,Wheel});
+                    Rig.Materials.Add({Fx,MID,Fx=="link"?FCString::Atoi(*Role.Right(1)):Wheel});
                     if(Fx=="clearcoat"){
                         const bool StudioCar=&Rig==&DisplayCar;
                         MID->SetTextureParameterValue("Environment",StudioCar?StudioHDR.Get():DayHDR.Get());
@@ -252,6 +252,13 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
                 }
             }
             ++Slot;
+        }
+    }
+    if(!Other&&Id.StartsWith("car_")&& &Rig!=&DisplayCar){
+        const int Brand=I(Vehicle(Id.Mid(4)),"color");
+        const FColor Team(uint8(Brand>>16),uint8(Brand>>8),uint8(Brand),255);
+        for(int j=0;j<2;j++)if(!Rig.Gloves[j].Init(Rig.Root,j,Team)){
+            Failure=TEXT("Cannot read the driving glove surface");return false;
         }
     }
     return true;
@@ -447,7 +454,8 @@ void FApexSession::UpdateLighting(float E)
     const bool Storm=Str(Obj(F,"options"),"weather")=="rain";
     const auto Environment=Gallery?StudioHDR.Get():Speedway?DayHDR.Get():ArdennesHDR.Get();
     const auto SkyOvercast=Storm?MistHDR.Get():CloudHDR.Get();
-    const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather");
+    const bool BehindWheel=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].Contains("knuckle");
+    const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather")+(BehindWheel?TEXT("-finger"):TEXT(""));
     if(ClimateId==Id&&FMath::Abs(E-PrevWeather)<.002f&&FMath::Abs(Cloud-PrevCloud)<.003f&&FMath::Abs(Rain-PrevRain)<.003f)return;
     ClimateId=Id;PrevWeather=E;PrevCloud=Cloud;PrevRain=Rain;
     Sun->SetWorldRotation(FRotator(-37+E*28,127-17*E,0));
@@ -477,7 +485,7 @@ void FApexSession::UpdateLighting(float E)
     PP.bOverride_ScreenSpaceReflectionQuality=true;PP.ScreenSpaceReflectionQuality=LastQuality>=2?91:68;
     PP.bOverride_ScreenSpaceReflectionMaxRoughness=true;PP.ScreenSpaceReflectionMaxRoughness=.61f;
     PP.ColorSaturation=FVector4(1,1,1,.96-.12*Cloud);
-    PP.AutoExposureBias=Gallery?.25f:float(.075+.19*Rain+.115*E+.74*E*Cloud+(Photo.Active?.18+Photo.Exposure:0.));
+    PP.AutoExposureBias=BehindWheel?1.21f:Gallery?.25f:float(.075+.19*Rain+.115*E+.74*E*Cloud+(Photo.Active?.18+Photo.Exposure:0.));
 }
 void FApexSession::SurfaceWater()
 {
@@ -546,10 +554,10 @@ void FApexSession::UpdateScene(float Dt)
         VisorGlass->SetScalarParameterValue("RaceSeconds",State=="ready"?Elapsed:Num(F,"renderTime")+2.6-Num(F,"count"));
         VisorGlass->SetScalarParameterValue("BladePhase",BladeCycle);
     }
-    const bool Cut=LastScene!=Scene||LastCam!=I(F,"cam")||Yes(F,"reset");
+    const bool Cut=CloseHands!=Yes(F,"handsView")||LastScene!=Scene||LastCam!=I(F,"cam")||Yes(F,"reset");
     if(Cut){
         PC->PlayerCameraManager->SetGameCameraCutThisFrame();
-        BoostLens=0;LensSpeed=-1;LastMirror=LastDash=-100;LastCam=I(F,"cam");
+        BoostLens=0;LensSpeed=-1;LastMirror=LastDash=-100;LastCam=I(F,"cam");CloseHands=Yes(F,"handsView");
         LastScene=Scene;PrevWeather=-1;
         if(StudioView){GarageYaw=36;GarageElev=15;Zoom=1;Rotating=true;}
         else Dragging=false;
@@ -637,7 +645,7 @@ void FApexSession::Showroom(float Dt)
     DisplayCar.Show(true);
     if(DisplayCar.Number!=I(Draft,"number"))Label(DisplayCar,Draft);
     DisplayCar.Root->SetActorLocation(StudioOrigin);
-    for(auto& P:DisplayCar.Parts)P.Show(!(P.Role=="cockpit"||P.Role=="steeringWheel"||P.Role.StartsWith("arm")||P.Role.StartsWith("crew")||P.Role.StartsWith("blur")||P.Role=="wiper"));
+    for(auto& P:DisplayCar.Parts)P.Show(!(P.Role=="cockpit"||P.Role=="steeringWheel"||P.Role.StartsWith("arm")||P.Role.StartsWith("hand")||P.Role.StartsWith("crew")||P.Role.StartsWith("blur")||P.Role=="wiper"));
     for(auto& M:DisplayCar.Materials){
         if(M.Fx=="stop")M.Color(FLinearColor(2,.026f,.01f));
         if(M.Fx=="disc")M.Color(RGB(0x574e47));
@@ -749,11 +757,26 @@ void FApexSession::Camera(float Dt)
         return;
     }
     if(LastCam==1){
+        // Inspect the actual flexing mesh from the column side. These views
+        // are only used by offscreen validation and never steal a driving input.
+        if(Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].Contains("knuckle")){
+            const auto& Name=Test.Sequence[Test.Shot];
+            const double Sign=Name.Contains("left")?-1.:1.;
+            const auto& Glove=Cars[0].Gloves[Sign<0?0:1];
+            if(Glove.Mesh){
+                const auto Hand=Glove.Mesh->GetComponentTransform();
+                const auto Target=Hand.TransformPosition(FVector(.3,Sign*16.7,1.33));
+                const auto Local=Name.Contains("side")?FVector(15.,Sign*37.,12.5):FVector(24.3,Sign*18.6,5.8);
+                SetMatrix(Cam,Hand.TransformPosition(Local),Target,Hand.GetUnitAxis(EAxis::Z),53.f);
+                for(const auto& Part:Cars[0].Parts)if(Part.Role=="cockpit"||Part.Role=="body"||Part.Role=="nose")Part.Show(false);
+                return;
+            }
+        }
         const double Sway=FMath::Clamp(Num(Car,"lat")*.036,-1.6,1.6);
         const FVector Pos=Base+Q.RotateVector(Cars[0].Eye)+Up*Jitter*.18-Side*Sway;
-        const double Pitch=.161+Num(Car,"acc")*.00047;
+        const double Pitch=(CloseHands?.304:.161)+Num(Car,"acc")*(CloseHands?.00013:.00047);
         const FVector Focus=Pos+FW*100-Up*FMath::Tan(Pitch)*100;
-        SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,float(70+4*LensSpeed)));
+        SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,CloseHands?52.5f:float(70+4*LensSpeed)));
         if(VisorGlass&&!Open&&Num(Obj(F,"climate"),"rain")>.005){
             // Project the same pivot, normal and focal length used by the solid blade.
             const double Focal=.5/FMath::Tan(FMath::DegreesToRadians(Cam->GetCameraComponent()->FieldOfView*.5));

@@ -1,6 +1,6 @@
 # 赛道极速 · 画质演变
 
-共 9 个 Windows 版本，74 张 1920 × 1080 实机截图。下表每个版本都由对应的 EXE 单独启动，使用默认高清画质、相同分辨率和预设场景。首版对应本地最早的 Shipping 构建。
+共 13 个 Windows 版本，114 张 1920 × 1080 实机截图。下表每个版本都由对应的 EXE 单独启动，使用默认高清画质、相同分辨率和预设场景。首版对应本地最早的 Shipping 构建。
 
 [版本总览](ApexGT-Evolution.jpg) · [细节对照](ApexGT-Details.jpg) · [超车切镜](ApexGT-Camera-Cuts.jpg) · [拍摄数据](captures.json) · [返回项目](../../README.md)
 
@@ -16,18 +16,18 @@
 
 点击版本号可以打开对应的完整画面。破折号表示该版本没有这一项对照拍摄。
 
-| 场景 | 首版 | 1.1.0 | 1.2.0 | 1.3.0 | 1.4.0 | 1.4.1 | 1.5.0 | 1.5.1 | 1.6.0 |
-|---|---|---|---|---|---|---|---|---|---|
-| 发车区 | [首版](v1.0.0-ready.jpg) | [1.1.0](v1.1.0-ready.jpg) | [1.2.0](v1.2.0-ready.jpg) | [1.3.0](v1.3.0-ready.jpg) | [1.4.0](v1.4.0-ready.jpg) | [1.4.1](v1.4.1-ready.jpg) | [1.5.0](v1.5.0-ready.jpg) | [1.5.1](v1.5.1-ready.jpg) | [1.6.0](v1.6.0-ready.jpg) |
-| 发车跟车 | [首版](v1.0.0-chase.jpg) | [1.1.0](v1.1.0-chase.jpg) | [1.2.0](v1.2.0-chase.jpg) | [1.3.0](v1.3.0-chase.jpg) | [1.4.0](v1.4.0-chase.jpg) | [1.4.1](v1.4.1-chase.jpg) | [1.5.0](v1.5.0-chase.jpg) | [1.5.1](v1.5.1-chase.jpg) | [1.6.0](v1.6.0-chase.jpg) |
-| 座舱 | [首版](v1.0.0-cockpit.jpg) | [1.1.0](v1.1.0-cockpit.jpg) | [1.2.0](v1.2.0-cockpit.jpg) | [1.3.0](v1.3.0-cockpit.jpg) | [1.4.0](v1.4.0-cockpit.jpg) | [1.4.1](v1.4.1-cockpit.jpg) | [1.5.0](v1.5.0-cockpit.jpg) | [1.5.1](v1.5.1-cockpit.jpg) | [1.6.0](v1.6.0-cockpit.jpg) |
-| 红河弯前 | [首版](v1.0.0-star.jpg) | [1.1.0](v1.1.0-star.jpg) | [1.2.0](v1.2.0-star.jpg) | [1.3.0](v1.3.0-star.jpg) | [1.4.0](v1.4.0-star.jpg) | [1.4.1](v1.4.1-star.jpg) | [1.5.0](v1.5.0-star.jpg) | [1.5.1](v1.5.1-star.jpg) | [1.6.0](v1.6.0-star.jpg) |
-| 499P 车库 | [首版](v1.0.0-garage.jpg) | [1.1.0](v1.1.0-garage.jpg) | [1.2.0](v1.2.0-garage.jpg) | [1.3.0](v1.3.0-garage.jpg) | [1.4.0](v1.4.0-garage.jpg) | [1.4.1](v1.4.1-garage.jpg) | [1.5.0](v1.5.0-garage.jpg) | [1.5.1](v1.5.1-garage.jpg) | [1.6.0](v1.6.0-garage.jpg) |
-| 阵雨 | — | — | [1.2.0](v1.2.0-storm.jpg) | [1.3.0](v1.3.0-storm.jpg) | [1.4.0](v1.4.0-storm.jpg) | [1.4.1](v1.4.1-storm.jpg) | [1.5.0](v1.5.0-storm.jpg) | [1.5.1](v1.5.1-storm.jpg) | [1.6.0](v1.6.0-storm.jpg) |
-| 轮侧 | — | — | — | [1.3.0](v1.3.0-wheel.jpg) | [1.4.0](v1.4.0-wheel.jpg) | [1.4.1](v1.4.1-wheel.jpg) | [1.5.0](v1.5.0-wheel.jpg) | [1.5.1](v1.5.1-wheel.jpg) | [1.6.0](v1.6.0-wheel.jpg) |
-| 一号弯 | — | — | — | [1.3.0](v1.3.0-guide62.jpg) | [1.4.0](v1.4.0-guide62.jpg) | [1.4.1](v1.4.1-guide62.jpg) | [1.5.0](v1.5.0-guide62.jpg) | [1.5.1](v1.5.1-guide62.jpg) | [1.6.0](v1.6.0-guide62.jpg) |
-| 湿地摄影 | — | — | — | — | [1.4.0](v1.4.0-photowet.jpg) | [1.4.1](v1.4.1-photowet.jpg) | [1.5.0](v1.5.0-photowet.jpg) | [1.5.1](v1.5.1-photowet.jpg) | [1.6.0](v1.6.0-photowet.jpg) |
-| 车轮摄影 | — | — | — | — | [1.4.0](v1.4.0-photowheelfocus.jpg) | [1.4.1](v1.4.1-photowheelfocus.jpg) | [1.5.0](v1.5.0-photowheelfocus.jpg) | [1.5.1](v1.5.1-photowheelfocus.jpg) | [1.6.0](v1.6.0-photowheelfocus.jpg) |
+| 场景 | 首版 | 1.1.0 | 1.2.0 | 1.3.0 | 1.4.0 | 1.4.1 | 1.5.0 | 1.5.1 | 1.6.0 | 1.7.0 | 1.7.1 | 1.7.2 | 1.7.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 发车区 | [首版](v1.0.0-ready.jpg) | [1.1.0](v1.1.0-ready.jpg) | [1.2.0](v1.2.0-ready.jpg) | [1.3.0](v1.3.0-ready.jpg) | [1.4.0](v1.4.0-ready.jpg) | [1.4.1](v1.4.1-ready.jpg) | [1.5.0](v1.5.0-ready.jpg) | [1.5.1](v1.5.1-ready.jpg) | [1.6.0](v1.6.0-ready.jpg) | [1.7.0](v1.7.0-ready.jpg) | [1.7.1](v1.7.1-ready.jpg) | [1.7.2](v1.7.2-G920-ready.jpg) | [1.7.3](v1.7.3-ready.jpg) |
+| 发车跟车 | [首版](v1.0.0-chase.jpg) | [1.1.0](v1.1.0-chase.jpg) | [1.2.0](v1.2.0-chase.jpg) | [1.3.0](v1.3.0-chase.jpg) | [1.4.0](v1.4.0-chase.jpg) | [1.4.1](v1.4.1-chase.jpg) | [1.5.0](v1.5.0-chase.jpg) | [1.5.1](v1.5.1-chase.jpg) | [1.6.0](v1.6.0-chase.jpg) | [1.7.0](v1.7.0-chase.jpg) | [1.7.1](v1.7.1-chase.jpg) | [1.7.2](v1.7.2-G920-chase.jpg) | [1.7.3](v1.7.3-chase.jpg) |
+| 座舱 | [首版](v1.0.0-cockpit.jpg) | [1.1.0](v1.1.0-cockpit.jpg) | [1.2.0](v1.2.0-cockpit.jpg) | [1.3.0](v1.3.0-cockpit.jpg) | [1.4.0](v1.4.0-cockpit.jpg) | [1.4.1](v1.4.1-cockpit.jpg) | [1.5.0](v1.5.0-cockpit.jpg) | [1.5.1](v1.5.1-cockpit.jpg) | [1.6.0](v1.6.0-cockpit.jpg) | [1.7.0](v1.7.0-cockpit.jpg) | [1.7.1](v1.7.1-cockpit.jpg) | [1.7.2](v1.7.2-G920-cockpit.jpg) | [1.7.3](v1.7.3-cockpit.jpg) |
+| 红河弯前 | [首版](v1.0.0-star.jpg) | [1.1.0](v1.1.0-star.jpg) | [1.2.0](v1.2.0-star.jpg) | [1.3.0](v1.3.0-star.jpg) | [1.4.0](v1.4.0-star.jpg) | [1.4.1](v1.4.1-star.jpg) | [1.5.0](v1.5.0-star.jpg) | [1.5.1](v1.5.1-star.jpg) | [1.6.0](v1.6.0-star.jpg) | [1.7.0](v1.7.0-star.jpg) | [1.7.1](v1.7.1-star.jpg) | [1.7.2](v1.7.2-G920-star.jpg) | [1.7.3](v1.7.3-star.jpg) |
+| 499P 车库 | [首版](v1.0.0-garage.jpg) | [1.1.0](v1.1.0-garage.jpg) | [1.2.0](v1.2.0-garage.jpg) | [1.3.0](v1.3.0-garage.jpg) | [1.4.0](v1.4.0-garage.jpg) | [1.4.1](v1.4.1-garage.jpg) | [1.5.0](v1.5.0-garage.jpg) | [1.5.1](v1.5.1-garage.jpg) | [1.6.0](v1.6.0-garage.jpg) | [1.7.0](v1.7.0-garage.jpg) | [1.7.1](v1.7.1-garage.jpg) | [1.7.2](v1.7.2-G920-garage.jpg) | [1.7.3](v1.7.3-garage.jpg) |
+| 阵雨 | — | — | [1.2.0](v1.2.0-storm.jpg) | [1.3.0](v1.3.0-storm.jpg) | [1.4.0](v1.4.0-storm.jpg) | [1.4.1](v1.4.1-storm.jpg) | [1.5.0](v1.5.0-storm.jpg) | [1.5.1](v1.5.1-storm.jpg) | [1.6.0](v1.6.0-storm.jpg) | [1.7.0](v1.7.0-storm.jpg) | [1.7.1](v1.7.1-storm.jpg) | [1.7.2](v1.7.2-G920-storm.jpg) | [1.7.3](v1.7.3-storm.jpg) |
+| 轮侧 | — | — | — | [1.3.0](v1.3.0-wheel.jpg) | [1.4.0](v1.4.0-wheel.jpg) | [1.4.1](v1.4.1-wheel.jpg) | [1.5.0](v1.5.0-wheel.jpg) | [1.5.1](v1.5.1-wheel.jpg) | [1.6.0](v1.6.0-wheel.jpg) | [1.7.0](v1.7.0-wheel.jpg) | [1.7.1](v1.7.1-wheel.jpg) | [1.7.2](v1.7.2-G920-wheel.jpg) | [1.7.3](v1.7.3-wheel.jpg) |
+| 一号弯 | — | — | — | [1.3.0](v1.3.0-guide62.jpg) | [1.4.0](v1.4.0-guide62.jpg) | [1.4.1](v1.4.1-guide62.jpg) | [1.5.0](v1.5.0-guide62.jpg) | [1.5.1](v1.5.1-guide62.jpg) | [1.6.0](v1.6.0-guide62.jpg) | [1.7.0](v1.7.0-guide62.jpg) | [1.7.1](v1.7.1-guide62.jpg) | [1.7.2](v1.7.2-G920-guide62.jpg) | [1.7.3](v1.7.3-guide62.jpg) |
+| 湿地摄影 | — | — | — | — | [1.4.0](v1.4.0-photowet.jpg) | [1.4.1](v1.4.1-photowet.jpg) | [1.5.0](v1.5.0-photowet.jpg) | [1.5.1](v1.5.1-photowet.jpg) | [1.6.0](v1.6.0-photowet.jpg) | [1.7.0](v1.7.0-photowet.jpg) | [1.7.1](v1.7.1-photowet.jpg) | [1.7.2](v1.7.2-G920-photowet.jpg) | [1.7.3](v1.7.3-photowet.jpg) |
+| 车轮摄影 | — | — | — | — | [1.4.0](v1.4.0-photowheelfocus.jpg) | [1.4.1](v1.4.1-photowheelfocus.jpg) | [1.5.0](v1.5.0-photowheelfocus.jpg) | [1.5.1](v1.5.1-photowheelfocus.jpg) | [1.6.0](v1.6.0-photowheelfocus.jpg) | [1.7.0](v1.7.0-photowheelfocus.jpg) | [1.7.1](v1.7.1-photowheelfocus.jpg) | [1.7.2](v1.7.2-G920-photowheelfocus.jpg) | [1.7.3](v1.7.3-photowheelfocus.jpg) |
 
 ## 开发者查看位置
 
@@ -37,6 +37,7 @@
 | 路外地面和湿路 | 1.2.0 与最新版的阵雨、红河弯 | [积水演化](../../Simulation/conditions.js) · [逐轮接地](../../Simulation/ground.js) · [水雾](../../Source/ApexGT/ApexEffects.cpp) |
 | 看台、观众与树木 | 首版与最新版的发车直道，1.3.0 与最新版的一号弯 | [分级观众和植被](../../Source/ApexGT/ApexScene.cpp) · [资源生成](../../Source/ApexGT/ApexBakeCommandlet.cpp) |
 | 车漆、排水和高速轮侧 | 1.4.1 与 1.5.0 的湿地摄影和轮侧 | [车身反射](../../Source/ApexGT/ApexProbe.cpp) · [轮胎和悬挂](../../Source/ApexGT/ApexVehicle.cpp) · [轮辐](../../Tools/spokes.hlsl) |
+| 手部与驾驶控制 | 1.7.0 至 1.7.3 的手部、座舱和实时仪表 | [手套网格与关节](../../Source/ApexGT/ApexGlove.cpp) · [拨片与按键](../../Simulation/driver-gestures.js) · [方向盘设置](../../Simulation/control-profiles.js) |
 | 斯帕地形和转播机位 | 1.5.1 与 1.6.0 的直道、红河弯、看台 | [三条赛道镜位](../../Simulation/cameras.json) · [计时牌](../../Source/ApexGT/ApexScene.cpp) · [转播视角测试](../../Tools/trackside-lap.js) |
 | 短赛接管与对手模型 | 1.5.0 与 1.5.1 的发车区和前方车阵 | [场景与输入](../../Simulation/moments.js) · [测试](../../Tools/moments-suite.js) · [版本差异](https://github.com/charleshuang337/ApexGT/compare/v1.5.0...v1.5.1) |
 
@@ -57,6 +58,10 @@
 | 1.5.0 | 逐轮接地与稳定轮侧动态。车损、进站与新手教学。 | 0.06% |
 | 1.5.1 | 远处对手按画面占比简化。近身并排与超车可接管驾驶。 | 0.06% |
 | 1.6.0 | 重建起伏、林线、看台及耐力塔。动态计时屏和三条赛道的转播位。 | 0.06% |
+| 1.7.0 | 清漆、碳纤维、轮胎与悬挂连杆。双手握持、拨片与座舱按键。 | 0.06% |
+| 1.7.1 | 连续的手套表面和指节变形。收紧教学提示，加入电弧仪表。 | 0.06% |
+| 1.7.2 | 方向盘三踏板与拨片适配。方向盘输入与回正力。 | 0.06% |
+| 1.7.3 | 方向盘与键盘独立配置。指节随拨片弯曲，实时踏板条。 | 0.06% |
 
 跟车镜头位移误差采用固定 90 Hz 时间步输入，在约 341 km/h 的直道上测量逐帧镜头速度和对应车速的相对差异，再取均方根。该指标用来检查高速抖动，与显示器刷新率、实际帧率及掉帧比例的含义不同。
 

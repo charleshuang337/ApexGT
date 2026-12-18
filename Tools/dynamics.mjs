@@ -7,8 +7,20 @@ export function tuneOptions(raw={}){
   return {sim:!!v.sim,shift:!!v.shift,abs:v.abs!==false,tc:v.tc!==false,rumble:v.rumble!==false,
     bias:bound(Math.round(+v.bias||58),48,68),stick:bound(Math.round(+v.stick||100),55,140)};
 }
+// The classic chassis can use a driver-shifted transmission too. This box
+// handles the gear and torque interruption without enabling the pro tire model.
+export function selectShift(car,v,manual){
+  if(car.rig){
+    car.rig.shift=manual;
+    if(!manual)car.rig.lockout=0;
+    return;
+  }
+  if(manual&&!car.box)car.box={ratio:bound(+car.gear||1,1,v.gears.length),shift:true,
+    cut:0,lockout:0,blip:0,rejected:0,rpm:Math.max(v.idle,car.rpm||0)};
+  else if(!manual&&car.box)delete car.box;
+}
 export function equip(car,v,tune){
-  if(!tune.sim)return;
+  if(!tune.sim){selectShift(car,v,tune.shift);return;}
   car.rig={...tune,ratio:1,cut:0,lockout:0,blip:0,rejected:0,torque:1,clutch:0,
     pedal:0,master:0,rpm:v.idle,disc:[65,65,58,58],absMod:0,tcMod:0};
 }
@@ -26,7 +38,7 @@ function handoff(v){
   return roadDrive[v.key]?.[0]??(v.open?.051:v.body==='prototype'?.078:v.body==='stock'?.119:.162);
 }
 export function gearRequest(c,v,dir,manual=true){
-  const b=c.rig;
+  const b=c.rig||c.box;
   if(!b||b.shift!==manual||b.lockout>0||c.pit.stage||c.retired)return;
   const next=b.ratio+dir;
   if(next<1||next>v.gears.length)return;
@@ -37,8 +49,16 @@ export function gearRequest(c,v,dir,manual=true){
   if(dir<0)b.blip=.132;
 }
 export function powertrain(c,v,dt){
-  const b=c.rig;
+  const b=c.rig||c.box;
   if(!b)return 1;
+  if(!c.rig){
+    for(const k of ['cut','lockout','rejected','blip'])b[k]=Math.max(0,b[k]-dt);
+    const speed=c.v*3.6/redSpeed(v,b.ratio);
+    const match=b.ratio===1?1:.28+.72*bound(speed/.41);
+    const goal=bound(Math.max(speed,v.idle/v.redline+.23*c.gas*bound(1-c.v/16)),0,1.01);
+    b.rpm+=(goal*v.redline-b.rpm)*(1-Math.exp(-dt*27));
+    return b.cut>0?.045:match*(1-bound((speed-.996)/.016));
+  }
   for(const k of ['cut','lockout','rejected','blip'])b[k]=Math.max(0,b[k]-dt);
   b.absMod*=.89;b.tcMod*=.89;
   b.pedal+=(c.gas-b.pedal)*(1-Math.exp(-dt*(c.gas>b.pedal?15:26)));
@@ -73,12 +93,12 @@ export function powertrain(c,v,dt){
   return b.torque;
 }
 export function engineDisplay(c,v){
-  if(!c.rig||c.retired)return;
-  const b=c.rig;
+  if(!(c.rig||c.box)||c.retired)return;
+  const b=c.rig||c.box;
   if(c.pit.stage){
     let i=1;while(i<v.gears.length&&c.v*3.6>v.gears[i-1])i++;
     b.ratio=i;b.rpm=c.rpm;
-    for(let j=0;j<4;j++)b.disc[j]+=(40-b.disc[j])*.00083;
+    if(b.disc)for(let j=0;j<4;j++)b.disc[j]+=(40-b.disc[j])*.00083;
     return;
   }
   c.gear=b.ratio;

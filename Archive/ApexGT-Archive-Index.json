@@ -1,0 +1,122 @@
+[
+  {
+    "version": "v1.0.0",
+    "title": "首版",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.0.0-Win64.zip",
+    "bytes": 513731070,
+    "sha256": "90a03d80da3e06e007d3a359a8b4e1114fac073e849ddf8d918262d6d76eca9c",
+    "exe": "a3f4275b7e9b9c7f17542ca9627c085f351e09c7dd7890890916a1895fd3756a",
+    "files": 42
+  },
+  {
+    "version": "v1.1.0",
+    "title": "高速镜头",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.1.0-Win64.zip",
+    "bytes": 512673547,
+    "sha256": "b7a94ed664a4d1e7698a46051d85659e79aefe46d5ed50acb9ea86b3e98f9a09",
+    "exe": "5f3c92dd8aae93c2b5271579cd5e67791ea1442093147209217c3c46a1aaa883",
+    "files": 40
+  },
+  {
+    "version": "v1.2.0",
+    "title": "天气与雨胎",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.2.0-Win64.zip",
+    "bytes": 756104656,
+    "sha256": "5b3b9e511d2e39c502eae13cc6d0c41607f9f13008f4bce0769d4cda99949138",
+    "exe": "794d30904d048054bb7ee7f01c9cac323c84214ba04975a5275ea8a3152ef85d",
+    "files": 40
+  },
+  {
+    "version": "v1.3.0",
+    "title": "轮组与悬挂",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.3.0-Win64.zip",
+    "bytes": 857462852,
+    "sha256": "666ffee727643ec9b8f65eb8dc876fdd004f9c18cab2ee1e69876cf916c210ac",
+    "exe": "8c46e48b97218c65f59f8cae38bc331152a9b32e0f0fdbfd3253823a4ecef266",
+    "files": 40
+  },
+  {
+    "version": "v1.4.0",
+    "title": "车体与摄影",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.4.0-Win64.zip",
+    "bytes": 926852113,
+    "sha256": "645e02e4b3202787434179c9fdcc30b8cc1c4efca8b24794a04f084531905ba1",
+    "exe": "e68cbdf803574279a7e7c47af2bd72f5e766c3ca492cfee28bfabd60d08d6c38",
+    "files": 40
+  },
+  {
+    "version": "v1.4.1",
+    "title": "景深与声音",
+    "tag": "v1.4.1",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-v1.4.1-Win64.zip",
+    "bytes": 927787370,
+    "sha256": "5d589c48646079cf006d77c98375589c2f7de3f6514f5fd4634c346d360e56af",
+    "exe": "dd4f8c77b34ea93b7aa543446efe9cde4425dc944384a8d42b84e4b1d8b4af6d",
+    "files": 48
+  },
+  {
+    "version": "v1.5.0",
+    "title": "接地与车损",
+    "tag": "v1.5.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip",
+    "bytes": 986235333,
+    "sha256": "23d067cede51853c97df7f76c736b3071c64d2eccb736156e960ec1f1d227325",
+    "exe": "d38b715838a2ef55e0797ff78bab33ece548e88b4f13f52ee7e04b5a6ecef854",
+    "files": 56
+  },
+  {
+    "version": "v1.5.1",
+    "title": "实战演示",
+    "tag": "v1.5.1",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip",
+    "bytes": 1039631750,
+    "sha256": "f6e5183e5f61a66d92bf40658ae9986cf25a2cf463e13d6f7d60599563aaa49a",
+    "exe": "21486c67866adcfdf798f5a157f47c0bb311d7c1fc7819aa25120407f5b66695",
+    "files": 56
+  },
+  {
+    "version": "v1.6.0",
+    "title": "斯帕与转播",
+    "tag": "v1.6.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip",
+    "bytes": 1051755763,
+    "sha256": "c0239c6091f56a32c186912abe1a9030568fed54988cb72f90e8faff58a1b157",
+    "exe": "d9c3039e8546027d52c3f67e21aa9f806f6957e8158db66ac9b31036363bde17",
+    "files": 57
+  },
+  {
+    "version": "v1.7.0",
+    "title": "车手与座舱",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.0-Win64.zip",
+    "bytes": 1150389872,
+    "sha256": "f787f35a7e4f06a314d4b42b4fb7a7a21380efbeb214857d8524e0cd6a5ec7f9",
+    "exe": "3fa622a6f65ac6f7a3926894328b93ef82d95bb7d73a5eec1c4b1ca84b7d4f8f",
+    "files": 57
+  },
+  {
+    "version": "v1.7.1",
+    "title": "手套与电能仪表",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.1-Win64.zip",
+    "bytes": 1105096836,
+    "sha256": "8d9eb28dabba7f4b818c0f59f640be0a990b846183b9a614c6af987f244aa577",
+    "exe": "bdf61973ec83f29c2be38e514979c6a2367a238c925563c49eb4a0c25ddf2291",
+    "files": 57
+  },
+  {
+    "version": "v1.7.2-G920",
+    "title": "G920 专版",
+    "tag": "archive-win64-01",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.2-G920-Win64.zip",
+    "bytes": 1105107497,
+    "sha256": "1b8008cd23d277c7cbb05ec8a37340301903023d6203e55862e2e517a86f7491",
+    "exe": "621fa74530445cbccb8ce17b9cbf6c655b8da17453ce26c37c02f58cb9b51fab",
+    "files": 58
+  }
+]

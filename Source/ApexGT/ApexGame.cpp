@@ -6,6 +6,8 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Widgets/SWindow.h"
+#include "GenericPlatform/GenericWindow.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -144,7 +146,7 @@ bool AApexController::InputKey(const FInputKeyEventArgs& Params)
         Session->Handle(Params.Key,Params.Event);
         // Do not pass the dedicated hotkeys to UE's debug viewport bindings.
         const auto& K=Params.Key;
-        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6||K==EKeys::F7)return true;
+        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6||K==EKeys::F7||K==EKeys::F8||K==EKeys::F9)return true;
     }
     return Super::InputKey(Params);
 }
@@ -225,9 +227,45 @@ FString FApexSession::Pick(FVector2D AtPos,bool bHold) const
         if(Buttons[j].bHold==bHold&&Buttons[j].Bounds.IsInsideOrOn(AtPos))return Buttons[j].Key;
     return {};
 }
+bool FApexSession::WheelDock() const
+{
+    const auto State=Str(F,"state");
+    return G920.Panel&&!WheelPanel&&!HideUI&&!Photo.Active&&!TouchMode&&!LookRear&&
+        (State=="running"||State=="countdown")&&Str(F,"ui").IsEmpty()&&
+        !Yes(F,"demo")&&!Obj(F,"moment")&&!Yes(F,"tele")&&!Yes(F,"radio")&&
+        Arr(F,"order").IsEmpty()&&!Yes(F,"rewind")&&Str(F,"subtitle").IsEmpty();
+}
 void FApexSession::Dispatch(const FString& Key)
 {
     if(Key.IsEmpty())return;
+    if(WheelPanel){
+        const bool Wheel=Str(Obj(F,"controls"),"mode")=="wheel";
+        const int Count=Wheel?8:3;
+        if(Key.StartsWith("control:")){Pending.Add(Key);WheelRow=0;return;}
+        if(Key=="Up"||Key=="Down"){
+            WheelRow=(WheelRow+Count+(Key=="Up"?-1:1))%Count;return;
+        }
+        if(Key=="Left"||Key=="Right"){
+            const TCHAR* Keys[]={TEXT("scheme"),TEXT("manual"),TEXT("shift"),TEXT("range"),
+                TEXT("gain"),TEXT("dead"),TEXT("source"),TEXT("swap")};
+            Pending.Add(FString(TEXT("control:"))+Keys[FMath::Clamp(WheelRow,0,Count-1)]+(Key=="Left"?TEXT(":-1"):TEXT(":1")));return;
+        }
+        if(Key=="F9"||Key=="Escape"||Key=="wheelClose"||Key=="back"||Key=="Enter"||Key=="home"){
+            WheelPanel=false;
+            ReleaseThrottle=true;
+        }
+        return;
+    }
+    if(Key=="F9"){
+        const auto Mode=Str(F,"ui"),State=Str(F,"state");
+        if(Photo.Active||Obj(F,"tutorial")||Obj(F,"moment")||Yes(F,"demo"))return;
+        if((Mode.IsEmpty()&&(State=="ready"||State=="paused"))||Mode=="tune"||Mode=="setup"){
+            HideUI=false;WheelPanel=true;WheelRow=0;ReleaseThrottle=true;
+        }else if(Mode.IsEmpty()&&(State=="running"||State=="countdown")){
+            HideUI=false;G920.Panel=!G920.Panel;
+        }
+        return;
+    }
     if((Str(F,"ui")=="welcome"||Str(F,"ui")=="learned")&&(Key=="F2"||Key=="F5"))return;
     if(Photo.Active||Key=="F5"){PhotoCommand(Key);return;}
     if(Key=="F"){
@@ -269,7 +307,7 @@ void FApexSession::Handle(const FKey& Key,EInputEvent Event)
         {EKeys::Gamepad_DPad_Up,"Up"},{EKeys::Gamepad_DPad_Down,"Down"},{EKeys::Gamepad_DPad_Left,"Left"},{EKeys::Gamepad_DPad_Right,"Right"},
         {EKeys::Gamepad_FaceButton_Bottom,"Enter"},{EKeys::Gamepad_FaceButton_Right,"Escape"},{EKeys::Gamepad_FaceButton_Top,"C"},
         {EKeys::Gamepad_FaceButton_Left,"SpaceBar"},{EKeys::Gamepad_Special_Right,"P"},{EKeys::Gamepad_LeftShoulder,"R"},
-        {EKeys::Gamepad_RightShoulder,"B"},{EKeys::Gamepad_Special_Left,"home"},{EKeys::F1,"quality"}
+        {EKeys::Gamepad_LeftThumbstick,"F8"},{EKeys::Gamepad_RightShoulder,"B"},{EKeys::Gamepad_Special_Left,"home"},{EKeys::F1,"quality"}
     };
     if(Key==EKeys::Gamepad_RightShoulder&&(Str(F,"state")=="ready"||Obj(F,"moment"))){Dispatch("F7");return;}
     if(Str(F,"state")=="running"&&Yes(Obj(F,"rig"),"shift")&&Str(F,"ui").IsEmpty()){
@@ -296,10 +334,57 @@ void FApexSession::SetApplicationActive(bool Active)
         ForegroundFrameLimit=-1.f;
     }
 }
+void FApexSession::SampleWheel()
+{
+    const auto Controller=Obj(F,"controls");
+    const bool Wheel=Str(Controller,"mode")=="wheel";
+    const auto State=Str(F,"state");
+    const bool Live=(State=="running"||State=="countdown")&&Str(F,"ui").IsEmpty()&&!WheelPanel;
+    const bool Driving=Live&&!Yes(F,"demo")&&(!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"));
+    const bool SwapPaddles=Yes(Obj(Controller,"wheel"),"swap");
+    if(!Yes(Controller,"picked")&&!Wheel&&State=="ready"&&Str(F,"ui").IsEmpty()&&!WheelPanel)
+        Pending.Add("wheelDetect");
+    // All face buttons are reachable without letting go of the rim. B is a
+    // held rewind in a live race and is a single back action in menus.
+    const auto Press=G920.Pressed,Held=G920.Held;
+    auto Pressed=[&](int K){return (Press&(1u<<K))!=0;};
+    const bool RadioPanel=Driving&&Yes(F,"radio");
+    if(!RadioPanel)WheelRadio=0;
+    if(Pressed(0))Dispatch(RadioPanel?Dig(WheelRadio+1):FString("Enter"));
+    if(Pressed(1)&&(!Driving||RadioPanel))Dispatch(State=="retired"?"R":"Escape");
+    if(Pressed(2))Dispatch("SpaceBar");
+    if(Pressed(3))Dispatch("C");
+    if(Pressed(4)&&Driving)Dispatch(SwapPaddles?"Z":"E");
+    if(Pressed(5)&&Driving)Dispatch(SwapPaddles?"E":"Z");
+    if(Pressed(6)&&!Live)Dispatch("F9");
+    if(Pressed(7))Dispatch("P");
+    if(Pressed(8)&&State=="retired")Dispatch("R");
+    if(Pressed(10)&&Driving)Dispatch("F9");
+    if(Driving){
+        Boost|=(Held&4)!=0;
+        Rewind|=!RadioPanel&&((Held&2)!=0||(Held&256)!=0);
+        LookRear|=(Held&64)!=0||(Held&512)!=0;
+    }
+    const TCHAR* Nav[]={TEXT("Up"),TEXT("Right"),TEXT("Down"),TEXT("Left")};
+    const TCHAR* RaceKeys[]={TEXT("T"),TEXT("H"),TEXT("B"),TEXT("V")};
+    for(int K=0;K<4;K++)if(Pressed(12+K)){
+        if(RadioPanel)WheelRadio=(WheelRadio+(K==0||K==3?4:1))%5;
+        else if(State=="ready"&&Str(F,"ui").IsEmpty()&&!WheelPanel&&K==0)Dispatch("Left");
+        else Dispatch(Driving?RaceKeys[K]:Nav[K]);
+    }
+    if(G920.Armed&&Wheel&&!WheelPanel){
+        Gas=FMath::Max(Gas,G920.Gas);Brake=FMath::Max(Brake,G920.Brake);
+    }
+}
 void FApexSession::Sample()
 {
     const bool Active=Test.Active||FSlateApplication::Get().IsActive();
     SetApplicationActive(Active);
+    const auto Window=PC->GetWorld()->GetGameViewport()->GetWindow();
+    // The offscreen control suite injects its own inputs. Never acquire or
+    // actuate a real wheel from a second, unattended instance.
+    if(Test.Active||!Active||Photo.Active||!Window||!Window->GetNativeWindow())G920.Disconnect();
+    else G920.Read(Window->GetNativeWindow()->GetOSWindowHandle(),FPlatformTime::Seconds());
     float X=0,Y=0;
     if(PC->GetMousePosition(X,Y))Pointer=FVector2D((X-Left)/Scale,(Y-Top)/Scale);
     else Pointer=FVector2D(-50,-50);
@@ -327,6 +412,7 @@ void FApexSession::Sample()
     Boost=Down(EKeys::SpaceBar)||Down(EKeys::Gamepad_FaceButton_Left);
     Rewind=Down(EKeys::R)||Down(EKeys::Gamepad_LeftShoulder);
     LookRear=Down(EKeys::Q)||Down(EKeys::Gamepad_RightThumbstick);
+    if(G920.Connected)SampleWheel();
     int Now=0;
     for(int i=0;i<10;++i){
         bool Held=false;
@@ -345,6 +431,11 @@ void FApexSession::Sample()
     }
     TouchMask=Now;
     if(!Active){Gas=Brake=Steer=0;Boost=Rewind=Dragging=false;}
+    if(WheelPanel||ReleaseThrottle){
+        if(!WheelPanel&&Gas<.045&&(!G920.Connected||G920.Gas<.045))ReleaseThrottle=false;
+        Gas=Brake=Steer=0.;Boost=Rewind=LookRear=Dragging=false;
+        return;
+    }
     if(Str(F,"state")=="ready"&&Str(F,"ui").IsEmpty()&&Gas>.08&&Pending.IsEmpty()&&!Down(EKeys::Up)&&!Down(EKeys::W))Dispatch("W");
 }
 void FApexSession::Step(double Dt)
@@ -352,6 +443,11 @@ void FApexSession::Step(double Dt)
     if(!VM||!Failure.IsEmpty())return;
     auto Msg=MakeShared<FJsonObject>();
     Msg->SetNumberField(TEXT("dt"),Dt);
+    if(G920.Connected){
+        Msg->SetBoolField(TEXT("wheelConnected"),true);
+        if(G920.Armed||WheelPanel)Msg->SetNumberField(TEXT("wheel"),G920.Turn);
+        if(G920.Armed&&!WheelPanel&&Str(Obj(F,"controls"),"mode")=="wheel")Msg->SetNumberField(TEXT("clutch"),G920.Clutch);
+    }
     Msg->SetBoolField(TEXT("packed"),bCompactField);
     Msg->SetNumberField(TEXT("gas"),Gas);Msg->SetNumberField(TEXT("brake"),Brake);Msg->SetNumberField(TEXT("steer"),Steer);
     Msg->SetBoolField(TEXT("boost"),Boost);Msg->SetBoolField(TEXT("rewind"),Rewind);
@@ -426,7 +522,7 @@ void FApexSession::Tick(float Dt)
     const FString State=Str(F,"state");
     const bool Moving=State=="running"||State=="countdown"||State=="retiring";
     const double SimStart=Test.ProfileFrame?FPlatformTime::Seconds():0.;
-    if(Moving||Pending.Num()||Test.Active||Yes(Obj(F,"summary"),"pending"))Step(Test.Active&&Test.Name!="perf"?Test.StepSeconds:Dt);
+    if(Moving||WheelPanel||Pending.Num()||Test.Active||Yes(Obj(F,"summary"),"pending"))Step(Test.Active&&Test.Name!="perf"?Test.StepSeconds:Dt);
     if(!F||!Failure.IsEmpty())return;
     if(Str(F,"state")=="paused"||!Str(F,"ui").IsEmpty()||Str(F,"state")=="finished"||Str(F,"state")=="retired")HideUI=false;
     if(!Test.Active&&Moving&&HasFocus&&(!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&Yes(Obj(Obj(F,"options"),"tuning"),"rumble")&&!Yes(F,"demo")&&!Yes(F,"rewind")){
@@ -436,6 +532,14 @@ void FApexSession::Tick(float Dt)
             const auto ABS=Num(Obj(F,"rig"),"absMod")*.31;
             if(Loud>.04||ABS>.03)PC->PlayDynamicForceFeedback(float(FMath::Max(Loud,ABS)),.053f,Loud>.45,true,Loud>.45,true);
         }
+    }
+    if(G920.Connected&&!Test.Active){
+        const bool Live=!WheelPanel&&HasFocus&&Str(Obj(F,"controls"),"mode")=="wheel"&&Str(F,"state")=="running"&&Str(F,"ui").IsEmpty()&&
+            (!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&!Yes(F,"demo")&&!Yes(F,"rewind")&&
+            Yes(Obj(Obj(F,"options"),"tuning"),"rumble");
+        const double Speed=Sat(Num(At(Arr(F,"cars"),0),"v")/32.);
+        const double Load=(.22+.55*Speed)*(1.-.48*Sat(Num(F,"skid")))+(Yes(F,"curb")?.13:0.);
+        G920.Spring(FPlatformTime::Seconds(),Live?Load:0.);
     }
     const double SceneStart=Test.ProfileFrame?FPlatformTime::Seconds():0.;
     UpdateScene(Dt);

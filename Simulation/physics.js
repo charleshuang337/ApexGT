@@ -1,3 +1,4 @@
+import {roadWheel} from './control-profiles.js';
 import {surfaces,surfaceAt,rolling,placeContact,wheelHubs} from './ground.js';
 export {surfaces,surfaceAt};
 import {powertrain,patch} from '../Tools/dynamics.mjs';
@@ -252,7 +253,8 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   c.contact=Math.max(0,c.contact-dt);
   c.gas=input.brake?0:clamp(input.gas);c.brake=clamp(input.brake);
   const requested=model.manualERS?!!input.boost:model.hybrid&&c.gas>.78;
-  const deploy=!!(requested&&c.gas&&c.power>0&&v>10&&!c.off);
+  const engagement=1-clamp(input.clutch||0);
+  const deploy=!!(engagement&&requested&&c.gas&&c.power>0&&v>10&&!c.off);
   c.boost=model.manualERS&&deploy;
   const recovery=v>5?(c.brake?.14:!c.gas?.038:requested?0:.005):0;
   const roadHybrid=c.rig&&model.kw&&model.hybrid&&!model.manualERS;
@@ -262,11 +264,15 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   c.power=model.hybrid?clamp(c.power+dt*(deploy?-draw:regen)):0;
   // In manual mode this is the only source of steering angle. No track data.
   const manual=autoAngle===null;
-  const desired=manual?clamp(input.steer,-1,1)*steeringRange(v)*model.steering:autoAngle;
-  const response=manual?(Math.abs(desired)>Math.abs(c.angle)?7.5:14):18;
+  const wheel=manual&&input.wheel===true;
+  const desired=wheel?roadWheel(input.steer,model,steeringRange(v)):
+    manual?clamp(input.steer,-1,1)*steeringRange(v)*model.steering:autoAngle;
+  const response=wheel?38:manual?(Math.abs(desired)>Math.abs(c.angle)?7.5:14):18;
+  if(wheel)c.handwheel=(c.handwheel??c.angle*6.8)+(input.handwheel-(c.handwheel??c.angle*6.8))*(1-Math.exp(-dt*response));
+  else if(c.handwheel!=null)c.handwheel=null;
   c.angle=lerp(c.angle,desired,1-Math.exp(-dt*response));
   c.steer=clamp(c.angle/steeringRange(v),-1,1);
-  const ratio=powertrain(c,model,dt);const drive=(c.rig?c.rig.pedal*ratio:c.gas)*propulsion(model,v,deploy)*(1-.43*c.damage.body);
+  const ratio=powertrain(c,model,dt);const drive=engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy)*(1-.43*c.damage.body);
   const {fx,fy,moment,resist}=contacts(c,p,drive,c.rig?c.rig.master:c.brake,dt,field);
   const drag=dragForce(model,v,c.tow)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(c.rig&&c.aero ? .088*c.aero:0))+resist+(c.gas?0:.72)+p.grade*9.81;
   const dynamic=clamp((v-5)/6);

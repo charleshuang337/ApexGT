@@ -619,5 +619,325 @@
       "sample": "site_806_0 1920x1080 OK state=running track=spa car=ferrari t=41.000 kmh=158.40",
       "source": "55249bbd158c188f4f6c543caec16586c9fa7942c749fa85eef5f7aea7d7677f"
     }
+  },
+  {
+    "v": "v1.7.0",
+    "version": "1.7.0",
+    "topic": "车手与赛车结构",
+    "description": [
+      "清漆、碳纤维、轮胎与悬挂连杆",
+      "双手握持、拨片与座舱按键"
+    ],
+    "sha": "3FA622A6F65AC6F7A3926894328B93EF82D95BB7D73A5EEC1C4B1CA84B7D4F8F",
+    "motion90": {
+      "name": "motion90",
+      "frames": 398,
+      "kmh": 341,
+      "freeze": 0,
+      "fps": 120,
+      "p95ms": 8.334,
+      "carRMS": 0.046,
+      "eyeRMS": 0.06,
+      "eyeP99": 0.172,
+      "peakFOV": 0.083,
+      "pitchP99": 0.02,
+      "yawP99": 0.158,
+      "cameraJump99": 0.242
+    },
+    "frames": {
+      "ready": {
+        "file": "v1.7.0-ready.jpg",
+        "source": "1d41c054574da00ad1825d192d4f52835653abd7c47f888997e18479a3ff9794",
+        "sample": "ready 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "chase": {
+        "file": "v1.7.0-chase.jpg",
+        "source": "5feac5b445ca2cd7cd8a91d9e7589ceb15634e25188bddbf7b3950749a2246d4",
+        "sample": "chase 1920x1080 OK state=running track=spa car=ferrari t=2.508 kmh=105.54"
+      },
+      "cockpit": {
+        "file": "v1.7.0-cockpit.jpg",
+        "source": "b596165bbd8ca458ab0bfdcd4368f1af958b8608a95443b9419167de72f4e98c",
+        "sample": "cockpit 1920x1080 OK state=running track=spa car=ferrari t=2.858 kmh=120.55"
+      },
+      "star": {
+        "file": "v1.7.0-star.jpg",
+        "source": "98c66d8857c80bd836875f89fce4ed38324b701171eb9c2b92f8158a5990f320",
+        "sample": "star 1920x1080 OK state=running track=spa car=ferrari t=11.800 kmh=345.73"
+      },
+      "garage": {
+        "file": "v1.7.0-garage.jpg",
+        "source": "bf74e115a70ab67af4c43323dd3bc935058539730f0e6aa69858d7be559e7a45",
+        "sample": "garage 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "storm": {
+        "file": "v1.7.0-storm.jpg",
+        "source": "85773d482000eb705ffa4dbeedd23452b825535921f2a31b6b3888f4a8523bb9",
+        "sample": "storm 1920x1080 OK state=running track=spa car=ferrari t=159.447 kmh=184.45"
+      },
+      "wheel": {
+        "file": "v1.7.0-wheel.jpg",
+        "source": "0f9ba7a9541b9dcb45891ca58f54a8a061ff09cf14e1814ac6ac8cb515f69898",
+        "sample": "wheel 1920x1080 OK state=running track=spa car=ferrari t=13.100 kmh=352.81"
+      },
+      "guide62": {
+        "file": "v1.7.0-guide62.jpg",
+        "source": "7b1f9e4f828584f52a8c50bb45b4db2273ae54d59073d6d61464576257c68aa9",
+        "sample": "guide62 1920x1080 OK state=running track=spa car=ferrari t=6.000 kmh=62.00"
+      },
+      "photowet": {
+        "file": "v1.7.0-photowet.jpg",
+        "source": "759cae931cd49762735f8ab746d7e58cefa62a670ec85fc8704ca2441aed978a",
+        "sample": "photowet 1920x1080 OK state=running track=spa car=499p t=13.167 kmh=266.57"
+      },
+      "photowheelfocus": {
+        "file": "v1.7.0-photowheelfocus.jpg",
+        "source": "62a69b876d0ea6fe74a5545e7639b705855ee776b26bafaa63bc95ec102e8dc1",
+        "sample": "photowheelfocus 1920x1080 OK state=running track=spa car=ferrari t=13.167 kmh=352.93"
+      }
+    },
+    "poster": {
+      "sample": "grip_ferrari_ers 1920x1080 OK state=running track=spa car=ferrari t=12.192 kmh=64.59",
+      "source": "8f4fec0fc608c2ef2cafcccd052ac655fa0af7069856c2165fad57bf0ae3e08c"
+    }
+  },
+  {
+    "v": "v1.7.1",
+    "version": "1.7.1",
+    "topic": "手部握持与放电",
+    "description": [
+      "连续的手套表面和指节变形",
+      "收紧教学提示，加入电弧仪表"
+    ],
+    "sha": "BDF61973EC83F29C2BE38E514979C6A2367A238C925563C49EB4A0C25DDF2291",
+    "motion90": {
+      "name": "motion90",
+      "frames": 398,
+      "kmh": 341,
+      "freeze": 0,
+      "fps": 115,
+      "p95ms": 10.039,
+      "carRMS": 0.046,
+      "eyeRMS": 0.06,
+      "eyeP99": 0.172,
+      "peakFOV": 0.087,
+      "pitchP99": 0.02,
+      "yawP99": 0.158,
+      "cameraJump99": 0.242
+    },
+    "frames": {
+      "ready": {
+        "file": "v1.7.1-ready.jpg",
+        "source": "0b7ba135b6b975f3eca70544c1f042371960c01de92a54ab2ad6990cbca83688",
+        "sample": "ready 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "chase": {
+        "file": "v1.7.1-chase.jpg",
+        "source": "67ef531ea455d9255acecc0959a58853df4e9cc6404f6416e67f420ab27f44b3",
+        "sample": "chase 1920x1080 OK state=running track=spa car=ferrari t=2.508 kmh=105.54"
+      },
+      "cockpit": {
+        "file": "v1.7.1-cockpit.jpg",
+        "source": "9be7f1658667be7939a5af4ce31cfa7f4d48709d03d0f5e54b3a27e7262d813e",
+        "sample": "cockpit 1920x1080 OK state=running track=spa car=ferrari t=2.858 kmh=120.55"
+      },
+      "star": {
+        "file": "v1.7.1-star.jpg",
+        "source": "fc3256ed83085bb2cb160c186bfea0dd02151609e374cfa738701d711e24f00d",
+        "sample": "star 1920x1080 OK state=running track=spa car=ferrari t=11.800 kmh=345.73"
+      },
+      "garage": {
+        "file": "v1.7.1-garage.jpg",
+        "source": "bf74e115a70ab67af4c43323dd3bc935058539730f0e6aa69858d7be559e7a45",
+        "sample": "garage 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "storm": {
+        "file": "v1.7.1-storm.jpg",
+        "source": "5a91f3d064af0e43d74ad76b0f76918776ade4e16b6678334103b488fbba55b2",
+        "sample": "storm 1920x1080 OK state=running track=spa car=ferrari t=159.447 kmh=184.45"
+      },
+      "wheel": {
+        "file": "v1.7.1-wheel.jpg",
+        "source": "620f4184547d05b38678e5da77f7090ba783128e671dc39f5b5a5d7c9c53f86f",
+        "sample": "wheel 1920x1080 OK state=running track=spa car=ferrari t=13.100 kmh=352.81"
+      },
+      "guide62": {
+        "file": "v1.7.1-guide62.jpg",
+        "source": "bce91607688df179cc5dc3239cfe9fcd4fc4d5729099b3865e51d7c37e8512da",
+        "sample": "guide62 1920x1080 OK state=running track=spa car=ferrari t=6.000 kmh=62.00"
+      },
+      "photowet": {
+        "file": "v1.7.1-photowet.jpg",
+        "source": "d5f888ecae16e6bd631bcc78bb94ea7ec524f3b6d84aac339c5f3072b64edfb0",
+        "sample": "photowet 1920x1080 OK state=running track=spa car=499p t=13.167 kmh=266.57"
+      },
+      "photowheelfocus": {
+        "file": "v1.7.1-photowheelfocus.jpg",
+        "source": "cd6facde1eabe930ef28cdf153cf94b238c8618ddd9108db4d220e4e9680bff4",
+        "sample": "photowheelfocus 1920x1080 OK state=running track=spa car=ferrari t=13.167 kmh=352.93"
+      }
+    },
+    "poster": {
+      "sample": "chargewet 1920x1080 OK state=running track=spa car=ferrari t=26.208 kmh=234.84",
+      "source": "e1736d1e41471fa82916af6fcd06fad3c86ae339f267d97d1c6f9d63605d1b0f"
+    }
+  },
+  {
+    "v": "v1.7.2-G920",
+    "version": "1.7.2",
+    "topic": "G920 专版",
+    "description": [
+      "方向盘三踏板与拨片适配",
+      "方向盘输入与回正力"
+    ],
+    "sha": "621FA74530445CBCCB8CE17B9CBF6C655B8DA17453CE26C37C02F58CB9B51FAB",
+    "motion90": {
+      "name": "motion90",
+      "frames": 398,
+      "kmh": 341,
+      "freeze": 0,
+      "fps": 120,
+      "p95ms": 8.334,
+      "carRMS": 0.046,
+      "eyeRMS": 0.06,
+      "eyeP99": 0.172,
+      "peakFOV": 0.083,
+      "pitchP99": 0.02,
+      "yawP99": 0.158,
+      "cameraJump99": 0.242
+    },
+    "frames": {
+      "ready": {
+        "file": "v1.7.2-G920-ready.jpg",
+        "source": "b2ed8a458402ba19d85c0882a947bc03e7c44327941473c782a46de375a129ff",
+        "sample": "ready 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "chase": {
+        "file": "v1.7.2-G920-chase.jpg",
+        "source": "585dda61d14b83c478250a791202ab4daedcb5669cc5e9e911d6c487dabc4c56",
+        "sample": "chase 1920x1080 OK state=running track=spa car=ferrari t=2.508 kmh=105.54"
+      },
+      "cockpit": {
+        "file": "v1.7.2-G920-cockpit.jpg",
+        "source": "f0767c389ce4d3a772623afcfc32e467993e5fcd7562806dc9b78fe70c9e7803",
+        "sample": "cockpit 1920x1080 OK state=running track=spa car=ferrari t=2.858 kmh=120.55"
+      },
+      "star": {
+        "file": "v1.7.2-G920-star.jpg",
+        "source": "74dd09c1ef10b3cdc7e12baa0f99d199b72de2f32d41cbd2669bfb2011f235f2",
+        "sample": "star 1920x1080 OK state=running track=spa car=ferrari t=11.800 kmh=345.73"
+      },
+      "garage": {
+        "file": "v1.7.2-G920-garage.jpg",
+        "source": "bf74e115a70ab67af4c43323dd3bc935058539730f0e6aa69858d7be559e7a45",
+        "sample": "garage 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "storm": {
+        "file": "v1.7.2-G920-storm.jpg",
+        "source": "ad73bc8748f6a4ca63312474b6cacd4ace46af009c12947ebb8bad5770ccbaea",
+        "sample": "storm 1920x1080 OK state=running track=spa car=ferrari t=159.447 kmh=184.45"
+      },
+      "wheel": {
+        "file": "v1.7.2-G920-wheel.jpg",
+        "source": "9658de2b806fa07bd87c7322d00a29c2d4e13f6af2e99c7027574343b8249fbb",
+        "sample": "wheel 1920x1080 OK state=running track=spa car=ferrari t=13.100 kmh=352.81"
+      },
+      "guide62": {
+        "file": "v1.7.2-G920-guide62.jpg",
+        "source": "d9cf080c2b907cb3f5abcfa8dde960be4938be97c4fceedc824a9d2e1343495f",
+        "sample": "guide62 1920x1080 OK state=running track=spa car=ferrari t=6.000 kmh=62.00"
+      },
+      "photowet": {
+        "file": "v1.7.2-G920-photowet.jpg",
+        "source": "dc10194e598c5170c382948a3189aca19161ea7e1651d9fa38e7f7687b9ec25b",
+        "sample": "photowet 1920x1080 OK state=running track=spa car=499p t=13.167 kmh=266.57"
+      },
+      "photowheelfocus": {
+        "file": "v1.7.2-G920-photowheelfocus.jpg",
+        "source": "931f82f59450568815860c614157901c1d6c81fb244b1451e172b43e11fc184e",
+        "sample": "photowheelfocus 1920x1080 OK state=running track=spa car=ferrari t=13.167 kmh=352.93"
+      }
+    }
+  },
+  {
+    "v": "v1.7.3",
+    "version": "1.7.3",
+    "topic": "驾驶控制与握持",
+    "description": [
+      "方向盘与键盘独立配置",
+      "指节随拨片弯曲，实时踏板条"
+    ],
+    "sha": "9B57585BDEAED4DD6AE3252ADD530AA97E2B62BDF951EC792BA36CAAB3A33CEB",
+    "motion90": {
+      "name": "motion90",
+      "frames": 398,
+      "kmh": 341,
+      "freeze": 0,
+      "fps": 120,
+      "p95ms": 8.334,
+      "carRMS": 0.046,
+      "eyeRMS": 0.06,
+      "eyeP99": 0.172,
+      "peakFOV": 0.083,
+      "pitchP99": 0.02,
+      "yawP99": 0.158,
+      "cameraJump99": 0.242
+    },
+    "frames": {
+      "ready": {
+        "file": "v1.7.3-ready.jpg",
+        "source": "fa00656b78c07a7814487e1053818571be4fdcfb65211cf93e6af95e6ae02bee",
+        "sample": "ready 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "chase": {
+        "file": "v1.7.3-chase.jpg",
+        "source": "d0f5535227f588249b8ed4feb49caa607c19c4739d55d1cb80ccdf18446e690f",
+        "sample": "chase 1920x1080 OK state=running track=spa car=ferrari t=2.508 kmh=105.54"
+      },
+      "cockpit": {
+        "file": "v1.7.3-cockpit.jpg",
+        "source": "3836672a526ed711694768a9c6311883cc820098a0f670975b595b1fba32e2b3",
+        "sample": "cockpit 1920x1080 OK state=running track=spa car=ferrari t=2.858 kmh=120.55"
+      },
+      "star": {
+        "file": "v1.7.3-star.jpg",
+        "source": "4a1a4ece93789379bd47908a2a63e293e1b24b739f16921ede2c349aeb062d60",
+        "sample": "star 1920x1080 OK state=running track=spa car=ferrari t=11.800 kmh=345.73"
+      },
+      "garage": {
+        "file": "v1.7.3-garage.jpg",
+        "source": "bf74e115a70ab67af4c43323dd3bc935058539730f0e6aa69858d7be559e7a45",
+        "sample": "garage 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "storm": {
+        "file": "v1.7.3-storm.jpg",
+        "source": "c7b3c2c13d9f35ba4c70366b30aff3d765ab2718e6b44c76f59e0be465e2b60b",
+        "sample": "storm 1920x1080 OK state=running track=spa car=ferrari t=159.447 kmh=184.45"
+      },
+      "wheel": {
+        "file": "v1.7.3-wheel.jpg",
+        "source": "ea29fa6994c1ac266f6f615b2c5cfbcb5ec4a98210d3d10dc51aa4094098b91c",
+        "sample": "wheel 1920x1080 OK state=running track=spa car=ferrari t=13.100 kmh=352.81"
+      },
+      "guide62": {
+        "file": "v1.7.3-guide62.jpg",
+        "source": "007e4a7335d0da34cc944937ccba0777b85c3785074e08d37fd2a89db6813d89",
+        "sample": "guide62 1920x1080 OK state=running track=spa car=ferrari t=6.000 kmh=62.00"
+      },
+      "photowet": {
+        "file": "v1.7.3-photowet.jpg",
+        "source": "b11b3f0c9f6d5efeb4ca0315611976e7a60b1e1408a264c0d5a0409faeeb4d5b",
+        "sample": "photowet 1920x1080 OK state=running track=spa car=499p t=13.167 kmh=266.57"
+      },
+      "photowheelfocus": {
+        "file": "v1.7.3-photowheelfocus.jpg",
+        "source": "89ca09218ad5759e94ab7f5c78517d5e6f8a11fcc54e3b351568bfc1fd06c7c1",
+        "sample": "photowheelfocus 1920x1080 OK state=running track=spa car=ferrari t=13.167 kmh=352.93"
+      }
+    },
+    "poster": {
+      "sample": "chargewet 1920x1080 OK state=running track=spa car=ferrari t=26.208 kmh=234.84",
+      "source": "08856a901ab30a6fd57d4b4255e8691cdb42bc955c28e3ccaf8520b178f0963a"
+    }
   }
 ]

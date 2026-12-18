@@ -1,4 +1,5 @@
 #include "ApexSession.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Engine.h"
 #include "InputKeyEventArgs.h"
@@ -138,7 +139,38 @@ void FApexSession::TestStep()
         HideUI=false;
         FString Code=TEXT("(()=>{const {race:r,init,act,reset}=apex;init();const run=(t,g=1)=>{for(let k=0;k<t*120;k++)r.step({gas:g,steer:0,brake:0})};");
         const auto SetUpService=TEXT("init({quality:2,options:{vehicle:'ferrari',opponents:3,manual:false}});act('W');run(2.7);r.me.s=6601.98;r.time=130;r.me.v=29;r.togglePit();r.cycleTyre();for(let j=0;j<6200&&r.me.pit.stage!=='box';j++)r.step({gas:1,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No service');");
-        if(Name.StartsWith("atlas")){
+        WheelPanel=ReleaseThrottle=G920.Panel=false;
+        G920.Disconnect();WheelRow=0;
+        if(Name.StartsWith("pad")){
+            // All hardware values are injected. No DirectInput acquisitions or
+            // force-feedback effects are made while the verifier owns this session.
+            Code+=TEXT("init({introVersion:1,quality:1,options:{opponents:3,manual:true,tuning:{sim:true,shift:true}}});");
+            Code+=Name=="padkeyboard"?TEXT("act('control:keyboard');"):TEXT("act('control:wheel');");
+            if(Name.StartsWith("padrace")||Name=="paddata"||Name=="padpause"){
+                Code+=TEXT("r.state='running';r.count=0;r.time=18;r.cars.forEach((c,k)=>Object.assign(c,{s:690+14*k,x:0,aim:0,v:48,gear:4,rpm:7460}));");
+                if(Name=="paddata")Code+=TEXT("act('H');");
+                if(Name=="padpause")Code+=TEXT("act('P');");
+            }
+            if(Name=="padtune")Code+=TEXT("act('G');act('Y');");
+            G920.Connected=Name!="padmissing";
+            G920.Armed=G920.Connected&&Name!="padrelease";
+            G920.Feedback=G920.Connected&&Name!="padinput";
+            G920.Playing=Name=="padrace";
+            if(G920.Connected){
+                G920.Turn=Name=="padleft"?-.52:Name=="padready"?0.:.31;
+                G920.Gas=Name=="padleft"?.82:Name=="padready"?0.:.17;
+                G920.Brake=Name=="padleft"?.07:Name=="padready"?0.:.51;
+                G920.Clutch=Name=="padleft"?.11:Name=="padready"?0.:.89;
+                if(Name=="padrelease")G920.Brake=.5;
+            }
+        }else if(Name.StartsWith("pedal")){
+            Code+=FString::Printf(TEXT("init({mode:'time',cam:%d,quality:1,options:{vehicle:'ferrari',manual:true,tuning:{sim:false,shift:%s}}});act('control:wheel');r.state='running';r.time=14;r.count=0;Object.assign(r.me,{s:1632,v:23,gear:1,rpm:7500});"),Name=="pedalcab"?1:0,Name=="pedalauto"?TEXT("false"):TEXT("true"));
+            if(Name=="pedalswap")Code+=TEXT("r.state='paused';act('control:swap');r.state='running';");
+            G920.Connected=G920.Armed=true;
+            G920.Turn=.013;G920.Gas=Name=="pedalcoast"?0.:.73;
+            G920.Brake=Name=="pedalbrake"?.64:0.;
+            G920.Clutch=0;G920.Held=G920.Pressed=0;
+        }else if(Name.StartsWith("atlas")){
             Test.PaintData.Reset();
             const auto Circuit=Name=="atlassarthe"?TEXT("sarthe"):Name=="atlasdaytona"?TEXT("daytona"):TEXT("spa");
             Code+=FString::Printf(TEXT("init({mode:'time',quality:2,options:{manual:false,track:'%s',light:'day',weather:'clear'}});r.state='running';r.count=0;r.time=12;r.me.s=0;r.me.v=0;"),Circuit);
@@ -177,6 +209,35 @@ void FApexSession::TestStep()
             if(Name=="curbdata")Code+=TEXT("r.me.s=1532;r.me.x=7.34;");
             if(Name=="concretedata")Code+=TEXT("r.me.s=1530;r.me.x=-9.58;");
             Code+=TEXT("run(.01);");
+        }else if(Name.StartsWith("charge")){
+            const auto Id=Name.Contains("gt")?TEXT("gt3rs"):TEXT("ferrari");
+            const bool Seat=Name.Contains("seat")||Name.Contains("wet");
+            const bool Held=!Name.Contains("coast");
+            Code+=FString::Printf(TEXT("init({mode:'time',cam:%d,quality:2,options:{vehicle:'%s',manual:false,weather:'%s',compound:'%s'}});r.state='running';r.time=%.3f;r.count=0;Object.assign(r.me,{s:1460,v:63,gear:5,power:%.4f});apexFrame(JSON.stringify({dt:.2,gas:1,boost:%s}));"),
+                Seat?1:0,Id,Name.Contains("wet")?TEXT("rain"):TEXT("clear"),Name.Contains("wet")?TEXT("inter"):TEXT("medium"),
+                Name.Contains("later")?26.236:26.,Name.Contains("empty")?0.:.75,Held?TEXT("true"):TEXT("false"));
+            if(Name.Contains("wet"))Code+=TEXT("act('F8');r.me.angle=-.069;apexFrame(JSON.stringify({dt:1/120,gas:1,boost:true}));");
+            if(Name.Contains("empty"))Code+=TEXT("r.me.power=0;apexFrame(JSON.stringify({dt:1/120,gas:1,boost:true}));");
+        }else if(Name.StartsWith("knuckle")){
+            HideUI=true;
+            Code+=TEXT("init({mode:'time',quality:2,cam:0,options:{vehicle:'ferrari',manual:false,light:'day',tuning:{sim:true,shift:true}}});r.state='running';r.count=0;r.time=12;Object.assign(r.me,{s:670,v:17,gear:2,rpm:6800});r.me.rig.ratio=2;act('F8');");
+            if(Name.Contains("pull"))Code+=Name.Contains("left")?TEXT("act('Z');apexFrame(JSON.stringify({dt:.068,gas:.36}));"):TEXT("act('E');apexFrame(JSON.stringify({dt:.068,gas:.36}));");
+            if(Name.Contains("reach"))Code+=TEXT("act('T');act('V');r.time+=.181;");
+        }else if(Name.StartsWith("grip_")){
+            TArray<FString> Tokens;Name.ParseIntoArray(Tokens,TEXT("_"));
+            if(Tokens.Num()!=3||!Vehicle(Tokens[1])){Failure=TEXT("Invalid test grip");return;}
+            const auto Action=Tokens[2];
+            HideUI=true;
+            Code+=FString::Printf(TEXT("init({mode:'time',quality:2,cam:0,options:{vehicle:'%s',manual:false,tuning:{sim:true,shift:true},light:'day'}});r.state='running';r.count=0;r.time=12;Object.assign(r.me,{s:670,v:17,gear:2,rpm:6800});r.me.rig.ratio=2;"),*Tokens[1]);
+            if(Action!="helmet"&&Action!="gear")Code+=TEXT("act('F8');");
+            if(Action=="left"||Action=="right")Code+=FString::Printf(TEXT("r.me.angle=%.3f;act('B');r.time+=.18;"),Action=="left"?-.207:.207);
+            if(Action=="radio"||Action=="box"||Action=="tele"||Action=="tyre"||Action=="line"){
+                const TCHAR* Bind=Action=="radio"?TEXT("T"):Action=="box"?TEXT("B"):Action=="tele"?TEXT("H"):Action=="tyre"?TEXT("V"):TEXT("I");
+                Code+=FString::Printf(TEXT("act('%s');r.time+=.18;"),Bind);
+            }
+            if(Action=="ers")Code+=TEXT("apexFrame(JSON.stringify({dt:.192,gas:1,boost:true}));");
+            if(Action=="up"||Action=="down")Code+=FString::Printf(TEXT("act('%s');apexFrame(JSON.stringify({dt:.072,gas:.4}));"),Action=="up"?TEXT("E"):TEXT("Z"));
+            if(Action=="gear")Code+=TEXT("r.me.wheels[0].flat=true;r.me.wheels[0].collapse=1;r.me.angle=.072;");
         }else if(Name.StartsWith("site_")){
             // A fixed station and camera are shared by the before/after runs.
             TArray<FString> Tokens;Name.ParseIntoArray(Tokens,TEXT("_"),true);
@@ -222,7 +283,19 @@ void FApexSession::TestStep()
             Sound.OutputTap.Reset();
             Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
             Test.MovieFrames=300;
-            if(Name.StartsWith("filmspa")){
+            if(Name.StartsWith("filmknuckle")){
+                Test.MovieFrames=174;HideUI=true;
+                Code+=TEXT("init({mode:'time',quality:2,options:{manual:false,tuning:{sim:true,shift:true}}});r.state='running';r.time=20;r.count=0;Object.assign(r.me,{s:1461,v:20,gear:1,rpm:9200});act('F8');");
+            }else if(Name.StartsWith("filmcharge")){
+                Test.MovieFrames=330;
+                if(Name.EndsWith("cockpit")){
+                    HideUI=true;
+                    Code+=TEXT("init({mode:'time',cam:1,quality:2,options:{vehicle:'ferrari',weather:'rain',compound:'wet'}});act('O');act('I');act('F8');run(1.7);");
+                }else Code+=TEXT("init({mode:'time',cam:0,quality:2,options:{vehicle:'ferrari',manual:false}});r.state='running';r.time=21;r.count=0;Object.assign(r.me,{s:1290,v:49,gear:3,rpm:6800,power:.84});");
+            }else if(Name.StartsWith("filmgrip")){
+                Test.MovieFrames=390;HideUI=true;
+                Code+=FString::Printf(TEXT("init({mode:'time',quality:2,options:{vehicle:'%s',manual:false,tuning:{sim:true,shift:true}}});r.state='running';r.time=20;r.count=0;Object.assign(r.me,{s:1461,v:24,gear:1,rpm:10000});act('F8');"),Name.Contains("gt")?TEXT("gt3rs"):TEXT("ferrari"));
+            }else if(Name.StartsWith("filmspa")){
                 HideUI=true;
                 const bool Rain=Name.Contains("rain");
                 const int View=Name.Contains("seat")?1:Name.Contains("hood")?2:0;
@@ -559,6 +632,36 @@ void FApexSession::TestStep()
         if(Frame>=0){
             Test.StepSeconds=1./60;
             if(Frame==0){Sound.OutputTap.Reset();Sound.ServiceHead=-1;}
+            if(Name.StartsWith("filmknuckle")){
+                Gas=.86;
+                if(Frame==27||Frame==76||Frame==144)Pending.Add("E");
+                if(Frame>0&&Cars.Num()){
+                    const auto& Glove=Cars[0].Gloves[1];
+                    for(const auto& Part:Cars[0].Parts)if(Part.Role=="handRpaddle"){
+                        const auto Target=Part.Mesh->GetRelativeTransform().TransformPosition(FQuat(FVector::RightVector,.16).RotateVector(FVector(.30,5.8,1.35)));
+                        Test.Report+=FString::Printf(TEXT("lever %d %.5f %.5f %.5f %.5f\n"),Frame-1,Glove.Previous,Glove.PaddleDistance(Target)*10.,Glove.Last[5].X,Glove.Last[6].X);
+                    }
+                }
+            }
+            if(Name.StartsWith("filmcharge")){
+                Gas=1;Boost=Frame>=55&&Frame<245;
+                if(Frame>0){
+                    Test.Report+=FString::Printf(TEXT("energy %s %d %d %.6f %.5f %.2f\n"),*Name,Frame-1,int(Yes(Car,"boost")),Num(F,"power"),Num(Car,"angle"),Num(Car,"v"));
+                }
+            }
+            if(Name.StartsWith("filmgrip")){
+                Gas=Frame>297?.08:.98;Brake=Frame>298?.89:0;
+                Boost=Frame>=56&&Frame<122;
+                if(Frame==16||Frame==66||Frame==130||Frame==192)Pending.Add("E");
+                if(Frame==90||Frame==224)Pending.Add("T");
+                if(Frame==147)Pending.Add("V");
+                if(Frame==264)Pending.Add("B");
+                if(Frame==321||Frame==346||Frame==371)Pending.Add("Z");
+                if(Frame>0){
+                    auto Hands=Obj(F,"hands");
+                    Test.Report+=FString::Printf(TEXT("finger %s %d %d %.4f %.4f %.4f %.4f %.4f %.4f\n"),*Name,Frame-1,I(F,"cam"),Num(Hands,"up"),Num(Hands,"down"),Num(Obj(Hands,"left"),"pressure"),Num(Obj(Hands,"right"),"pressure"),Num(Car,"angle"),Num(Car,"v"));
+                }
+            }
             if(Name=="filmepisode0"&&Frame==90)Pending.Add("Enter");
             if(Name=="filmgrid"&&Frame>=81){
                 if(Frame==81)Pending.Add("W");
@@ -623,6 +726,70 @@ void FApexSession::TestStep()
     if(Test.Hold==4&&Name=="teachdata")Pending.Add("H");
     if(Test.Hold==4&&Name=="teachtr")Pending.Add("T");
     if(Test.Hold==4&&Name=="teachpit"){Pending.Add("V");Pending.Add("B");}
+    if(((Name.StartsWith("seat_")&&Test.Hold==6)||(Name.StartsWith("grip_")&&Test.Hold==11))&&I(F,"cam")==1&&Cars.Num()){
+        int Sleeves=0;
+        for(const auto& P:Cars[0].Parts)if(P.Role.StartsWith("arm")&&P.Mesh->IsVisible()){
+            const double Length=P.Mesh->GetRelativeScale3D().Z*100.-3.3;
+            if(FMath::Abs(Length-29.5)<.03)Sleeves++;
+        }
+        Test.Report+=FString::Printf(TEXT("%s  %s forearms at 29.5 cm %d\n"),Sleeves==2?TEXT("PASS"):TEXT("FAIL"),*Name,Sleeves);
+    }
+    if(Name.StartsWith("charge")&&Test.Hold==9){
+        const bool Expected=!(Name.Contains("gt")||Name.Contains("empty")||Name.Contains("coast"));
+        const bool Live=Yes(Car,"boost");
+        Test.Report+=FString::Printf(TEXT("%s  %s active discharge %d energy %.4f\n"),
+            Live==Expected&&(!Live||Num(F,"power")<.75)?TEXT("PASS"):TEXT("FAIL"),*Name,int(Live),Num(F,"power"));
+    }
+    if(Name.StartsWith("knuckle")&&Test.Hold==9&&Cars.Num()){
+        const bool LeftHand=Name.Contains("left");
+        const int Side=LeftHand?-1:1;
+        const auto& Glove=Cars[0].Gloves[LeftHand?0:1];
+        const auto& Joints=Glove.Last;
+        const double Curvature=Deg(FMath::Acos(FMath::Clamp((Joints[4]-Joints[3]).GetSafeNormal()|(Joints[5]-Joints[4]).GetSafeNormal(),-1.,1.)));
+        double Gap=100.;
+        for(auto& Part:Cars[0].Parts)if(Part.Role==(LeftHand?"handLpaddle":"handRpaddle")){
+            const FVector Pad=Part.Mesh->GetRelativeTransform().TransformPosition(
+                FQuat(FVector::RightVector,.16).RotateVector(FVector(.30,Side*5.8,1.35)));
+            Gap=Glove.PaddleDistance(Pad);
+        }
+        const bool Wanted=Name.Contains("pull");
+        const bool Moved=Glove.Previous>.95;
+        const bool Good=Gap<.24&&Curvature>15.&&Curvature<108.&&Wanted==Moved;
+        Test.Report+=FString::Printf(TEXT("%s  %s index bend %.2f deg, lever gap %.3f mm, travel %.3f\n"),
+            Good?TEXT("PASS"):TEXT("FAIL"),*Name,Curvature,Gap*10.,Glove.Previous);
+    }
+    if(Name.StartsWith("grip_")){
+        const bool Helmet=Name.EndsWith("_helmet"),HubShot=Name.EndsWith("_gear");
+        if((Helmet||HubShot)&&Test.Hold==3){
+            PhotoCommand("F5");PhotoPreset(HubShot?2:0);Photo.Hidden=true;
+            Photo.Distance=HubShot?149:216;Photo.Height=91;Photo.Yaw=HubShot?42:56;Photo.Lens=HubShot?40:52;Photo.Elev=HubShot?46:14;
+        }
+        if(Test.Hold==9&&!Helmet&&!HubShot&&Cars.Num()){
+            const auto Hands=Obj(F,"hands");
+            bool Match=Hands.IsValid()&&Yes(F,"handsView")&&I(F,"cam")==1;
+            int Seen=0,Contact=0;
+            double Delta=0.;
+            for(int Side=0;Side<2;Side++){
+                const auto Pose=Obj(Hands,Side?"right":"left");
+                const FString Prefix=Side?"handR":"handL";
+                const FString Key=Prefix+"cap"+FString::FromInt(I(Pose,"row"));
+                FVector Cap=FVector::ZeroVector;
+                for(const auto& P:Cars[0].Parts){
+                    if(!P.Role.StartsWith(Prefix))continue;
+                    if(P.Mesh->IsVisible())Seen++;
+                    const auto Transform=P.Mesh->GetRelativeTransform();
+                    if(P.Role==Key)Cap=Transform.TransformPosition(FQuat(FVector::RightVector,.16).RotateVector(FVector(-.6,0,0)));
+                }
+                Match=Match&&Cars[0].Gloves[Side].P.Num()>6500;
+                if(Num(Pose,"pressure")>.99){Delta=FMath::Max(Delta,Cars[0].Gloves[Side].PadDistance(Cap));Contact++;}
+            }
+            const bool Up=Name.EndsWith("_up"),Down=Name.EndsWith("_down");
+            if(Up||Down)Match=Match&&Num(Hands,Up?"up":"down")>.94&&Str(F,"gear")==FString(Up?"3":"1");
+            else if(!Name.EndsWith("_rest"))Match=Match&&Contact==1;
+            Test.Report+=FString::Printf(TEXT("%s  %s moving parts %d contact %d separation %.4f mm\n"),
+                Match&&Seen==14&&Delta<.18?TEXT("PASS"):TEXT("FAIL"),*Name,Seen,Contact,Delta*10.);
+        }
+    }
     if(Name.StartsWith("site_")&&Test.Hold==12){
         int Faces=0;
         UTexture* Board=nullptr;
@@ -635,6 +802,33 @@ void FApexSession::TestStep()
         if(Name.EndsWith("_5"))Test.Report+=FString::Printf(TEXT("%s  %s active track camera %d\n"),
             Obj(F,"trackCam").IsValid()?TEXT("PASS"):TEXT("FAIL"),*Name,I(Obj(F,"trackCam"),"station"));
     }
+    if(Name.StartsWith("pad")){
+        if(Test.Hold==4&&Name!="padracebase")Dispatch("F9");
+        if(Test.Hold==9){
+            const bool Setup=!(Name.StartsWith("padrace")||Name=="paddata");
+            const bool Compact=Name=="padrace";
+            const bool Good=WheelPanel==Setup&&WheelDock()==Compact&&!G920.Device;
+            Test.Report+=FString::Printf(TEXT("%s  %s wheel UI setup=%d compact=%d device=%d\n"),
+                Good?TEXT("PASS"):TEXT("FAIL"),*Name,int(WheelPanel),int(WheelDock()),int(G920.Device!=nullptr));
+        }
+    }
+    if(Name.StartsWith("pedal")){
+        if(Test.Hold>=3&&Test.Hold<15){
+            G920.Pressed=Test.Hold==4?(Name=="pedalswap"?32u:16u):0u;
+            G920.Held=Name=="pedalcab"?4u:G920.Pressed;
+            Gas=Brake=Steer=0;Boost=Rewind=false;
+            SampleWheel();
+            Test.StepSeconds=1./120;
+        }else Test.StepSeconds=0;
+        if(Test.Hold==18){
+            const bool Auto=Name=="pedalauto",Braking=Name=="pedalbrake";
+            const double Expected=(Name=="pedalcoast"||Braking)?0.:.73;
+            const bool Good=FMath::Abs(Num(F,"gas")-Expected)<.01&&FMath::Abs(Num(Car,"brake")-(Braking?.64:0.))<.01&&
+                Str(F,"gear")==FString(Auto?"1":"2")&&Yes(Car,"boost")==bool(Name=="pedalcab")&&!G920.Device;
+            Test.Report+=FString::Printf(TEXT("%s  %s pedal test gas %.3f brake %.3f gear %s ERS %d\n"),
+                Good?TEXT("PASS"):TEXT("FAIL"),*Name,Num(F,"gas"),Num(Car,"brake"),*Str(F,"gear"),int(Yes(Car,"boost")));
+        }
+    }
     if(Name=="controls")InputCheck();
     if((Name=="sprayleft"||Name=="sprayright")&&Test.Hold==33){
         for(int j=0;j<4;++j){
@@ -644,7 +838,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?385:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?473:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -766,6 +960,51 @@ void FApexSession::InputCheck()
     case 368:TestValue(U=="moments","gamepad return to selection");Tap(EKeys::Gamepad_FaceButton_Right);break;
     case 371:TestValue(U.IsEmpty()&&State=="ready"&&!Obj(F,"moment"),"return to saved grid");Tap(EKeys::Gamepad_RightShoulder);break;
     case 374:TestValue(U=="moments","gamepad moments from grid");Tap(EKeys::Escape);break;
+    case 376:Tap(EKeys::O);break;
+    case 378:Tap(EKeys::F8);break;
+    case 380:TestValue(Yes(F,"handsView")&&Obj(F,"hands").IsValid()&&I(F,"cam")==1,"F8 hands close up");Tap(EKeys::Gamepad_LeftThumbstick);break;
+    case 382:TestValue(!Yes(F,"handsView"),"gamepad restores driving view");Tap(EKeys::Gamepad_LeftThumbstick);break;
+    case 384:TestValue(Yes(F,"handsView"),"gamepad inspects pilot");Tap(EKeys::C);break;
+    case 386:TestValue(!Yes(F,"handsView"),"normal camera leaves inspection");Tap(EKeys::Escape);break;
+    case 389:TestValue(State=="ready"&&!Yes(F,"handsView"),"pilot inspection exits cleanly");break;
+    case 391:Click(732,55,"F9");break;
+    case 393:TestValue(WheelPanel&&State=="ready"&&Pick({110.,715.}).IsEmpty(),"wheel page blocks grid clicks");Tap(EKeys::W);break;
+    case 395:TestValue(WheelPanel&&State=="ready","pedal check cannot start race");Click(1250,792,"wheelClose");break;
+    case 398:TestValue(State=="ready"&&!WheelPanel,"wheel returns to grid");Tap(EKeys::G);break;
+    case 400:Tap(EKeys::Y);break;
+    case 402:TestValue(U=="tune","wheel tuning context");Click(1171,154,"F9");break;
+    case 404:TestValue(WheelPanel&&U=="tune","wheel tuning overlay");Tap(EKeys::Gamepad_FaceButton_Right);break;
+    case 406:TestValue(!WheelPanel&&U=="tune","wheel returns to tuning");Tap(EKeys::Escape);break;
+    case 408:Tap(EKeys::Escape);break;
+    case 410:TestValue(State=="ready"&&U.IsEmpty(),"wheel to race");Tap(EKeys::W);break;
+    case 412:Tap(EKeys::F9);break;
+    case 414:TestValue(WheelDock()&&!WheelPanel,"live wheel telemetry");Tap(EKeys::H);break;
+    case 416:TestValue(!WheelDock()&&Yes(F,"tele"),"data takes priority over wheel");Tap(EKeys::H);break;
+    case 418:TestValue(WheelDock(),"wheel restores after data");Tap(EKeys::F2);break;
+    case 420:TestValue(!WheelDock()&&HideUI,"wheel hidden with HUD");Tap(EKeys::F2);Tap(EKeys::P);break;
+    case 422:TestValue(State=="paused"&&!WheelDock(),"paused wheel dock suppressed");Click(1093,614,"F9");break;
+    case 424:TestValue(WheelPanel&&State=="paused","stationary wheel from pause");Tap(EKeys::F9);break;
+    case 426:TestValue(!WheelPanel&&State=="paused"&&!G920.Device,"no real wheel from UI test");Dispatch("home");break;
+    case 429:TestValue(State=="ready","return after wheel check");break;
+    case 432:Tap(EKeys::F9);break;
+    case 434:Click(620,181,"control:wheel");break;
+    case 436:TestValue(Str(Obj(F,"controls"),"mode")=="wheel","switch to wheel profile");Tap(EKeys::Down);break;
+    case 438:Tap(EKeys::Down);break;
+    case 440:Tap(EKeys::Down);break;
+    case 442:Tap(EKeys::Right);break;
+    case 444:TestValue(I(Obj(F,"controls"),"range")==180,"wheel effective lock editable");Tap(EKeys::F9);break;
+    case 446:TestValue(!WheelPanel,"wheel settings close");Tap(EKeys::F9);break;
+    case 448:TestValue(I(Obj(F,"controls"),"range")==180,"wheel settings persist after reopening");Tap(EKeys::Left);break;
+    case 450:TestValue(Str(Obj(F,"controls"),"mode")=="keyboard","keyboard profile restored");Tap(EKeys::Escape);break;
+    case 452:TestValue(!G920.Connected&&!G920.Device&&!WheelPanel,"hardware isolation");Tap(EKeys::W);break;
+    case 455:G920.Held=2;G920.Pressed=2;SampleWheel();TestValue(Rewind&&!Boost&&!WheelPanel,"G920 B holds rewind");break;
+    case 457:G920.Held=4;G920.Pressed=4;SampleWheel();TestValue(Boost&&!Rewind,"G920 X boost held");break;
+    case 459:G920.Held=64;G920.Pressed=64;SampleWheel();TestValue(LookRear,"G920 view held");break;
+    case 461:Dispatch("P");break;
+    case 463:G920.Pressed=64;SampleWheel();break;
+    case 465:TestValue(WheelPanel&&State=="paused","G920 View opens paused settings");G920.Pressed=2;SampleWheel();break;
+    case 467:TestValue(!WheelPanel&&State=="paused","G920 B exits wheel controls");Dispatch("home");break;
+    case 469:TestValue(State=="ready","return to grid after G920 keys");break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

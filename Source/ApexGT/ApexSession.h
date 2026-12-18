@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "ApexGame.h"
+#include "ApexG920.h"
 #include "DriveJS.h"
 #include "Dom/JsonObject.h"
 #include "Fonts/CompositeFont.h"
@@ -92,8 +93,29 @@ struct FBinding
     int Tread=-1,LocalField=-1;
     void Color(FLinearColor C);
 };
+// A single sewn shell per hand. Static vertices never enter the per-frame
+// skinning loop. The wheel transform is applied once by the component.
+struct FGlove
+{
+    struct FSkin { FVector3f Point,Normal,Weights; uint8 R,G,B,A; };
+    UProceduralMeshComponent* Mesh=nullptr;
+    TArray<FSkin> Surface;
+    TArray<FVector> P,N;
+    TArray<FColor> Tint;
+    TArray<int32> Moving;
+    TArray<FVector2D> UV,Physical;
+    TArray<FVector3f> IndexWeights;
+    FVector Rest[7],Last[7];
+    double Previous=-1.;
+    int Side=1;
+    bool Init(AActor* Parent,int Hand,FColor Team);
+    void Pose(const J& Data,const FVector& Hub,const FQuat& Grip,double Pull);
+    double PadDistance(const FVector& Cap) const;
+    double PaddleDistance(const FVector& Lever) const;
+};
 struct FRig
 {
+    FGlove Gloves[2];
     FString Id;
     AActor* Root=nullptr;
     TArray<FPart> Parts;
@@ -102,7 +124,7 @@ struct FRig
     int Number=0;
     struct FWheel
     {
-        FVector Hub=FVector::ZeroVector,Axle=FVector::RightVector;
+        FVector Mount=FVector::ZeroVector,Hub=FVector::ZeroVector,Axle=FVector::RightVector;
         double Radius=36.9,Compression=.36,Velocity=0,Rise=0,Spring=0,Temp=65,Angular=0,Discharge=0;
         double LastTime=-1.,Phase=0,Shutter=0,Deflation=0;
         bool Integrated=false;
@@ -187,6 +209,11 @@ struct FApexSession
     int TouchMask=0;
     float Scale=1,Left=0,Top=0;
     double Gas=0,Brake=0,Steer=0;
+    FApexG920 G920;
+    bool WheelPanel=false,ReleaseThrottle=false;
+    int WheelRow=0,WheelRadio=0;
+    void SampleWheel();
+    bool WheelDock() const;
     bool Boost=false,Rewind=false;
     struct FPhotoMode {
         bool Active=false,Hidden=false;
@@ -200,6 +227,7 @@ struct FApexSession
     void PhotoCommand(const FString& Key);
     void SavePhoto(int32 W,int32 H,const TArray<FColor>& Pixels);
     double NextPulse=0,Elapsed=0,GarageYaw=-36,GarageElev=15,Zoom=1,LastMirror=-2,LastDash=-2,PrevWeather=-1,BoostLens=0,LensSpeed=-1;
+    bool CloseHands=false;
     int LastCam=-1,LastQuality=-1,LastViewContext=-1;
     FString LastScene,LastGrid,LastPanel;
     float PrevCloud=-1,PrevRain=-1,PrevFilm=-1;

@@ -200,6 +200,7 @@ void FBoard::DrawSetup(){
     Gradient(Left,Top,Wide,Tall,Fade(Ink,.78),Fade(Ink,.30));
     Insignia(62,55,.9);
     Box(243,39,1,30,Stroke);Label(TEXT("赛前设置"),265,54,24);
+    Button(899,32,220,47,TEXT("控制设置"),"F9","F9");
     Button(1132,32,208,47,TEXT("驾驶调校"),"tuning","Y");
     Button(1352,32,180,47,TEXT("返回"),"back","ESC");
     Box(64,104,1469,1,Stroke);
@@ -297,7 +298,8 @@ void FBoard::DrawHelp(){
         Label(A0[k],395,Y,19);Keycap(660,Y,B[k],84);
         Label(A1[k],848,Y,19);Keycap(1117,Y,B1[k],84);
     }
-    Label(TEXT("手柄   RT / LT  油门与刹车      左摇杆  转向      Y  视角      LB  回溯      X  ERS"),395,610,16,Soft,2,0,819);
+    Label(TEXT("手柄  RT / LT  油门与制动    ·    Y  视角    ·    LB  回溯    ·    按左摇杆看手部"),395,613,15,Soft,2,0,605);
+    Button(1027,594,170,40,TEXT("控制设置"),"F9","F9");
     Button(392,676,211,63,TEXT("返回发车区"),"home");
     Button(618,676,199,63,TEXT("重新发车"),"N","N");
     Button(851,676,346,63,TEXT("继续比赛"),"Enter","ENTER",true);
@@ -307,14 +309,15 @@ void FBoard::DrawTuning(){
     Backdrop(Fade(Ink,.79));
     Box(248,97,1104,705,RGB(0x0c121c,.985f));Box(248,97,1104,5,Red);
     Label(TEXT("驾驶调校"),299,155,34);Label("DRIVING   /   SETUP",545,162,17,Muted,0);
+    Button(1102,132,198,44,TEXT("控制设置"),"F9","F9");
     const auto Setup=Obj(Draft,"tuning");
     const bool Sim=Yes(Setup,"sim");
-    const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("手柄振动")};
-    const TCHAR* Desc[]={TEXT("经典沿用网页版参数，模拟增加滑移和制动温度"),TEXT("E 升挡、Z 降挡，手柄十字键右升左降"),TEXT("重刹时调节单轮制动力，降低车轮抱死风险"),TEXT("出弯时抑制过度驱动轮空转"),TEXT("过高易锁前轮，过低会减弱车尾稳定性"),TEXT("在摇杆死区之外调整转向增益"),TEXT("反馈路肩、失去抓地、ABS 和碰撞")};
+    const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("振动与回正力")};
+    const TCHAR* Desc[]={TEXT("经典沿用网页版参数，模拟增加滑移和制动温度"),TEXT("E 升、Z 降，方向盘用拨片，手柄用十字键"),TEXT("重刹时调节单轮制动力，降低车轮抱死风险"),TEXT("出弯时抑制过度驱动轮空转"),TEXT("过高易锁前轮，过低会减弱车尾稳定性"),TEXT("在摇杆死区之外调整转向增益"),TEXT("手柄反馈与 G920 方向盘回正力")};
     const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble"};
     for(int j=0;j<7;j++){
         double Y=215+j*61;
-        bool On=j==I(F,"menu"),Disabled=!Sim&&j>0&&j<5;
+        bool On=j==I(F,"menu"),Disabled=!Sim&&j>1&&j<5;
         bool Over=Hit(294,Y,1010,57,TEXT("tune:")+Dig(j)+TEXT(":1"));
         Box(294,Y,1010,57,On?RGB(0x243548):Over?Panel2:RGB(0x131c29));
         if(On)Box(294,Y,4,57,Red);
@@ -327,7 +330,7 @@ void FBoard::DrawTuning(){
         Button(1240,Y+8,45,41,">",TEXT("tune:")+Dig(j)+TEXT(":1"));
         Label(Value,1144,Y+28,20,Disabled?Muted:Green,0,.5,171);
     }
-    Label(Sim?TEXT("两种驾驶模型的最快圈分开保存。"):TEXT("变速箱、ABS、TC 与制动分配在模拟模式生效。"),301,708,18,Soft);
+    Label(Sim?TEXT("两种驾驶模型的最快圈分开保存。"):TEXT("两种驾驶模型都能手动换挡。ABS、TC 和制动分配需开启模拟驾驶。"),301,708,18,Soft);
     Label(TEXT("返回赛前设置后，选择保存设置以应用调校。"),301,748,16,Muted,2);
     Button(980,685,318,64,TEXT("返回设置"),"confirm","ENTER",true);
 }

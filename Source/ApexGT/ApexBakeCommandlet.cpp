@@ -117,7 +117,7 @@ struct FRawVertex
 };
 static_assert(sizeof(FRawVertex)==44);
 
-static bool Model(const FString& Dir,const FString& Key)
+static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
 {
     TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Dir/(Key+TEXT(".apx")))));
     if (!File) return false;
@@ -135,6 +135,18 @@ static bool Model(const FString& Dir,const FString& Key)
     {
         const auto& Part=PV->AsObject();
         const FString Name=FString::Printf(TEXT("SM_%s_%03d"),*Key,PartIndex++);
+        if(CabinOnly){
+            const FString Piece=Part->GetStringField(TEXT("role"));
+            if(!Piece.StartsWith("arm")&&!Piece.StartsWith("hand")&&Piece!="cockpit"&&Piece!="steeringWheel"){
+                for(const auto& SV:Part->GetArrayField(TEXT("list"))){
+                    const auto& Layer=SV->AsObject();
+                    const int64 Next=File->Tell()+44LL*Layer->GetIntegerField(TEXT("vc"))+4LL*Layer->GetIntegerField(TEXT("ic"));
+                    if(Next<File->Tell()||Next>File->TotalSize())return false;
+                    File->Seek(Next);
+                }
+                continue;
+            }
+        }
         auto* Mesh=NewAsset<UStaticMesh>(TEXT("/Game/Models/")+Key+TEXT("/"),Name);
         Mesh->SetNumSourceModels(1);
         FStaticMeshSourceModel& Src=Mesh->GetSourceModel(0);
@@ -234,7 +246,7 @@ static bool Model(const FString& Dir,const FString& Key)
         FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
         const FString Piece=Part->GetStringField(TEXT("role"));
         const bool Rival=Key.StartsWith("car_")&&!Piece.StartsWith("crew")&&!Piece.StartsWith("arm")&&
-            Piece!="cockpit"&&Piece!="steeringWheel"&&Mesh->GetNumTriangles(0)>640;
+            !Piece.StartsWith("hand")&&Piece!="cockpit"&&Piece!="steeringWheel"&&Mesh->GetNumTriangles(0)>640;
         if(Rival||(Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
             const bool Crowd=Key=="crowd",Small=Key=="woodland"&&PartIndex>=11;
             Mesh->SetNumSourceModels(3);
@@ -283,6 +295,7 @@ int32 UApexBakeCommandlet::Main(const FString& Params)
     FString Subset;
     FParse::Value(*Params,TEXT("Subset="),Subset);
     if(Subset==TEXT("publictextures"))return ApexBake::PlayerTextures();
+    const bool CabinOnly=Subset.RemoveFromStart(TEXT("cabin."));
     TArray<FString> Terms;
     Subset.ParseIntoArray(Terms,TEXT("+"),true);
     TArray<FString> Files;
@@ -294,7 +307,7 @@ int32 UApexBakeCommandlet::Main(const FString& Params)
         const auto Key=FPaths::GetBaseFilename(F);
         if (Terms.Num()&&Subset!=TEXT("tour")&&Subset!=TEXT("all")&&
             !Terms.ContainsByPredicate([&](const FString& Term){return Key.Contains(Term);})) continue;
-        if (!ApexBake::Model(Dir,Key))
+        if (!ApexBake::Model(Dir,Key,CabinOnly))
         {
             UE_LOG(LogTemp,Error,TEXT("APEX FAILED %s"),*Key);
             return 4;

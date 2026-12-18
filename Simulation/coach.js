@@ -37,8 +37,20 @@ export function coachTick(g,race,speak){
  }
  g.clock=clamp((clock-g.cue[step])/(g.cue[step+1]-g.cue[step]));
 }
+const prompt={
+ sight:['按 C 换视角，观察前方弯心。','再试 F4 看轮侧，按 C 回到车上。'],
+ grip:['直线刹车，开始转向时逐渐松开。','红线前减速，转绿后再加油。'],
+ ers:['踩油门时按住空格或手柄 X，观察闪电。','松开即可停止放电，制动会回收电能。'],
+ aero:['按 H 看前轴载荷，留意车速变化。','速度越高，下压力越大。'],
+ tow:['直道跟住前车，接近后再抽头。','完全领先后再回到赛车线。'],
+ damage:['按 H 查看前部损伤。','进站可换翼，车头结构损伤会保留。'],
+ data:['按 H 查看四个轮胎的地面和磨耗。','压到路肩时，看对应轮胎的地面读数。'],
+ radio:['按 T 呼叫工程师。','按 3 听胎况，按 5 比较圈速。'],
+ weather:['按 I 打开走线，留意湿地制动点。','雨后赛车线先干，变线时小心积水。'],
+ box:['按 V 选胎，按 B 模拟预约进站。','再按 B 可以取消预约。']
+};
 export function coachView(g){
  if(!g||g.index<0)return null;
  const [stage,,title,key,action,hint,detail]=g.topics[g.index];
- return {stage,title,key,action,hint,detail,step:g.index+1,count:g.topics.length,progress:g.clock,tried:g.tried,pit:g.pit,tyre:g.tyre};
+ return {stage,title,key,action,hint,detail,cue:prompt[stage][+g.tried],step:g.index+1,count:g.topics.length,progress:g.clock,tried:g.tried,pit:g.pit,tyre:g.tyre};
 }

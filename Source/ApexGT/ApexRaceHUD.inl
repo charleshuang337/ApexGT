@@ -1,41 +1,104 @@
 void FBoard::DrawWheel(){
-    const bool ERS=Yes(V,"manualERS"),Braking=Num(C,"brake")>.015,Seat=I(F,"cam")==1;
-    const double X=Seat?1423:1391,Y=Seat?779:735;
+    const bool ERS=Yes(V,"manualERS"),Seat=I(F,"cam")==1;
+    const double X=Seat?1440:1391,Y=Seat?701:681;
     const double Speed=Num(C,"v")*3.6,Rev=Sat(Num(F,"rpm")/Num(V,"redline",9000));
     const auto Tyre=Str(C,"compound");
-    if(!Seat){
-        for(int j=0;j<21;j++)Disk({X,Y-3},165-j*3,Fade(Ink,.052),48);
-        auto PtAt=[&](double Angle,double Radius){return Pt(X+FMath::Cos(Angle)*Radius,Y+FMath::Sin(Angle)*Radius);};
-        const double MinAngle=UE_PI*.866,MaxAngle=UE_PI*2.13;
+    const double Charge=Sat(Num(F,"power"));
+    const bool Flow=ERS&&Yes(C,"boost");
+    const double Seconds=Num(F,"renderTime");
+    const double Phase=Wrap(Seconds*1.44,1.);
+    const Col Arc=RGB(0x36e4ff),Azure=RGB(0x327aff),Core=RGB(0xeaffff);
+    const double ScaleDial=Seat?.707:1.;
+    const double MinAngle=UE_PI*.802,MaxAngle=UE_PI*2.198;
+    auto Polar=[&](double a,double r){return Pt(X+FMath::Cos(a)*r*ScaleDial,Y+FMath::Sin(a)*r*ScaleDial);};
+    auto Sweep=[&](double v,double r){return Polar(FMath::Lerp(MinAngle,MaxAngle,v),r);};
+    if(!Seat||ERS){
+        for(int j=0;j<11;j++)Disk({X,Y-3},ScaleDial*(166-j*5),Fade(Ink,.095),46);
+        if(Flow){
+            Disk({X,Y},ScaleDial*132,Fade(Azure,.14),46);
+            // The travelling highlight is phase-locked to simulation time. Its
+            // brightness is continuous, including at a rewind or a paused frame.
+            for(int j=0;j<72;j++){
+                const double P0=j/72.,P1=(j+1)/72.;
+                const double D0=Wrap(Phase-P0,1.),D1=Wrap(Phase-P1,1.);
+                const double Peak=FMath::Exp(-8.*D0)+.4*FMath::Exp(-12.*Wrap(Phase-P0+.5,1.));
+                const double Peak1=FMath::Exp(-8.*D1)+.4*FMath::Exp(-12.*Wrap(Phase-P1+.5,1.));
+                Quad(Sweep(P0,112),Sweep(P0,147),Sweep(P1,147),Sweep(P1,112),
+                    Fade(Azure,.05),Fade(Arc,.21+.53*Peak),Fade(Arc,.21+.53*Peak1),Fade(Azure,.05));
+                Quad(Sweep(P0,147),Sweep(P0,166),Sweep(P1,166),Sweep(P1,147),
+                    Fade(Azure,.19+.51*Peak),Fade(Azure,0),Fade(Azure,0),Fade(Azure,.19+.51*Peak1));
+            }
+            // An uneven, moving filament stays outside the rev markings.
+            for(int n=0;n<2;n++){
+                const double Lead=Wrap(Phase+n*.5,1.);
+                Pt Last=Pt::ZeroVector;
+                for(int j=0;j<=18;j++){
+                    const double A=Lead-.0098*j;
+                    const double Fizz=FMath::Sin(j*16.+Seconds*7.)*3.5+FMath::Cos(j*2.42-Seconds*9.)*1.7;
+                    const Pt To=Sweep(A,149+Fizz);
+                    if(A>=0&&j>0){
+                        Line(Last,To,4.8*ScaleDial,Fade(Arc,.34*(1.-j/19.)));
+                        Line(Last,To,1.9*ScaleDial,Fade(Core,.93*(1.-j/19.)));
+                    }
+                    Last=To;
+                }
+            }
+        }
         for(int j=0;j<52;j++){
-            const double Phase=j/52.,Angle=FMath::Lerp(MinAngle,MaxAngle,Phase),A1=Angle+(MaxAngle-MinAngle)*.0163;
-            const Col Tint=Phase<Rev?(j>=43?Red:j>=37?Gold:White):Fade(j>=43?Red:Muted,.39);
+            const double Ratio=j/52.;
+            const Col Lit=Flow?Blend(Azure,Arc,Ratio):White;
+            const Col Tint=Ratio<Rev?(j>=43?Red:j>=37?Gold:Lit):Fade(Flow?Arc:j>=43?Red:Muted,Flow?.58:.37);
             const double R=j>=43?140:136;
-            Quad(PtAt(Angle,124),PtAt(Angle,R),PtAt(A1,R),PtAt(A1,124),Tint,Tint,Tint,Tint);
+            Quad(Sweep(Ratio,124),Sweep(Ratio,R),Sweep(Ratio+.0163,R),Sweep(Ratio+.0163,124),Tint,Tint,Tint,Tint);
         }
-        for(int j=0;j<14;j++){
-            auto Angle=FMath::Lerp(MinAngle,MaxAngle,j/13.);
-            Line(PtAt(Angle,115),PtAt(Angle,121),1.55,Soft);
-        }
-        Label(Dig(FMath::RoundToInt(Speed)),X-4,Y-33,97,White,3,.5,187,true);
-        Label("KM/H",X-3,Y+19,16,Soft,0,.5);
-        Box(X-36,Y+40,64,59,Rev>.91?Red:RGB(0xf2f4f6),11);
-        Label(GearName(F),X+1,Y+68,52,Rev>.91?White:Ink,1,.5);
-        Label(Dig(I(F,"rpm"))+TEXT(" RPM"),X+52,Y+67,17,Soft,3,0,102);
-        Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),X-65,Y+67,29,TireColor(Tyre),1,1);
+        for(int j=0;j<14;j++)Line(Sweep(j/13.,115),Sweep(j/13.,121),1.55,Soft);
+        Label(Dig(FMath::RoundToInt(Speed)),X-3,Y-33*ScaleDial,97*ScaleDial,White,3,.5,184*ScaleDial,true);
+        Label("KM/H",X-3,Y+19*ScaleDial,Seat?13:16,Flow?Arc:Soft,0,.5);
+        Box(X-36*ScaleDial,Y+40*ScaleDial,64*ScaleDial,59*ScaleDial,Rev>.91?Red:Flow?Arc:RGB(0xf2f4f6),11*ScaleDial);
+        Label(GearName(F),X+1,Y+68*ScaleDial,52*ScaleDial,Rev>.91?White:Ink,1,.5);
+        Label(Dig(I(F,"rpm"))+TEXT(" RPM"),X+48*ScaleDial,Y+67*ScaleDial,Seat?14:17,Soft,3,0,102*ScaleDial);
+        Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),X-65*ScaleDial,Y+67*ScaleDial,Seat?23:29,TireColor(Tyre),1,1);
     }else{
         Box(X-115,Y-11,240,48,Fade(Ink,.75));
         Label(Dig(FMath::RoundToInt(Speed))+TEXT(" KM/H"),X-99,Y+11,24,White,3);
         Label(TEXT("GEAR  ")+GearName(F),X+103,Y+11,19,Green,1,1);
     }
-    const double Y0=Seat?Y+58:Y+119;
-    const double Level=ERS?Num(F,"power"):Braking?Num(C,"brake"):Num(F,"gas");
-    const Col Tone=ERS?Yes(C,"boost")?Blue:Green:Braking?Red:Green;
-    Box(X-137,Y0-14,282,32,Fade(Ink,.89),5);
-    Label(ERS?TEXT("ERS"):Braking?TEXT("制动"):TEXT("油门"),X-122,Y0,16,Tone);
-    Box(X-75,Y0-4,145,8,Fade(Soft,.19));Box(X-75,Y0-4,145*Level,8,Tone);
-    Label(Pct(Level),X+128,Y0,17,White,0,1);
-    if(ERS&&Num(C,"v")<10&&State!="countdown"&&!Yes(F,"demo")&&Str(C,"stage").IsEmpty())Label(TEXT("加速时按住空格释放"),X,Y0+31,15,White,2,.5,300,true);
+    const double Y0=Seat?(ERS?Y+104:Y+65):Y+128;
+    const double Level=ERS?Charge:Rev;
+    const Col Tone=ERS?Flow?Arc:Green:Rev>.91?Red:Blue;
+    Box(X-133,Y0-17,269,34,Fade(Ink,.92),7);
+    if(ERS){
+        const Pt Centre(X-102,Y0);
+        if(Flow){
+            for(int n=0;n<4;n++)Disk(Centre,22.-3*n,Fade(n<2?Azure:Arc,.112),16);
+        }
+        const Col Bolt=Flow?Core:Green;
+        const Pt A0=Centre+Pt(2,-13),A1=Centre+Pt(10,-13),A2=Centre+Pt(1,-1),A3=Centre+Pt(9,-1);
+        const Pt A4=Centre+Pt(-6,14),A5=Centre+Pt(-2,3),A6=Centre+Pt(-10,3);
+        Quad(A0,A1,A2,A6,Bolt,Bolt,Bolt,Bolt);
+        Quad(A2,A3,A5,A6,Bolt,Bolt,Bolt,Bolt);
+        Tri(A3,A4,A5,Bolt,Bolt,Bolt);
+    }else Label("RPM",X-122,Y0,16,Tone);
+    Box(X-75,Y0-4,145,8,Fade(Soft,.2));
+    if(ERS){
+        for(int j=0;j<18;j++){
+            const double U=j/18.,Remaining=Sat(18*Level-j);
+            const Col Show=Flow?Blend(Azure,Core,.18+.8*FMath::Exp(-9.*Wrap(Phase-U,1.))):Tone;
+            Box(X-75+j*8.1,Y0-4,6.6*Remaining,8,Show,1.8);
+        }
+    }else Box(X-75,Y0-4,145*Level,8,Tone);
+    Label(Pct(Level),X+124,Y0,17,Flow?Core:White,0,1);
+    // Actual commands after brake priority and pedal dead zones. Keep both
+    // visible below the battery, with a numeric readout as well as colour.
+    Box(X-133,Y0+19,269,50,Fade(Ink,.90),5);
+    for(int k=0;k<2;k++){
+        const double Value=Sat(k?Num(C,"brake"):Num(F,"gas")),LevelY=Y0+32+23*k;
+        const Col Signal=k?RGB(0xff394a):RGB(0x37eb78);
+        Label(k?TEXT("制动"):TEXT("油门"),X-116,LevelY,15,Signal,0,0,39);
+        Box(X-75,LevelY-4,145,8,Fade(Soft,.19));
+        Box(X-75,LevelY-4,145*Value,8,Signal);
+        Label(Pct(Value),X+124,LevelY,15,White,3,1,49);
+    }
 }
 void FBoard::DrawTelemetry(){
     auto& Order=Arr(F,"order");
@@ -166,7 +229,7 @@ void FBoard::DrawStatus(){
     if(!Demo&&State=="running"&&Stage.IsEmpty()){
         if(!Str(Pit,"weatherChoice").IsEmpty()&&!Yes(Pit,"planned")&&I(Pit,"cancelled",-1)!=I(F,"lap")-1)
             Notice(TEXT("建议换 ")+TyreName(Data,Str(Pit,"weatherChoice"))+TEXT("   /   [B] 确认进站"),Blue,145,446,18);
-        if(Num(Obj(F,"rig"),"rejected")>0)Notice(TEXT("降挡保护    /    转速过高"),Gold,567,338,18);
+        if((Num(Obj(F,"rig"),"rejected")>0||Num(Obj(F,"manualBox"),"rejected")>0))Notice(TEXT("降挡保护    /    转速过高"),Gold,567,338,18);
         const auto& Wheels=Arr(C,"wheels");
         const TCHAR* WN[]={TEXT("左前"),TEXT("右前"),TEXT("左后"),TEXT("右后")};
         FString Flat;
@@ -185,7 +248,6 @@ void FBoard::DrawStatus(){
         else if(Yes(F,"off"))Notice(TEXT("驶出赛道     /     减速回正"),Gold,638,371,20);
         else if(Num(F,"notice")>0)Notice(TEXT("已回到赛道，保留车辆损伤"),White,638);
         else if(Yes(F,"slow")&&Num(F,"distance")<600&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty())Notice(TEXT("制动    /    建议  ")+Dig(I(F,"target"))+TEXT(" KM/H"),Red,155,332,22);
-        else if(Yes(C,"boost"))Notice("ERS    /    OVERTAKE",Green,640,264,19);
     }
     if(!Str(F,"subtitle").IsEmpty()){
         const FString Msg=Str(F,"subtitle");
@@ -202,7 +264,7 @@ void FBoard::DrawStatus(){
     }
     if(Yes(F,"radio")){
         const TCHAR* Titles[]={TEXT("车辆损伤"),TEXT("前后车差距"),TEXT("轮胎状态"),TEXT("进站策略"),TEXT("上圈对比")};
-        for(int i=0;i<5;i++)Button((Yes(F,"tele")||Arr(F,"order").Num())?615:46,471+49*i,237,45,Titles[i],Dig(i+1),Dig(i+1));
+        for(int i=0;i<5;i++)Button((Yes(F,"tele")||Arr(F,"order").Num())?615:46,471+49*i,237,45,Titles[i],Dig(i+1),Dig(i+1),false,S.G920.Connected&&S.WheelRadio==i);
     }
 }
 

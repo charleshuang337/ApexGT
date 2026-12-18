@@ -52,3 +52,11 @@
 320 个赛道位置各采集六个世界方向。运行时按车身位置取前后两组采样，并根据观察方向、云量和积水混合。停车摄影仍可使用局部反射探头。移动时不做逐帧的六面渲染。路边观众使用 32 种形体和姿势，每种模型具备三级几何细节，另有空座。蕨类、灌木、草地和混凝土贴图来自 [Poly Haven](https://polyhaven.com/license)，条目见游戏的 Credits 目录。
 
 [挡风玻璃](https://bigsoundbank.com/rain-on-car-windshield-s1295.html)、[车顶](https://bigsoundbank.com/big-rain-on-car-roof-s1294.html)、[轮胎打滑](https://bigsoundbank.com/screeching-tires-4-s2371.html)、[碎石滚动](https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html)、[草地](https://bigsoundbank.com/wind-in-tall-grass-s0908.html)和[积水声](https://bigsoundbank.com/rain-on-puddle-s1290.html)是独立的 CC0 音频层。碎石来自自行车轮录音，草地来自风吹高草。游戏按速度、轮下地面和视角混音。
+
+## 转向与手部操作
+
+玩家的驱动总行程和游戏的赛车转角是分开的。方向盘的原始轴值先换算成转动角度，再去掉中心死区，按有效总转角映射。默认灵敏度 100% 时这一步为线性。轮胎转向在大幅输入和高速时有平滑限幅。界面不写入硬件配置。
+
+设置方式参考了 [Forza 的方向盘调校说明](https://support.forza.net/hc/en-us/articles/21423900676371-Forza-Motorsport-Advanced-Wheel-Tuning)，方程式赛车 360° 预设参考 [EA 的 F1/F2 方向盘行程设置](https://careers.ea.com/able/resources/f1-22/steam/vibration-force)。[罗技 G920 说明书](https://www.logitech.com/assets/54557/g920-driving-forcetm-racing-wheel.pdf)可用于核对物理按键。各类赛车选取的转角和输入曲线均是本作的调校值。
+
+手套的虎口与指节共用一个连续表面。拇指抬起后触及按钮，食指末节围绕拨片转动，手腕跟随转向。造型参考了[赛车手套的外缝线和预弯手指](https://blog.demon-tweeks.com/motorsport/how-to-choose-race-gloves-boots/)和[车队对方向盘按钮及拨片的介绍](https://www.mercedesamgf1.com/news/how-does-an-f1-steering-wheel-work)。赛车服、手套网格和图案单独制作。

@@ -12,5 +12,6 @@ public class ApexGT : ModuleRules
         string thirdParty = Path.GetFullPath(Path.Combine(ModuleDirectory, "../../ThirdParty"));
         PrivateIncludePaths.Add(thirdParty);
         PublicAdditionalLibraries.Add(Path.Combine(thirdParty,"DriveJS.lib"));
+        PublicSystemLibraries.AddRange(new[]{"dinput8.lib","dxguid.lib"});
     }
 }

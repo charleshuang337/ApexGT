@@ -1,10 +1,12 @@
+import {controllerSettings,setControl,axisSample} from '../Simulation/control-profiles.js';
+import {grip,wheelButton,driverTick} from '../Simulation/driver-gestures.js';
 import viewpoints from '../Simulation/cameras.json' with {type:'json'};
 import {finishRunout,sceneCount,openMoment,takeControl,directedInputs,advanceMoment,momentView} from '../Simulation/moments.js';
 import {beginCoach,coachTick,coachView} from '../Simulation/coach.js';
 import clips from '../Content/Drive/voice.json' with {type:'json'};
 // This is the pure simulation adapter used by ApexGT, the desktop HUD and the offline test runner.
 // JSON is only used for one input sample and one visual snapshot per rendered frame.
-import {tuneOptions,equip,gearRequest} from './dynamics.mjs';
+import {tuneOptions,equip,gearRequest,selectShift} from './dynamics.mjs';
 import {Race,STEP,START,optionsFor,levels,gapTo} from '../Simulation/race.js';
 import {spec,entries,vehicles,series,drivers} from '../Simulation/vehicles.js';
 import {startsWet,skyLabel,rainfall} from '../Simulation/conditions.js';
@@ -29,12 +31,13 @@ const groups=Object.keys(series),tracks=Object.keys(circuits);
 const rot=(a,k,d)=>a[(a.indexOf(k)+a.length+d)%a.length];
 const cycle=(a,k,d)=>a[(k+d+a.length)%a.length];
 const race=new Race();
+let controls;
 let table=false,engineer,order=[],standingsAt=-1;
 let mode='race',ui='',menu=0,draft={},record={},cam=0,muted=false,quality=1,tele=false,radio=false;
 let rate=1,acc=0,save=false,ready=false;
 let voice=[],subtitle='',until=0,recordSet=false,summary=null,prevState='',numBuffer='';
 let lineKey='',guide,changed=true,showLine=true,lesson=1;
-let previous=null,trackside=false;
+let previous=null,trackside=false,handsView=false;
 const saveKey=()=>(race.me.weather==='rain'?'wet/':race.climate.dynamic?'dynamic/'+race.climate.pattern+'/':'')+(race.me.rig?'pro/':'')+race.mode+'/'+circuit.id+'/'+(spec(race.me).category==='f1'?'f1':race.me.vehicle);
 let introVersion=0,coach=null,homeIndex=0,moment=null;
 const tiles=['start','J','K','weatherMenu','G','mode','L','O','U'];
@@ -46,12 +49,26 @@ function init(p={},startup=false){
   quality=[0,1,2,3].includes(p.quality)?p.quality:1;
   muted=!!p.muted;
   record=p.records&&typeof p.records==='object'?p.records:{};
-  reset(mode,{...optionsFor(p.options||{}),light:p.options?.light,tuning:tuneOptions(p.options?.tuning)});ready=true;
+  const options={...optionsFor(p.options||{}),light:p.options?.light,tuning:tuneOptions(p.options?.tuning)};
+  controls=controllerSettings(p.controls,options);
+  applyScheme(options);
+  reset(mode,options);ready=true;
   if(startup&&!introVersion){ui='welcome';menu=0}
+}
+function applyScheme(options){
+  const curr=controls[controls.mode];
+  options.manual=!!curr.manual;
+  options.tuning={...options.tuning,shift:!!curr.shift};
+}
+function changeControl(k,d){
+  if(moment||race.demo||!['ready','paused'].includes(race.state))return;
+  setControl(controls,k,d);applyScheme(race.options);applyScheme(draft);
+  selectShift(race.me,spec(race.me),race.options.tuning.shift);
+  save=true;
 }
 function reset(next=mode,opts=race.options){
   if(coach){cam=coach.cam;coach=null}
-  race.reset(next,opts);trackside=false;previous=null;race.results=null;homeIndex=0;
+  race.reset(next,opts);handsView=false;trackside=false;previous=null;race.results=null;homeIndex=0;
   race.options.tuning=tuneOptions(opts.tuning);
   race.options.light=['auto','day','sunset'].includes(opts.light)?opts.light:'auto';
   if(!race.demo)equip(race.me,spec(race.me),race.options.tuning);
@@ -155,9 +172,16 @@ function act(a){
   const [key,val,param]=a.split(':'),n=Number(val),left=key==='Left',right=key==='Right',up=key==='Up',down=key==='Down';
   const enter=key==='Enter',cancel=key==='Escape'||key==='back';
   const d=left||up?-1:1;
+  if(key==='control'){changeControl(val,+param);return}
   if(key==='blur'){if(['running','countdown'].includes(race.state))race.pause();return}
   if(key==='M'){muted=!muted;save=true;return}
   if(key==='quality'){quality=(quality+1)%4;save=true;return}
+  if(!ui&&race.state!=='ready'){
+    if(key==='F8'){handsView=!handsView;return}
+    if(key==='C'||key==='F4'||key==='F3'&&race.demo)handsView=false;
+    if(!moment&&race.state==='running'&&(!race.demo||coach||key==='H'||key==='I'))
+      wheelButton(race.me,race.time,key);
+  }
   if(moment||ui==='moments')return momentInput(key,n,d);
   if(key==='F7'&&!ui&&race.state==='ready'){ui='moments';menu=0;return}
   if(ui==='welcome'){
@@ -196,6 +220,7 @@ function act(a){
         race.seekTurn(lesson);
         race.options.light=opts.light;race.options.tuning=opts.tuning;previous=null;acc=0;lineKey='';return back();
       }
+      Object.assign(controls[controls.mode],{manual:!!draft.manual,shift:!!draft.tuning.shift});
       save=true;reset(mode,draft);return;
     }
     if(ui==='track'){
@@ -278,7 +303,7 @@ function act(a){
   if(key==='Tab'||key==='rank'){table=!table;tele=false;standingsAt=-1;return}
   if(race.state!=='running'||race.demo)return;
   if(key==='E'||key==='Z')gearRequest(race.me,spec(race.me),key==='E'?1:-1);
-  if(key==='X'){race.recover();if(!race.me.v&&race.me.rig)race.me.rig.ratio=1}
+  if(key==='X'){race.recover();if(!race.me.v&&(race.me.rig||race.me.box))(race.me.rig||race.me.box).ratio=1}
   if(key==='T')radio=!radio;
   if(/^[1-5]$/.test(key))engineer.request(+key);
   if(key==='B'&&!race.me.pit.stage){
@@ -330,7 +355,7 @@ function guideLine(){
 // Sample the last completed physics interval exactly once. The official timing,
 // collision, tyre, pit and replay states above remain on the 120 Hz clock.
 function sampleBeforeStep(c){
-  return {s:c.s,x:c.x,aero:c.aero||0,yaw:c.yaw,v:c.v,angle:c.angle,acc:c.acc,latAcc:c.latAcc,steer:c.steer,
+  return {s:c.s,x:c.x,handwheel:c.handwheel,aero:c.aero||0,yaw:c.yaw,v:c.v,angle:c.angle,acc:c.acc,latAcc:c.latAcc,steer:c.steer,
     pit:c.pit.stage,spin:c.wheels.map(w=>w.spin),collapse:c.wheels.map(w=>w.collapse||0)};
 }
 function visual(c){
@@ -340,6 +365,7 @@ function visual(c){
   const alpha=clamp(acc/STEP),delta=c.yaw-a.yaw;
   const q={...c,yaw:a.yaw+alpha*Math.atan2(Math.sin(delta),Math.cos(delta)),prevSpin:a.spin,prevCollapse:a.collapse,alpha};
   for(const k of ['s','x','v','angle','acc','latAcc','steer'])q[k]=a[k]+alpha*(c[k]-a[k]);
+  if(Number.isFinite(a.handwheel)&&Number.isFinite(c.handwheel))q.handwheel=a.handwheel+alpha*(c.handwheel-a.handwheel);
   q.aero=a.aero+alpha*((c.aero||0)-a.aero);
   return q;
 }
@@ -381,7 +407,7 @@ function renderCar(c,packed=false){
   if(packed&&c.id>0&&c.id<=11)return sendRival(c,p,base,rolling,frontG);
   const wheels=c.wheels.map((w,i)=>[wheelAngle(c,w,i),w.wear,w.damage,w.temp,w.usage,w.surface,w.load,w.slip,+w.flat,c.id?0:gripLoss(tyres[c.compound],w),+!!w.locked,w.water??c.water??0,w.onRoadX??c.x,w.onRoadS??c.s,angularVelocity(c,w,rolling),compression(c,w,i)]);
   return {...base,frontG,xyz:[-p.z*100,p.x*100,p.y*100+.8],pose:[Math.atan2(p.dx,-p.dz),Math.atan(p.grade),p.bank,c.yaw],
-    wheels,compound:c.compound,aero:c.aero||0,v:c.v,brake:c.brake,angle:c.angle,acc:c.acc,lat:c.latAcc,damage:c.damage,
+    wheels,handwheel:c.handwheel??undefined,compound:c.compound,aero:c.aero||0,v:c.v,brake:c.brake,angle:c.angle,acc:c.acc,lat:c.latAcc,damage:c.damage,
     pit:c.pit,crash:c.retired||false,boost:c.boost};
 }
 function broadcast(car){
@@ -418,13 +444,23 @@ function tick(msg){
   if(!ready)init(data.profile,true);
   const {dt=0,gas=0,brake=0,steer=0,boost=false,rewind=false,actions=[]}=data;
   voice=[];save=false;changed=false;
+  if(data.wheelConnected&&!controls.picked&&controls.mode!=='wheel'&&race.state==='ready'&&!ui)changeControl('wheel',1);
   for(const a of actions)act(a);
+  const axis=axisSample(controls,spec(race.me),data.wheel);
+  const wheel=controls.mode==='wheel'&&Number.isFinite(data.wheel)&&!steer;
   if(!ui&&['running','countdown','retiring'].includes(race.state)){
     acc+=clamp(dt,0,.2)*(race.demo&&!rewind?rate:1);
-    const input={gas,brake,steer,boost,rewind:!moment&&rewind};
+    const input={gas,brake,steer:wheel?axis.applied:steer,wheel,
+      handwheel:axis.applied*axis.range*Math.PI/360,boost,clutch:clamp(data.clutch||0),rewind:!moment&&rewind};
     while(acc>=STEP-1e-9){
       if(acc<2*STEP-1e-9)previous=rewind||race.history.active?null:race.cars.map(sampleBeforeStep);
-      race.step(moment&&!moment.drive?directedInputs(moment):input);acc-=STEP;
+      if(!rewind&&race.history.active&&!race.demo)selectShift(race.me,spec(race.me),race.options.tuning.shift);
+      const before=race.me.gear,command=moment&&!moment.drive?directedInputs(moment):input;
+      race.step(command);acc-=STEP;
+      if(race.state==='running'&&!race.history.active){
+        const c=race.me;
+        driverTick(c,race.time,before,spec(c).manualERS&&(race.demo?c.boost||coach&&boost:command.boost));
+      }
       if(moment){
         const ended=advanceMoment(moment,race);
         if(moment.autoCam)cam=moment.cam;
@@ -445,10 +481,10 @@ function tick(msg){
   globalThis.apexWater=race.climate.grid?.buffer??null;
   const renderTime=Math.max(0,race.time-(viewed[0]!==c?STEP-acc:0));
   const forecast=ui==='setup'?Array.from({length:61},(_,i)=>draft.weather==='dynamic'?rainfall(draft.pattern,i/60):draft.weather==='rain'?.88:0):null;
-  const info={state:race.state,moment:momentView(moment,race),tutorial:coachView(coach),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
-    trackCam:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
+  const info={state:race.state,controls:{...controls,...axis,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
+    trackCam:handsView?null:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
-    rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
+    manualBox:c.box||null,rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
     cars:viewed.map(car=>renderCar(car,data.packed)),opponentStride:data.packed?rivalStride:undefined,renderTime,count:race.count,t:race.time,lap:race.lap,laps:race.length/LEN,lapTime:race.lapTime,
     sector:race.sectors.length,lastSplit:race.lastSplit,flash:race.flash,best:record[saveKey()]||0,recordSet,summary,
     max:race.max,impact:race.impact,notice:race.notice,rpm:c.rpm,gear:String(c.gear),power:c.power,gas:c.gas,
@@ -458,7 +494,7 @@ function tick(msg){
     ahead:[Math.atan2(p.dx,-p.dz),p.grade,p.bank],demo:race.demo,star:race.star,
     rewind:race.history.active,available:race.history.frames.length*.05,
     twilight:race.options.light==='sunset'?1:race.options.light==='day'?0:model.category==='lemans'?clamp(c.s/race.length*1.46-.25):0};
-  if(save)info.profile={mode,cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
+  if(save)info.profile={mode,controls,cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
   return JSON.stringify(info);
 }
 globalThis.apexFrame=tick;

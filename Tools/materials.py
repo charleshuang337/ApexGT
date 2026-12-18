@@ -163,6 +163,25 @@ def graph(kind):
         shade=math('Multiply',color,color,-1100,100)
         rgb=math('Multiply',base,shade,-770,-220)
         rgb=math('Multiply',rgb,tint,-460,-215)
+        if kind=='Suit':
+            rgb=hlsl('glove',{'Local':node('LocalPosition',-2341,2010),'Bind':node('TextureCoordinate',-2150,1802),'Original':rgb},-1492,2247)
+        if kind=='Wishbone':
+            point=node('PreSkinnedPosition',-2140,1841)
+            offset=vector('Upright',[0.,0.,0.,1.],-1977,1278)
+            for k,name in enumerate(['LinkX','LinkY','LinkZ']):
+                axis=vector(name,[0.,0.,0.,1.],-1900,1584+321*k)
+                coord=node('ComponentMask',-1690,1735+321*k,r=(k==0),g=(k==1),b=(k==2),a=False)
+                link(point,coord,'')
+                offset=add(offset,mul(axis,coord,-1441,1627+321*k),-1160+k*235,1444+289*k)
+            end(mul(offset,(color,'A'),-276,1839),'WORLD_POSITION_OFFSET')
+        if kind in ['Laminate','Paint']:
+            inputs={'Local':node('LocalPosition',-2540,3067),'Original':rgb,
+                'Normal':node('PixelNormalWS',-2310,3417),'View':node('CameraVectorWS',-2247,3607)}
+            if kind=='Paint':
+                beads=hlsl('clear-water',{'Wetness':scalar('BodyWater',0.,-2768,-1382),
+                        'LocalPoint':node('LocalPosition',-2770,-1032)},-1720,-1548)
+                inputs['Film']=beads
+            rgb=hlsl('paint-layer' if kind=='Paint' else 'carbon',inputs,-1106,3097)
         if kind=='Foliage':
             # A distant stand of trees carries lighting in the crown texture.
             # A common upward shading normal keeps both crossed planes in agreement.
@@ -333,7 +352,7 @@ def graph(kind):
             streak=tex('T_White','Swept',-1740,-1193)
             worn=tex('T_Rubber','Rubber',-1563,-1511)
             link(rolling,worn,'UVs')
-            rgb=hlsl('tread',{'UV':uv,'Original':rgb,'Angular':arc,'Swept':streak,
+            rgb=hlsl('tread',{'UV':uv,'Rolled':rolling,'Original':rgb,'Angular':arc,'Swept':streak,
                  'Scuff':worn,'Wear':scalar('Wear',0,-919,-1097),'Deflation':air,
                  'Stripe':vector('Stripe',[1.,.7,.02,1.],-1633,-1421),'Film':water},-171,-789)
             end(add(val(.735,-636,-1710),mul(water,val(-.28,-780,-1570),-489,-1470),-300,-1286),'ROUGHNESS')
@@ -358,6 +377,10 @@ def graph(kind):
             for i,p in enumerate(['ROUGHNESS','METALLIC']):
                 c=node('ComponentMask',-650,465+160*i,r=(i==0),g=(i==1),b=False,a=False)
                 link(coord,c,'')
+                if kind=='Paint' and i==0:
+                    sparkle=node('ComponentMask',-386,-1660,r=False,g=False,b=True,a=False)
+                    link(beads,sparkle,'')
+                    c=add(c,mul(sparkle,val(-.08,-678,-1889),-449,-1769),-178,-1752)
                 if p=='METALLIC' or kind not in ['Road','Verge','Barrier','Ballast','Tyre']:end(c,p)
             if kind=='Paint':
                 # UE 5.8 SceneTypes.h hides MP_CustomData0/1 from the Python names.
@@ -370,8 +393,6 @@ def graph(kind):
                 link(refl,env,'UVs')
                 env=nearby(refl,env)
                 edge=node('Fresnel',-1130,-1230,exponent=3.85)
-                beads=hlsl('clear-water',{'Wetness':scalar('BodyWater',0.,-2768,-1382),
-                       'LocalPoint':node('LocalPosition',-2770,-1032)},-1720,-1548)
                 intensity=node('ComponentMask',-1464,-1560,r=False,g=True,b=False,a=False)
                 link(beads,intensity,'')
                 coating=add(add(edge,val(.079,-1104,-1487),-887,-1546),intensity,-679,-1574)
@@ -388,7 +409,7 @@ selection=re.search(r'(?i)-ApexGraphs=([a-z0-9+]+)',ue.SystemLibrary.get_command
 chosen=selection.group(1).split('+') if selection else []
 if not chosen or '-ApexTextures' in ue.SystemLibrary.get_command_line():
     textures()
-for item in ['Pennant','Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
+for item in ['Suit','Laminate','Wishbone','Pennant','Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
     if not chosen or item in chosen:
         graph(item)
 ue.log('APEX MATERIALS READY')
