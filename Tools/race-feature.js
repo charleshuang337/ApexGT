@@ -6,6 +6,8 @@ const ok=(result,error)=>{if(!result)throw Error(error)};
 apex.init();
 let ready=f(['G','option:10:1','confirm']);
 ok(ready.options.weather==='overcast'&&ready.profile.options.weather==='overcast','overcast choice lost');
+let light=f(['G','option:10:1','confirm']);
+ok(light.options.weather==='drizzle'&&light.profile.options.compound==='inter','drizzle choice lost');
 let wet=f(['G','option:10:1','confirm']);
 ok(wet.options.weather==='rain'&&wet.profile.options.weather==='rain','rain choice lost');
 f(['O']);const rainTime=R.solution.duration;

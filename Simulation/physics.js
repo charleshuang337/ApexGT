@@ -5,7 +5,7 @@ import {powertrain,patch} from '../Tools/dynamics.mjs';
 // All forces are divided by vehicle mass. Units are metres, seconds and radians.
 // Tuned for this game, not telemetry or manufacturer tyre coefficients.
 import {clamp,frame,gradeAt,mod,halfRoad,wall,isPit,hasCurb,lerp,ramp,gravelStart,t1Runoff,wallAt,pitMerge,circuit,onCircuit} from './track.js';
-import {waterAt,wetStart} from './conditions.js';
+import {waterAt,wetStart,drizzleStart,drizzlePlan} from './conditions.js';
 import {spec} from './vehicles.js';
 
 export const tyres={
@@ -32,9 +32,9 @@ export function checkFailure(c,t){
 // Surface effects are separate from the tyre condition reported by the engineer.
 export const wetGrip=.71;
 export const waterDrag=v=>.08+.00017*v*v;
-export const weatherNames={clear:'晴天',overcast:'阴天',rain:'雨天',dynamic:'动态'};
+export const weatherNames={clear:'晴天',overcast:'阴天',drizzle:'小雨',rain:'雨天',dynamic:'动态'};
 const wetSurfaces=Object.fromEntries(Object.entries(surfaces).map(([name,s])=>[name,s.wet]));
-export const roadGrip=(weather,surface='track')=>typeof weather==='number'?weather:weather==='rain'?(wetSurfaces[surface]??wetGrip):1;
+export const roadGrip=(weather,surface='track')=>typeof weather==='number'?weather:weather==='drizzle'?drizzlePlan*waterGrip('inter',drizzleStart,53,surface)/waterGrip('inter',drizzleStart,53):weather==='rain'?(wetSurfaces[surface]??wetGrip):1;
 // Normalized water controls drainage, rubber contact and high-speed water lift.
 export const rainTyre=key=>key==='inter'||key==='wet';
 export function waterGrip(compound,water,speed=0,surface='track'){
@@ -48,11 +48,12 @@ export function waterGrip(compound,water,speed=0,surface='track'){
   const surfaceFactor=1+w*((wetSurfaces[surface]??wetGrip)/wetGrip-1);
   return base*surfaceFactor*(1-lift);
 }
-export const filmAt=(car,field,s,x)=>field?waterAt(field,s,x):car.water??(car.weather==='rain'?wetStart:0);
+export const filmAt=(car,field,s,x)=>field?waterAt(field,s,x):car.water??(car.weather==='drizzle'?drizzleStart:car.weather==='rain'?wetStart:0);
 export const paceGrip=c=>waterGrip(c.compound,c.water??0,53);
-// Bounded plan cache: dry, damp, wet and two deep-water speed profiles.
+// Bounded plan cache: dry, drizzle, damp, wet and two deep-water speed profiles.
 export function paceBand(c){
   const g=paceGrip(c);
+  if(c.weather==='drizzle'&&c.compound==='inter')return drizzlePlan;
   return g>.94?1:g>.81?.86:g>.63?.71:g>.43?.52:.34;
 }
 export function gripLoss(tyre,t){

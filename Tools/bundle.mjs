@@ -28,6 +28,7 @@ for(const item of Object.values(circuits)){
   useCircuit(item.id);
   paths[item.id]=JSON.stringify(route.map(p=>[p.x,p.y,p.z,p.dx,p.dz,p.grade,p.bank]));
   for(const v of Object.values(vehicles)){
+    lapData[item.id+'/'+v.key+'/drizzle']=[planForModel(v,'drizzle').time,starPlan(v,'drizzle').duration];
     lapData[item.id+'/'+v.key+'/rain']=[planForModel(v,'rain').time,starPlan(v,'rain').duration];
   }
   const rx=route.map(r=>r.x),rz=route.map(r=>r.z),x=Math.min(...rx),z=Math.min(...rz);

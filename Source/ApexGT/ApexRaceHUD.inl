@@ -211,12 +211,15 @@ void FBoard::DrawStatus(){
             Pt P(640+80*k,130);Disk(P,34,RGB(0x292f39),32);Disk(P,29,RGB(0x030607),32);
             if(k<Lit){Disk(P,36,Fade(Red,.3),36);Disk(P,26,RGB(0xfa152d),36);Disk(P+Pt(-5,-8),13,Fade(White,.13));}
         }
-        Notice(Yes(F,"rolling")?TEXT("滚动发车   /   80 KM/H"):TEXT("按住 W 预热引擎，熄灯发车"),White,218,433,19);
+        Notice(Yes(F,"rolling")?TEXT("滚动发车   /   80 KM/H"):Rim()?TEXT("踩油门预热引擎，熄灯发车"):TEXT("按住 W 预热引擎，熄灯发车"),White,218,433,19);
     }
     if(Seconds>0&&Seconds<.82&&!Demo&&State=="running")Notice("G O",Green,150,169,32);
     else if(!Stage.IsEmpty()||Yes(Pit,"queue")){
         bool Stop=Stage=="waiting"||Yes(Pit,"queue"),Exit=Stage=="exit"||Stage=="out";
-        auto Msg=Stage=="box"?TEXT("BOX ")+Two(I(C,"number"))+(Yes(Pit,"replacingWing")?TEXT("   更换前翼与轮胎   "):TEXT("   换胎与维修   "))+FString::Printf(TEXT("%.1f s"),Num(Pit,"remain")):
+        const auto Phase=Str(Pit,"phase");
+        const auto Work=Phase=="waitingCrew"?TEXT("  未预约 · 等待车组  "):Phase=="remove"?TEXT("  拆除旧前翼  "):
+            Phase=="replace"?TEXT("  安装新前翼  "):Phase=="lock"?TEXT("  锁紧并检查前翼  "):TEXT("  更换轮胎  ");
+        auto Msg=Stage=="box"?TEXT("BOX ")+Two(I(C,"number"))+Work+FString::Printf(TEXT("剩余 %.1f s"),Num(Pit,"remain")):
             Stop?Cn(Str(Pit,"conflict")=="rear"?TEXT("红灯等待    /    后方来车"):TEXT("保持停车    /    等待通行道空出")):
             Stage=="in"?TEXT("驶入专属车位    BOX ")+Two(I(C,"number")):
             Stage=="out"?Cn(TEXT("绿灯放车    /    驶入通行道")):Stage=="exit"?Cn(TEXT("检查来车    /    自动并回赛道")):
@@ -224,11 +227,11 @@ void FBoard::DrawStatus(){
         Notice(Msg,Stop?Red:Exit?Green:Gold,142,578,23);
         if(Stop||Exit)Disk(Pt(551,142),10,Stop?Red:Green);
     }else if(Yes(Pit,"planned")){
-        Notice(TEXT("已预约   ")+TyreName(Data,Str(Pit,"next"))+TEXT("   /   距入口 ")+Dig(FMath::CeilToInt(Num(F,"pitDist")))+TEXT(" m     [B] 取消"),Gold,145,506,18);
+        Notice(TEXT("已预约   ")+TyreName(Data,Str(Pit,"next"))+TEXT("   /   距入口 ")+Dig(FMath::CeilToInt(Num(F,"pitDist")))+(Rim()?TEXT(" m   十字键下取消"):TEXT(" m     [B] 取消")),Gold,145,560,18);
     }
     if(!Demo&&State=="running"&&Stage.IsEmpty()){
         if(!Str(Pit,"weatherChoice").IsEmpty()&&!Yes(Pit,"planned")&&I(Pit,"cancelled",-1)!=I(F,"lap")-1)
-            Notice(TEXT("建议换 ")+TyreName(Data,Str(Pit,"weatherChoice"))+TEXT("   /   [B] 确认进站"),Blue,145,446,18);
+            Notice(TEXT("建议换 ")+TyreName(Data,Str(Pit,"weatherChoice"))+(Rim()?TEXT("   /   十字键下确认进站"):TEXT("   /   [B] 确认进站")),Blue,145,446,18);
         if((Num(Obj(F,"rig"),"rejected")>0||Num(Obj(F,"manualBox"),"rejected")>0))Notice(TEXT("降挡保护    /    转速过高"),Gold,567,338,18);
         const auto& Wheels=Arr(C,"wheels");
         const TCHAR* WN[]={TEXT("左前"),TEXT("右前"),TEXT("左后"),TEXT("右后")};
@@ -242,9 +245,9 @@ void FBoard::DrawStatus(){
         }
         if(!Flat.IsEmpty())Notice(Flat+TEXT("爆胎    /    减速进站换胎"),Red,208,484);
         else if(Loss>.7&&!Yes(Pit,"planned"))Notice(TEXT("严重车损   ")+Pct(Loss)+TEXT("    /    90% 强制退赛"),Red,207);
-        else if(Num(Obj(C,"damage"),"front")>=.25&&!Yes(Pit,"planned"))Notice(TEXT("前翼损坏    /    按 B 进站更换"),Gold,208);
+        else if(Num(Obj(C,"damage"),"front")>=.25&&!Yes(Pit,"planned"))Notice(Rim()?TEXT("前翼已备好    /    十字键下预约进站"):TEXT("前翼已备好    /    按 B 预约进站"),Gold,208);
         if(J B=Obj(F,"blue"))Notice(TEXT("蓝旗   ")+HashNum(I(B,"number"))+TEXT("  即将套圈    ")+Dig(I(B,"gap"))+TEXT(" m   /   保持一侧，松油让行"),Blue,Flat.IsEmpty()&&Loss<.7?206:260,562,19);
-        if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>1.46)Notice(TEXT("车辆失控     [R]  回溯     [X]  复位"),Red,638);
+        if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>1.46)Notice(Rim()?TEXT("车辆失控     B 回溯     LSB 复位"):TEXT("车辆失控     [R]  回溯     [X]  复位"),Red,638);
         else if(Yes(F,"off"))Notice(TEXT("驶出赛道     /     减速回正"),Gold,638,371,20);
         else if(Num(F,"notice")>0)Notice(TEXT("已回到赛道，保留车辆损伤"),White,638);
         else if(Yes(F,"slow")&&Num(F,"distance")<600&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty())Notice(TEXT("制动    /    建议  ")+Dig(I(F,"target"))+TEXT(" KM/H"),Red,155,332,22);
@@ -263,8 +266,17 @@ void FBoard::DrawStatus(){
         }
     }
     if(Yes(F,"radio")){
-        const TCHAR* Titles[]={TEXT("车辆损伤"),TEXT("前后车差距"),TEXT("轮胎状态"),TEXT("进站策略"),TEXT("上圈对比")};
-        for(int i=0;i<5;i++)Button((Yes(F,"tele")||Arr(F,"order").Num())?615:46,471+49*i,237,45,Titles[i],Dig(i+1),Dig(i+1),false,S.G920.Connected&&S.WheelRadio==i);
+        const bool Auto=Num(Obj(C,"damage"),"front")>=.25;
+        const bool Locked=Stage=="box"||Stage=="waiting"||Stage=="out"||Stage=="lane"||Stage=="exit";
+        const TCHAR* Titles[]={TEXT("车辆损伤"),TEXT("前后车差距"),TEXT("轮胎状态"),TEXT("进站策略"),TEXT("上圈对比"),
+            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼")};
+        const int Count=Obj(F,"tutorial")?5:6;
+        const double Rx=(Yes(F,"tele")||Arr(F,"order").Num())?615:46;
+        if(Rim()){
+            Box(Rx,426,250,36,Panel);
+            Label(TEXT("十字键选择   /   A 确认   /   B 返回"),Rx+12,444,15,Soft,0,0,226);
+        }
+        for(int i=0;i<Count;i++)Button(Rx,467+49*i,250,45,Titles[i],Dig(i+1),Dig(i+1),false,Rim()&&S.WheelRadio==i);
     }
 }
 
@@ -288,6 +300,12 @@ void FBoard::DrawDemo(){
     }
     const double BarY=813;
     Button(442,BarY-50,184,41,Obj(F,"trackCam")?TEXT("返回车载"):TEXT("赛道机位"),"F3","F3",false,Obj(F,"trackCam").IsValid());
+    if(Rim()){
+        Box(442,BarY,724,48,Fade(Ink,.92));
+        Label(FString(TEXT("X  "))+ (Paused?TEXT("继续"):TEXT("暂停")) + TEXT("    左拨片  回看    右拨片  ")+Speed+
+            TEXT("    十字键上  选弯    右  走线    A  驾驶    B  退出"),460,BarY+23,16,Soft,0,0,686);
+        return;
+    }
     Button(442,BarY,105,42,TEXT("回看 5 s"),"jump");
     Button(552,BarY,88,42,Paused?TEXT("继续"):TEXT("暂停"),"SpaceBar","",false,Paused);
     Button(645,BarY,82,42,Speed,"rate");
@@ -331,7 +349,7 @@ void FBoard::DrawRace(){
     Label("P",X+19,Y+39,26,Red,1);
     Label(Dig(I(F,"rank")),X+47,Y+40,55,White,3,0,49);
     Label(TEXT("/ ")+Dig(Field.Num()),X+119,Y+50,17,Soft,0,1);
-    Label(TEXT("排名    TAB"),X+66,Y+74,12,Muted,0,.5);
+    Label(Demo?TEXT("排名"):Rim()?TEXT("排名    RSB"):TEXT("排名    TAB"),X+66,Y+74,12,Muted,0,.5);
     Box(172,Y,231,88,Panel);Box(172,Y,230,2,Stroke);
     Label(TEXT("第 ")+Dig(I(F,"lap"))+TEXT(" / ")+Dig(I(F,"laps"))+TEXT(" 圈"),188,55,17,White);
     Label(Clock(Num(F,"lapTime")),186,88,34,White,3);
@@ -346,26 +364,51 @@ void FBoard::DrawRace(){
         Label(Num(F,"flash")>0?TEXT("分段用时"):TEXT("个人最佳"),50,145,16,Soft);
         Label(Clock(Num(F,"flash")>0?Num(F,"lastSplit"):Best),388,145,21,Green,1,1);
     }
-    const auto& Turns=Arr(T,"corners");int TI=I(F,"turn");
-    const double Station=Wrap(Num(C,"s"),Num(T,"length"));
-    const bool End=Station>D(Turns.Last()->AsArray(),0)+8;
-    const auto& Turn=Turns[FMath::Clamp(TI-1,0,Turns.Num()-1)]->AsArray();
-    const double Remain=End?Num(T,"length")-Station:Num(F,"distance");
-    const bool Slow=Yes(F,"slow")&&!End;
-    Box(624,32,353,64,Panel,9);Box(623,32,6,64,Slow?Red:White,9);
-    Label(End?"FIN":TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
-    Label(End?(I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
-    Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?TEXT(""):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
-    if(!End){
-        const double Side=D(Turn,3);
-        Line({938,79},{938,55},5,White);Line({938,55},{938+Side*15,55},5,White);
-        Line({938+Side*15,55},{938+Side*7,46},5,White);Line({938+Side*15,55},{938+Side*7,64},5,White);
+    const auto Job=Obj(C,"pit");
+    const bool Boxed=Str(C,"stage")=="box",InLane=!Str(C,"stage").IsEmpty();
+    if(Boxed){
+        const double Time=Num(Job,"duration")-Num(Job,"remain");
+        const double Delay=Num(Job,"delay");
+        const bool Wing=Yes(Job,"replacingWing");
+        const double W=Wing?508.:329.,X0=800-W*.5;
+        const bool Waiting=Time<Delay;
+        const auto Accent=Waiting?Gold:Time<Delay+2.6?Green:Blue;
+        Box(X0,32,W,70,Panel,5);Box(X0,32,4,70,Accent,5);
+        Label(Waiting?TEXT("等待车组"):TEXT("停车用时"),X0+20,61,17,Soft);
+        Label(FString::Printf(TEXT("%.2f s"),Time),X0+116,60,24,White,3,0,121);
+        Label(TyreName(Data,Str(Job,"next")),X0+W-19,60,18,TireColor(Str(Job,"next")),0,1,104);
+        if(Wing)Label(TEXT("+  前翼"),X0+W-134,60,18,Blue,0,1,96);
+        const double Stops[]={0.,Delay,Delay+2.6,Delay+5.45,Delay+8.97,Delay+10.4};
+        for(int j=0;j<(Wing?5:2);j++){
+            const double A=Stops[j],B=Stops[j+1];
+            if(B-A<=.001)continue;
+            const double Step=(W-38)/Num(Job,"duration");
+            const double Length=FMath::Max(1.,(B-A)*Step-3.);
+            Box(X0+20+A*Step,88,Length,5,Stroke);
+            Box(X0+20+A*Step,88,Length*Sat((Time-A)/(B-A)),5,j==0?Gold:j==1?Green:Blue);
+        }
+    }else if(!InLane){
+        const auto& Turns=Arr(T,"corners");int TI=I(F,"turn");
+        const double Station=Wrap(Num(C,"s"),Num(T,"length"));
+        const bool End=Station>D(Turns.Last()->AsArray(),0)+8;
+        const auto& Turn=Turns[FMath::Clamp(TI-1,0,Turns.Num()-1)]->AsArray();
+        const double Remain=End?Num(T,"length")-Station:Num(F,"distance");
+        const bool Slow=Yes(F,"slow")&&!End;
+        Box(624,32,353,64,Panel,9);Box(623,32,6,64,Slow?Red:White,9);
+        Label(End?"FIN":TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
+        Label(End?(I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
+        Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?TEXT(""):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
+        if(!End){
+            const double Side=D(Turn,3);
+            Line({938,79},{938,55},5,White);Line({938,55},{938+Side*15,55},5,White);
+            Line({938+Side*15,55},{938+Side*7,46},5,White);Line({938+Side*15,55},{938+Side*7,64},5,White);
+        }
     }
     Gradient(1231,Top,369-Left,270,Fade(Ink,0),Fade(Ink,.57));
     TrackMap(T,1302,47,232,152,4.1,true);
     Flag(T,1330,226,23);Label(Str(T,"code"),1368,233,17,White,1);
     Label(Km(Num(T,"length")),1523,234,16,Soft,0,1);
-    Button(1197,35,59,42,Demo?TEXT("返回"):TEXT("II"),Demo?"home":"P");
+    Button(Rim()?1103:1197,35,Rim()?153:59,42,Demo?TEXT("返回"):Rim()?TEXT("菜单"):TEXT("II"),Demo?"home":"P");
     if(!Demo){
         const auto Next=TyreName(Data,Str(Obj(C,"pit"),"next"));
         if(!S.TouchMode){
@@ -374,8 +417,10 @@ void FBoard::DrawRace(){
             Button(340,805,135,48,TEXT("视角"),"C","C");
             Button(482,805,136,48,TEXT("走线"),"I","I",false,Str(Opt,"line")!="off");
         }
-        Button(918,805,162,48,Next,"V","V");
-        Button(1088,805,134,48,Yes(Obj(C,"pit"),"planned")?TEXT("取消"):TEXT("进站"),"B","B",false,Yes(Obj(C,"pit"),"planned"));
+        if(!Boxed&&Str(C,"stage")!="waiting"&&Str(C,"stage")!="lane"&&Str(C,"stage")!="out"&&Str(C,"stage")!="exit"){
+            Button(918,805,162,48,Next,"V","V");
+            if(!InLane)Button(1088,805,134,48,Yes(Job,"planned")?TEXT("取消"):TEXT("预约"),"B","B",false,Yes(Job,"planned"));
+        }
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>.86||Yes(F,"off")&&Num(C,"v")<5)
             Button(681,785,224,53,TEXT("回到赛道"),"X","X");
     }
@@ -395,7 +440,8 @@ void FBoard::DrawRace(){
     }
     if(auto Rig=Obj(F,"rig")){
         const double X1=1161,Y1=753;
-        Label(Yes(Rig,"shift")?TEXT("手动   Z / E"):TEXT("自动"),X1,Y1,16,White,0,1,135,true);
+        const auto ShiftHint=Rim()?(Yes(Obj(Obj(F,"controls"),"wheel"),"swap")?TEXT("手动  左升 · 右降"):TEXT("手动  左降 · 右升")):TEXT("手动   Z / E");
+        Label(Yes(Rig,"shift")?ShiftHint:TEXT("自动"),X1,Y1,16,White,0,1,155,true);
         if(Yes(Rig,"abs"))Label("ABS",X1-39,Y1+26,15,Num(Rig,"absMod")>.1?Gold:Soft,1,1,70,true);
         if(Yes(Rig,"tc"))Label("TC",X1,Y1+26,15,Num(Rig,"tcMod")>.1?Gold:Soft,1,1,45,true);
     }

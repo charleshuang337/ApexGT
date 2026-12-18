@@ -2,15 +2,46 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v1.7.3](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v1.8.1](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)
 
-*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘和手柄。上方动图取自 v1.5.0 宣传片第 14–20 秒，点击可下载 1080p60 完整版。*
+*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v1.5.0 宣传片第 14–20 秒，点击可下载 1080p60 完整版。*
+
+## 从维修区带一副新前翼回来
+
+[![两名技师把新前翼对准车头](Images/wingfit.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-PitLane.mp4)
+
+[观看 25 秒进站实机](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-PitLane.mp4)　·　[同一时刻看两个版本](Images/ApexGT-PitLane-181.jpg)　·　[短片署名](Credits/ApexGT-v1.8.1-PitLane-Credits.txt)
+
+在斯帕巴士站或勒芒福特弯前靠右，戴通纳四号弯后靠左。沿着白色标线驶入，车队会接管限速和停靠。也可以提前按键盘 **B** 或方向盘十字键下预约。没打招呼就进站，工程师会提醒，车组准备需要多等 1 至 3 秒。
+
+| 进站安排 | 已预约的停车时间 | 怎么操作 |
+|---|---:|---|
+| 更换四条轮胎 | 2.6 秒 | 停车前按 **V** 或十字键左选胎 |
+| 换胎并更换前翼 | 10.4 秒 | 按 **T** 再按 **6**，或用十字键上打开电台，选择「要求更换前翼」后按 A |
+
+前翼损伤达到 25% 时，工程师会主动提示并安排更换。是否驶入维修区仍由车手决定。车头结构损伤会保留。在跟车镜头下停稳，可以看到轮胎离车、前翼拆装和锁紧检查。
+
+## 试一圈小雨
+
+在发车区打开「赛道天气」选择「小雨」。推荐绿色 **I 半雨胎**，也可以自行选胎。起步、轮下水量、AI、两种示范圈和建议走线都使用这套条件。小雨单独记录圈速。想看排水，按 **F4** 切前轮，或按 **Shift + F4** 切左后轮。
+
+| 赛前选胎 | 后轮排水 |
+|:---:|:---:|
+| ![小雨和绿色半雨胎](Images/drizzlesetup.jpg) | ![雨战后轮水雾](Images/wetlabrear.jpg) |
+
+[放大对比轮胎水幕、湿路和雨刷](Images/ApexGT-Rain-180.jpg)
 
 ## 先把方向盘调顺手
 
-[![赛道极速 1.7.3 雨天驾驶舱，右下角是放电及踏板读数](Images/chargewet.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Cockpit.mp4)
+启动时识别到 G920，主菜单、驾驶提示、教学语音和电台会使用方向盘按键。中央 **Xbox 键** 或 **MENU** 打开比赛菜单。部分驱动或系统可能拦截 Xbox 键，这种情况可使用 MENU。**VIEW** 打开控制设置。反馈强度可调至零。前轮滑移、载荷减轻、积水和单侧驶上草地都会改变手感。
+
+| G920 比赛菜单 | 车队电台 |
+|:---:|:---:|
+| ![方向盘比赛菜单](Images/rimpause.jpg) | ![通过电台选择更换前翼](Images/rimtr.jpg) |
+
+[![雨天驾驶舱，右下角是放电及踏板读数](Images/chargewet.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Cockpit.mp4)
 
 [看车手和拨片实机片段](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Cockpit.mp4)　·　[查看手部改动](Images/ApexGT-Finger-173.jpg)　·　[方向盘指南](G920操作指南.txt)　·　[从存档找回旧版](Archive/)
 
@@ -23,7 +54,7 @@
 F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°。转向幅度太大时可以选 320°。页面中的 G HUB 总转角请与驱动设置保持一致。两种驾驶模型均可选择手动换挡。默认右拨片升挡，左拨片降挡，支持交换。
 
 - 驾驶中按住 **B** 回溯。菜单里按 B 返回。按住 **X** 部署主动 ERS，放电时仪表外缘出现蓝色电弧。绿条是油门，红条是制动。
-- 按 **Y** 切换视角，按 **MENU** 暂停。十字键上打开 TR，左右选择问题，A 确认。十字键右查看数据，下预约进站，左选胎。
+- 按 **Y** 切换视角，按 **Xbox** 或 **MENU** 暂停。十字键上打开 TR，左右选择问题，A 确认。十字键右查看数据，下预约进站，左选胎。
 - 按 **F8** 观察拇指如何按键、食指怎样配合拨片。手部近景为临时机位，再按一次即可返回。
 
 | 手部近景 | 拨片背面 | 车手与头盔 |
@@ -58,7 +89,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入会询问是否需要新手教学，按 **Enter** 开始「星辰一圈」教学，按 **Esc** 跳过。示范车自动驾驶。可以亲手尝试切换机位、查看轮胎状态、询问工程师或模拟预约进站。退出教学不会更改正式比赛策略。回到发车区后，按 **U** 可以重看。
 
@@ -81,7 +112,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 下雨之后怎么选胎
 
-发车前按 **Y**，或在 **G** 的赛前设置里找到「赛道天气」。点选晴天、阴天、雨天或动态。选动态后再选择阵雨、晴转雨或先雨后晴，按回车保存。想看到从干地到湿地再转干，可以先试 5 圈阵雨。
+发车前按 **Y**，或在 **G** 的赛前设置里找到「赛道天气」。点选晴天、阴天、小雨、雨天或动态。选动态后再选择阵雨、晴转雨或先雨后晴，按回车保存。想看到从干地到湿地再转干，可以先试 5 圈阵雨。
 
 | 赛前预计雨量 | 湿地原型车 |
 |:---:|:---:|
@@ -102,17 +133,17 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 画面演变
 
-13 个 Windows 版本，114 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
+15 个 Windows 版本，134 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
 
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-Visual-History-v1.7.3.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-Visual-History-v1.8.1.zip)
 
 ## 开发与测试
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.7.3 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.7.3.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.8.1 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.8.1.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 

@@ -7,7 +7,9 @@
  ok(f('Right').homeIndex===1&&f('Enter').ui==='garage','directional garage');
  f('Escape');
  ok(f('Y').ui==='setup'&&f().menu===10,'weather shortcut should focus weather');
- const a=f('Right','Right','Right');
+ const drizzle=f('Right','Right');
+ ok(drizzle.draft.weather==='drizzle'&&drizzle.draft.compound==='inter','drizzle and intermediate preset');
+ const a=f('Right','Right');
  ok(a.draft.weather==='dynamic','enable dynamic from shortcut');
  ok(f('Down').menu===11&&f('Right').draft.pattern==='front','forecast row');
  const b=f('Enter');ok(b.profile?.options.pattern==='front'&&b.options.weather==='dynamic','saved weather');

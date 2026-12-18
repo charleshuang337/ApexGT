@@ -246,6 +246,149 @@ void FApexSession::Dashboard()
     }
     UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(PC,Ctx);
 }
+namespace {
+double PitBlend(double A,double B,double T)
+{
+    const double R=Sat((T-A)/(B-A));
+    return R*R*(3.-2.*R);
+}
+struct FServiceMotion {
+    double Work=-1,Raise=0,WheelOut=0,Travel=0,Pull=0,Carry=0,Meet=0;
+    bool NewSet=false,Wing=false,NewWing=false,Present=false;
+    FVector WingOffset=FVector::ZeroVector;
+    FServiceMotion(bool InBox,const J& Pit,double Garage)
+    {
+        if(!InBox)return;
+        const double Left=Num(Pit,"remain");
+        Work=Num(Pit,"duration")-Left-Num(Pit,"delay");
+        if(Work<0)return;
+        Present=true;
+        Raise=8.*PitBlend(.08,.39,Work)*PitBlend(.02,.32,Left);
+        WheelOut=PitBlend(.45,1.,Work)*(1.-PitBlend(1.61,2.06,Work));
+        Travel=PitBlend(.87,1.29,Work)*(1.-PitBlend(1.33,1.71,Work));
+        NewSet=Work>=1.31;
+        Wing=Yes(Pit,"replacingWing");
+        if(!Wing)return;
+        NewWing=Work>=5.45;
+        Pull=PitBlend(3.25,4.15,Work)*(1.-PitBlend(7.56,8.73,Work));
+        Carry=PitBlend(4.02,5.42,Work)*(1.-PitBlend(5.75,7.57,Work));
+        Meet=PitBlend(2.03,2.78,Work)*(1.-PitBlend(9.39,10.32,Work));
+        WingOffset=FVector(109*Pull,Garage*395*Carry,19*Pull+8*Carry);
+    }
+};
+}
+// The crew animate in the car's local frame. The socket, wheel and hand
+// positions share the stop clock, including unannounced stops and replay.
+void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
+{
+    const double Garage=Str(F,"track")=="daytona"?-1.:1.;
+    const FServiceMotion Move(true,Pit,Garage);
+    PitShop.Show(Move.Present);
+    if(!Move.Present)return;
+    PitShop.Root->SetActorLocationAndRotation(Rig.Root->GetActorLocation(),Rig.Root->GetActorQuat());
+    const double T=Move.Work;
+    const double Arrive=PitBlend(-.02,.34,T)*(1.-PitBlend(2.18,2.61,T));
+    const double Exchange=Move.NewSet?1.:-1.;
+    const double Nose=Open?249.:Rig.WheelState[0].Mount.X+87.;
+    const auto OtherTyre=Move.NewSet?Str(Car,"compound"):Str(Pit,"next");
+    const auto Stripe=FLinearColor::FromSRGBColor(FColor::FromHex(Str(Obj(Obj(Catalog,"tyres"),OtherTyre),"color")));
+    for(auto& Tag:PitShop.Materials)if(Tag.Fx=="stripe")Tag.Color(Stripe);
+    // Body and limbs are solved once per person. The feet lower into the
+    // kneeling pose and step sideways as the fitters carry the assembly.
+    struct FPose {
+        bool Visible=false;
+        FTransform Waist,Shirt,Tool,Spare,Thigh[2],Shin[2],Boot[2],Sleeve[2],Wrist[2];
+    } Body[6];
+    auto Segment=[](const FVector& A,const FVector& B){
+        const auto Delta=B-A;
+        return FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Delta.GetSafeNormal()),
+            A,FVector(1.,1.,FMath::Max(.03,Delta.Size()*.01)));
+    };
+    auto Joint=[](const FVector& A,const FVector& B,const FVector& Bend,double First,double Second){
+        const auto Span=B-A;
+        const double D0=FMath::Max(.02,Span.Length());
+        const auto Axis=Span/D0;
+        const double Along=FMath::Clamp((First*First-Second*Second+D0*D0)/(2*D0),.1,D0-.01);
+        const auto Pole=FVector::VectorPlaneProject(Bend,Axis).GetSafeNormal();
+        return A+Along*Axis+Pole*FMath::Sqrt(FMath::Max(0.,First*First-Along*Along));
+    };
+    for(int Index=0;Index<6;Index++){
+        FPose& Pose=Body[Index];
+        const double Side=Index%2?1.:-1.;
+        const bool Fitting=Index>3;
+        Pose.Visible=Fitting?(Move.Wing&&Move.Meet>.0001):Arrive>.001;
+        if(!Pose.Visible)continue;
+        double Walk=0,Yaw=0,GripHeight=0,Path=0,Stance=0;
+        FVector Where;
+        if(Fitting){
+            const double Approach=1.-Move.Meet;
+            const double Flex=PitBlend(2.42,3.05,T)*(1.-PitBlend(9.35,9.94,T));
+            const double Pulse=1.2*FMath::Sin(T*35.)*PitBlend(8.57,8.96,T)*(1.-PitBlend(9.15,9.52,T));
+            Walk=Sat(.68*Approach+.77*Move.Pull);
+            Yaw=180.+Side*(27.+6.*Move.Pull);
+            Where=FVector(Nose+34+65*Approach,Side*(91+46*Approach),0)+Move.WingOffset;
+            Where.Z=0;
+            GripHeight=Move.WingOffset.Z-5*Flex+(Open?0.:14.)+Pulse;
+            Path=Move.WingOffset.Y+Move.WingOffset.X*.63+96*Approach;
+            Stance=Move.Pull;
+        }else{
+            const FVector Hub=Rig.WheelState[Index].Mount;
+            const double Back=74*(1.-Arrive)+Move.WheelOut*37;
+            Where=FVector(Hub.X,Hub.Y+Side*(77+Back),0);
+            Walk=Sat(.71*(1.-Arrive)+.26*Move.WheelOut);
+            Yaw=-90*Side;
+            GripHeight=Hub.Z+Move.Raise-42;
+            Path=Back;Stance=Move.WheelOut;
+            const double R=Rig.WheelState[Index].Radius;
+            const FVector Off(-Exchange*(87-19*Move.Travel),Side*(65+46*(1.-Move.Travel)+93*(1.-Arrive)),0);
+            Pose.Spare=FTransform(FQuat::Identity,Hub+Off,FVector(R/36.9,R/36.9,R/36.9));
+        }
+        const FQuat Root=FRotator(0.,Yaw,0.).Quaternion();
+        const FQuat Lean=Root*FRotator(-6.-Walk*17.-2.2*FMath::Sin(3*T+.6*Index),0.,0.).Quaternion();
+        const double Cycle=Path*.0806+Index*1.701;
+        const FVector Waist(-9.6,0.,46.);
+        const double Rise=Walk*34.+1.6*Walk*FMath::Cos(2*Cycle);
+        const FVector Hips=Where+FVector(0.,0.,Rise);
+        Pose.Waist=FTransform(Root,Hips);
+        Pose.Shirt=FTransform(Lean,Hips+Root.RotateVector(Waist)-Lean.RotateVector(Waist));
+        Pose.Tool=FTransform(Root,Where+FVector(0.,0.,GripHeight));
+        for(int K=0;K<2;K++){
+            const double Sign=K?1.:-1.;
+            const double Step=Sign*FMath::Sin(Cycle),Heel=FMath::Max(0.,Sign*FMath::Cos(Cycle));
+            const double Lift=Heel*Walk*8.;
+            const FVector Boot(FMath::Lerp(K?7.:-49.,-6.,Walk)+Walk*Step*(Fitting?7.:18.),
+                Sign*(15.+Stance*3.)+(Fitting?Walk*Step*13.:0.),7.+Lift);
+            const FVector Ankle=Where+Root.RotateVector(Boot);
+            Pose.Boot[K]=FTransform(Root*FRotator(!K?-34.*(1.-Walk):0.,Sign*9.,0.).Quaternion(),Ankle);
+            const FVector Hip=Hips+Root.RotateVector(FVector(-9.6,9.*Sign,46.));
+            const FVector Knee=Joint(Hip,Ankle,Root.RotateVector(FVector(1.,.08*Sign,-.2)),42.,41.);
+            Pose.Thigh[K]=Segment(Hip,Knee); Pose.Shin[K]=Segment(Knee,Ankle);
+            const FVector Shoulder=Pose.Shirt.TransformPosition(FVector(1.9,Sign*18.,81.5));
+            const FVector Hand=Pose.Tool.TransformPosition(FVector(Fitting?38.4:39.1,Sign*(Fitting?10.7:5.5),Fitting?35.9:41.7));
+            const FVector Elbow=Joint(Shoulder,Hand,Root.RotateVector(FVector(-.61,.49*Sign,-.78)),32.,30.);
+            Pose.Sleeve[K]=Segment(Shoulder,Elbow);Pose.Wrist[K]=Segment(Elbow,Hand);
+        }
+    }
+    for(auto& Part:PitShop.Parts){
+        const FString& Role=Part.Role;
+        if(Role=="bayjack"){
+            Part.Show(true);
+            Part.Mesh->SetRelativeLocation(FVector(Rig.WheelState[2].Mount.X-119-74*(1.-PitBlend(.0,.21,T)),0,0));
+            continue;
+        }
+        const int Index=FCString::Atoi(*Role.Right(1));
+        if(Index<0||Index>=6)continue;
+        const auto& Pose=Body[Index];
+        Part.Show(Pose.Visible);if(!Pose.Visible)continue;
+        const int K=Role[Role.Len()-2]=='R'?1:0;
+        const FTransform& PosePart=Role.StartsWith("bayleg")?Pose.Waist:Role.StartsWith("baybody")?Pose.Shirt:
+            Role.StartsWith("baytool")?Pose.Tool:Role.StartsWith("bayrubber")?Pose.Spare:
+            Role.StartsWith("baythigh")?Pose.Thigh[K]:Role.StartsWith("baycalf")?Pose.Shin[K]:
+            Role.StartsWith("bayboot")?Pose.Boot[K]:Role.StartsWith("baysleeve")?Pose.Sleeve[K]:Pose.Wrist[K];
+        Part.Mesh->SetRelativeTransform(PosePart);
+    }
+}
+
 void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
 {
     const auto& Pose=Arr(C,"pose");const FVector Position=Vec(Arr(C,"xyz"));
@@ -254,12 +397,12 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
     const J Pit=Obj(C,"pit"),Loss=Obj(C,"damage"),Crash=Obj(C,"crash");
     const auto V=Vehicle(Str(C,"vehicle"));
     const bool Open=Yes(V,"open"),Box=Str(C,"stage")=="box";
-    const double Progress=Box?2.6-Num(Pit,"remain"):0;
-    const double Pull=Box?Sat((.82-FMath::Abs(Progress-1.31))*2):0;
-    const bool Swap=Progress>1.31;
-    const double Lift=Box?8*Sat(FMath::Min(Num(Pit,"duration")-Num(Pit,"remain"),Num(Pit,"remain"))*4):0;
+    const FServiceMotion PitWork(Box,Pit,Str(F,"track")=="daytona"?-1.:1.);
+    const double Progress=PitWork.Work,Pull=PitWork.WheelOut,Lift=PitWork.Raise;
+    const bool Swap=PitWork.NewSet;
+    if(Box&&!I(C,"id"))ServicePeople(Rig,Pit,Open);
     const double Age=Num(Crash,"elapsed"),Settle=1-FMath::Exp(-Age*4);
-    const double Front=(Box&&Yes(Pit,"replacingWing")&&Progress>0)?0.:Num(Loss,"front");
+    const double Front=PitWork.NewWing?0.:Num(Loss,"front");
     const double RearDamage=Num(Loss,"rear"),Angle=Num(C,"angle");
     const bool Jump=FMath::Abs(Rig.LastS-Num(C,"s"))>40||Yes(F,"reset")||Yes(F,"rewind");
     Rig.LastS=Num(C,"s");
@@ -347,7 +490,7 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             const double Struck=Crash&&I(Crash,"wheel")==Wheel?Settle:0;
             const double Toe=(Wheel<2?Angle:0)+Side*.014*Damage-.32*Struck;
             const double Camber=Side*(Damage*.105+.54*Struck+(Open?.029:.013)+Spring.Rise*.002);
-            FVector Pivot=P.Pivot+FVector((Swap?1:-1)*62*Sat((Pull-.68)*3.1),Side*Pull*53,Lift);
+            FVector Pivot=P.Pivot+FVector((Swap?1:-1)*68*PitWork.Travel,Side*Pull*65,Lift);
             Pivot.Z+=Spring.Rise-Spring.Compression-Spring.Radius*.267*Spring.Deflation;
             if(BrakeAssembly){Pivot.X=P.Pivot.X;Pivot.Y=P.Pivot.Y;}
             const FQuat Steered=FQuat(UP,Toe)*FQuat(FVector::ForwardVector,Camber);
@@ -360,15 +503,16 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             const FQuat Rotation=Rotor?Steered*FQuat(FVector::RightVector,Spin):Steered;
             P.Mesh->SetRelativeLocationAndRotation(Pivot,Rotation);
         }else if(P.Role.StartsWith("crew")){
-            P.Show(Box);
-            if(Box){
+            const bool UseCrew=Box&&I(C,"id")>0&&Progress>=0&&Progress<=2.6;
+            P.Show(UseCrew);
+            if(UseCrew){
                 const double Side=FMath::Sign(P.Pivot.Y),Reach=Sat(FMath::Min(Progress,2.6-Progress)*3.8);
                 P.Mesh->SetRelativeLocationAndRotation(P.Pivot+FVector(0,Side*(-42*Reach+30*Pull),0),FRotator(0,0,-Side*(5*Reach-5.7*Pull)));
             }
         }else if(P.Role=="wiper"){
             const auto Climate=Obj(F,"climate");
-            const double Rain=Num(Climate,"rain");
-            P.Show(Seat&&Rain>.01);
+            const double Rain=Num(Climate,"screen",Num(Climate,"rain"));
+            P.Show(Seat&&Rain>.009);
             if(Seat){
                 const double Angle0=-.944+1.102*(1.-FMath::Cos(UE_TWO_PI*BladeCycle));
                 P.Mesh->SetRelativeRotation(FQuat(FVector(.938,0,.345),Angle0));
@@ -426,8 +570,8 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
                 Rotation*=FQuat(FVector::ForwardVector,RearDamage*.32);
             }
             if(P.Role=="nose"||FrontPlane){
-                P.Show(Front<.92);Displace.Z-=Front*4.5;
-                if(Box&&Yes(Pit,"replacingWing")&&Progress>0)Displace.X+=55*Sat(1-Progress/.77);
+                P.Show(Front<.92&&(!PitWork.Wing||PitWork.Carry<.999));Displace.Z-=Front*4.5;
+                Displace+=PitWork.WingOffset;
                 Rotation*=FQuat(FVector::ForwardVector,-Front*.11);
             }
             const auto Attachment=Rotation.RotateVector(P.Pivot);
@@ -492,6 +636,7 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             if(M.Tread!=GrooveKind){
                 if(GrooveKind)M.MID->SetTextureParameterValue("Base",GrooveKind==1?InterTread.Get():WetTread.Get());
                 else if(M.Tread>=0)M.MID->ClearParameterValues();
+                M.MID->SetScalarParameterValue("TreadKind",float(GrooveKind));
                 M.Tread=GrooveKind;M.Wear=-1;
             }
             const auto& WL=Rig.WheelState[M.Wheel];

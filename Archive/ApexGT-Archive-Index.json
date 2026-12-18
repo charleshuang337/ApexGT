@@ -118,5 +118,15 @@
     "sha256": "1b8008cd23d277c7cbb05ec8a37340301903023d6203e55862e2e517a86f7491",
     "exe": "621fa74530445cbccb8ce17b9cbf6c655b8da17453ce26c37c02f58cb9b51fab",
     "files": 58
+  },
+  {
+    "version": "v1.7.3",
+    "title": "方向盘设置与手动挡",
+    "tag": "v1.7.3",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip",
+    "bytes": 1105129523,
+    "sha256": "5e7fdf7579bcf539d341a462b2830f02cbe516aa699629575a9e6dfeee07ed9a",
+    "exe": "9b57585bdeaed4dd6ae3252add530aa97e2b62bdf951ec792ba36caab3a33ceb",
+    "files": 58
   }
 ]

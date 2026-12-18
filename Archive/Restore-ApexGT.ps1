@@ -16,7 +16,7 @@ if($row.Count -ne 1){throw 'Version not in catalogue'}
 $one=$row[0]
 $stem="ApexGT-$Version-Win64"
 $url="https://github.com/charleshuang337/ApexGT/releases/download/$($one.tag)/$stem.zip"
-if($one.url -cne $url -or $one.tag -notin @($Version,'archive-win64-01') -or $one.sha256 -notmatch '^[a-f0-9]{64}$'){throw 'Invalid record'}
+if($one.url -cne $url -or $one.tag -notin @($Version,'archive-win64-01','archive-win64-02') -or $one.sha256 -notmatch '^[a-f0-9]{64}$'){throw 'Invalid record'}
 [void](New-Item -ItemType Directory -Force -Path $Destination)
 $dest=(Get-Item -LiteralPath $Destination).FullName
 $zip=Join-Path $dest ($stem+'.zip')

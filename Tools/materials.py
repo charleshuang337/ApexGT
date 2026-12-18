@@ -62,14 +62,14 @@ def graph(kind):
         lib.delete_all_material_expressions(mat)
     else:
         mat=tools.create_asset(key,dst,ue.Material,ue.MaterialFactoryNew())
-    unlit = kind in ['Light','Sky','Smoke','Panel','Wake','Glaze']
+    unlit = kind in ['Light','Sky','Smoke','Panel','Wake','Sheet','Streak','Glaze']
     put(mat,two_sided=True,blend_mode=(ue.BlendMode.BLEND_MASKED if kind in ['Mask','Foliage','Print','Crown','Meadow'] else
-        ue.BlendMode.BLEND_TRANSLUCENT if kind in ['Smoke','Spin','Letter','Wake','Glaze'] else ue.BlendMode.BLEND_OPAQUE),
+        ue.BlendMode.BLEND_TRANSLUCENT if kind in ['Smoke','Spin','Letter','Wake','Sheet','Streak','Glaze'] else ue.BlendMode.BLEND_OPAQUE),
         shading_model=ue.MaterialShadingModel.MSM_UNLIT if unlit else
         ue.MaterialShadingModel.MSM_CLEAR_COAT if kind=='Paint' else ue.MaterialShadingModel.MSM_DEFAULT_LIT)
     if kind=='Sky':
         put(mat, is_sky=True)
-    if kind in ['Wake','Smoke']:
+    if kind in ['Wake','Smoke','Sheet','Streak']:
         put(mat, enable_responsive_aa=True)
     if kind in ['Fan','Crown','Meadow','Finish']:
         put(mat, used_with_instanced_static_meshes=True)
@@ -131,6 +131,7 @@ def graph(kind):
         scene=node('SceneTexture',-1215,-430,scene_texture_id=enum(ue.SceneTextureId,'ppipostprocessinput0'))
         optical=hlsl('glass',{'Scene':scene,'RaceSeconds':scalar('RaceSeconds',0,-975,0),
             'RainStrength':scalar('RainStrength',0,-975,222),
+            'ScreenData':vector('ScreenData',[0.,0.,0.,1.],-2495,1752),
             'VehicleSpeed':scalar('VehicleSpeed',0,-975,426),'ClosedCar':scalar('ClosedCar',0,-975,673),
             'BladePhase':scalar('BladePhase',0,-975,921),
             'GlassPivot':vector('GlassPivot',(1.23,.219,-.369,1),-1540,896),
@@ -163,6 +164,20 @@ def graph(kind):
         shade=math('Multiply',color,color,-1100,100)
         rgb=math('Multiply',base,shade,-770,-220)
         rgb=math('Multiply',rgb,tint,-460,-215)
+        if kind in ['Streak','Sheet']:
+            keys={'UV':node('TextureCoordinate',-1951,1576)}
+            if kind=='Sheet':
+                keys['RaceTime']=scalar('RaceTime',0.,-1715,1821)
+            falloff=hlsl('sheet' if kind=='Sheet' else 'streak',keys,-1430,1604)
+            mask=node('ComponentMask',-837,1530,r=True,g=False,b=False,a=False)
+            energy=node('ComponentMask',-871,1911,r=False,g=True,b=False,a=False)
+            link(falloff,mask,'')
+            link(falloff,energy,'')
+            rgb=mul(rgb,energy,-654,1812)
+            alpha=mul(mask,(color,'A'),-622,1543)
+            edge=node('DepthFade',-291,1665,fade_distance_default=1.26 if kind=='Sheet' else 1.02)
+            link(alpha,edge,'Opacity')
+            end(edge,'OPACITY')
         if kind=='Suit':
             rgb=hlsl('glove',{'Local':node('LocalPosition',-2341,2010),'Bind':node('TextureCoordinate',-2150,1802),'Original':rgb},-1492,2247)
         if kind=='Wishbone':
@@ -179,6 +194,7 @@ def graph(kind):
                 'Normal':node('PixelNormalWS',-2310,3417),'View':node('CameraVectorWS',-2247,3607)}
             if kind=='Paint':
                 beads=hlsl('clear-water',{'Wetness':scalar('BodyWater',0.,-2768,-1382),
+                        'Motion':vector('BeadMotion',[0.,0.,0.,1.],-2768,-1620),
                         'LocalPoint':node('LocalPosition',-2770,-1032)},-1720,-1548)
                 inputs['Film']=beads
             rgb=hlsl('paint-layer' if kind=='Paint' else 'carbon',inputs,-1106,3097)
@@ -252,6 +268,13 @@ def graph(kind):
                 link(uv,patch,'UVs')
                 puddle=add(mul((patch,'R'),val(.82,-1822,-1000),-1515,-1004),val(.15,-1520,-1200),-1155,-969)
                 gloss=add(val(.045,-951,1630),mul(puddle,val(.24,-1180,1805),-920,1780),-682,1502)
+                ponds=hlsl('road-film',{'Depth':wet,'Micro':puddle,'TrackUV':uv},-1368,3542)
+                film_channels=[]
+                for ch in range(3):
+                    part=node('ComponentMask',-1021,3650+ch*137,r=(ch==0),g=(ch==1),b=(ch==2),a=False)
+                    link(ponds,part,'')
+                    film_channels.append(part)
+                wet,gloss,flowNormal=film_channels
                 macro=add(mul((patch,'G'),val(.43,-1585,-512),-1273,-620),val(.736,-1260,-810),-976,-639)
                 aggregate=tex('T_Tarmac','Aggregate',-2230,-1534)
                 link(node('TextureCoordinate',-2550,-1595,u_tiling=.27,v_tiling=.31),aggregate,'UVs')
@@ -273,7 +296,7 @@ def graph(kind):
                 gloss=mul(gloss,mix(val(1,-1290,2157),val(.79,-1234,2228),clean,-930,2192),-885,2033)
                 amount=mul(wet,add(val(.61,-870,2224),mul(puddle,val(.35,-991,2245),-782,2392),-555,2232),-311,2110)
                 rgb=mul(dry_tint,mix(v3(1,1,1,-658,-1248),v3(.34,.39,.46,-634,-1083),amount,-346,-1022),-32,-681)
-                norm=mix(norm,mul(puddle,val(.275,-1340,1925),-1027,1985),wet,-695,1934)
+                norm=mix(norm,flowNormal,wet,-695,1934)
             else:
                 gloss=val(.47,-839,1502)
                 rgb=mul(dry_tint,mix(val(1,-564,-830),val(.62,-535,-976),wet,-310,-880),-52,-541)
@@ -355,7 +378,15 @@ def graph(kind):
             rgb=hlsl('tread',{'UV':uv,'Rolled':rolling,'Original':rgb,'Angular':arc,'Swept':streak,
                  'Scuff':worn,'Wear':scalar('Wear',0,-919,-1097),'Deflation':air,
                  'Stripe':vector('Stripe',[1.,.7,.02,1.],-1633,-1421),'Film':water},-171,-789)
-            end(add(val(.735,-636,-1710),mul(water,val(-.28,-780,-1570),-489,-1470),-300,-1286),'ROUGHNESS')
+            boundary=hlsl('belt-film',{'UV':uv,'Rotated':rolling,'Water':water,'Shutter':arc,
+                         'Kind':scalar('TreadKind',0.,-1630,-2140)},-1026,-2330)
+            belt=[]
+            for ch in range(3):
+                part=node('ComponentMask',-726,-2570+ch*134,r=(ch==0),g=(ch==1),b=(ch==2),a=False)
+                link(boundary,part,'')
+                belt.append(part)
+            rgb=add(mul(rgb,belt[1],-432,-778),belt[2],-200,-832)
+            end(belt[0],'ROUGHNESS')
         if kind in ['Mask','Print','Foliage','Crown','Meadow']:
             if kind in ['Crown','Meadow']:
                 coverage=node('PerInstanceFadeAmount',-1433,1842)
@@ -409,7 +440,7 @@ selection=re.search(r'(?i)-ApexGraphs=([a-z0-9+]+)',ue.SystemLibrary.get_command
 chosen=selection.group(1).split('+') if selection else []
 if not chosen or '-ApexTextures' in ue.SystemLibrary.get_command_line():
     textures()
-for item in ['Suit','Laminate','Wishbone','Pennant','Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
+for item in ['Streak','Sheet','Suit','Laminate','Wishbone','Pennant','Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
     if not chosen or item in chosen:
         graph(item)
 ue.log('APEX MATERIALS READY')

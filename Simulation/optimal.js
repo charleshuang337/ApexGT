@@ -1,7 +1,7 @@
 import {coastWheel,wheelHubs} from './ground.js';
 import {LEN,halfRoad,circuit,mod,clamp,lerp,frame,route,point,corners} from './track.js';
 import {tyres,paceGrip,waterGrip,waterDrag,AERO,propulsion,dragForce} from './physics.js';
-import {wetStart} from './conditions.js';
+import {wetStart,drizzleStart} from './conditions.js';
 import {offset} from './sprint.js';
 import {spec} from './vehicles.js';
 import baked from './star-lines.json' with {type:'json'};
@@ -26,7 +26,7 @@ function workspace(n){
     'yaw','time','throttle','brake','battery','boost'])out[k]=new Float64Array(n+1);
   return out;
 }
-function solveVelocity(v,g,line,w,policy=0,output=false,tractionFactor=1){
+function solveVelocity(v,g,line,w,policy=0,output=false,tractionFactor=1,film=1){
   const {n,ds,nodes}=g;
   const {x,y,z,step,curvature,grade,vertical,cap,speed2,bound}=w;
   // Full-temperature soft tyre. As vertical load grows, load sensitivity
@@ -67,7 +67,7 @@ function solveVelocity(v,g,line,w,policy=0,output=false,tractionFactor=1){
     const combined=Math.min(mu*normal,sustained+.76*mu*Math.max(0,-k*p.a*sq));
     return Math.sqrt(Math.max(0,combined*combined-lateral*lateral));
   };
-  const drag=(i,sq)=>dragForce(v,Math.sqrt(sq),0)+(tractionFactor<1?waterDrag(Math.sqrt(sq)):0)+.2*(1+sq*.00022)+9.81*grade[i];
+  const drag=(i,sq)=>dragForce(v,Math.sqrt(sq),0)+(tractionFactor<1?film*waterDrag(Math.sqrt(sq)):0)+.2*(1+sq*.00022)+9.81*grade[i];
   // Start each trial with a full battery. The last four passes converge the
   // boundary speed from the preceding lap as well as both ends of each straight.
   let charge=1;
@@ -184,12 +184,12 @@ export function optimise(v,fast=false){
   return {policy,trials,line:encoded};
 }
 export function starPlan(model,weather){
-  const pathKey=circuit.id+'/'+model.key,key=pathKey+(weather==='rain'?'/rain':'');
+  const pathKey=circuit.id+'/'+model.key,key=pathKey+(weather==='drizzle'?'/drizzle':weather==='rain'?'/rain':'');
   if(solutionCache.has(key))return solutionCache.get(key);
   const record=baked[pathKey]||optimise(model,true);
   const g=grid(),line=Float64Array.from(record.line,x=>x/1000);
   if(line.length!==g.n||!valid(line,g))throw Error('Invalid star path '+key);
-  const w=workspace(g.n),duration=solveVelocity(model,g,line,w,record.policy,true,weather==='rain'?waterGrip('wet',wetStart,53)/1.072:1);
+  const w=workspace(g.n),duration=solveVelocity(model,g,line,w,record.policy,true,weather==='drizzle'?waterGrip('inter',drizzleStart,53)/1.072:weather==='rain'?waterGrip('wet',wetStart,53)/1.072:1,weather==='drizzle'?drizzleStart:1);
   const result={...w,line,duration,trials:record.trials,stepSize:g.ds};
   solutionCache.set(key,result);
   return result;

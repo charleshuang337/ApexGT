@@ -279,9 +279,26 @@ export function pitPoint(s,x=0,h=0){
   const p=pitFrame(s);
   return [p.x-p.dz*x,p.y+h,p.z+p.dx*x];
 }
+// Match both position and tangent when taking control of a car that is
+// already inside the entry markings. This prevents a lateral jump from the
+// independent pit coordinates, especially at the Sarthe bypass.
+function joinFrame(c,p){
+  const a=c.pit,s=mod(a.start)-LEN,n=a.join,t=clamp((c.s-a.start)/n);
+  const start=frame(s),v=point(s,a.from),q=pitFrame(s+n);
+  const length=Math.hypot(q.x-v[0],q.z-v[2]);
+  const co=Math.cos(a.entryYaw),si=Math.sin(a.entryYaw);
+  const u=start.dx*co-start.dz*si,w=start.dz*co+start.dx*si;
+  const curve=(x,y,i,j)=>lerp(x,y,t*t*(3-2*t))+length*t*(1-t)*((1-t)*i-t*j);
+  const speed=(x,y,i,j)=>6*t*(1-t)*(y-x)+length*((1-4*t+3*t*t)*i+(3*t*t-2*t)*j);
+  const dx=speed(v[0],q.x,u,q.dx),dz=speed(v[2],q.z,w,q.dz),m=Math.max(.0001,Math.hypot(dx,dz));
+  const dy=speed(v[1],q.y+.018,start.grade,q.grade);
+  return {stationScale:Math.hypot(m,dy)/n,x:curve(v[0],q.x,u,q.dx),z:curve(v[2],q.z,w,q.dz),y:curve(v[1],q.y+.018,start.grade,q.grade),
+    dx:dx/m,dz:dz/m,k:p.k,grade:dy/m,bank:start.bank*(1-t*t*(3-2*t))};
+}
 export function vehicleFrame(c){
   const p=frame(c.s),s=mod(c.s+1000)-1000;
   const offset=c.x;
+  if(c.pit.stage==='entry'&&c.pit.join&&c.s-c.pit.start<c.pit.join)return joinFrame(c,p);
   if(c.pit.stage&&s>=-circuit.entry&&s<pitExit){
     const q=pitFrame(s),dx=offset-pitOffset(s);
     const f=ramp(-circuit.entry,-circuit.entry+32,s)*(1-ramp(pitExit-25,pitExit,s));

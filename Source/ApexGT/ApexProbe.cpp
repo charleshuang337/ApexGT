@@ -49,7 +49,8 @@ void FApexSession::PaintReflections()
         const bool Live=Driving&&(j||!Parked)&&FMath::Abs(Num(C,"gap"))<167;
         const auto Along=Rig.Root->GetActorForwardVector();
         const auto Index=Wrap(Num(C,"s"),Length)*Samples/Length;
-        const float Water=FMath::Max(float(Num(C,"water")),Rain*.83f);
+        const float Water=Sat(Num(C,"film",FMath::Max(float(Num(C,"water")),Rain*.83f)));
+        const FLinearColor Motion(Num(C,"flow"),Num(C,"v"),Rain,1.f);
         const FLinearColor Info(Index,Samples,Length/Samples/50.,1.);
         const FLinearColor Air(Cloud,Water,Dusk,1.f);
         const FLinearColor Direction(Along.X,Along.Y,Along.Z,1.f);
@@ -60,11 +61,18 @@ void FApexSession::PaintReflections()
                 M.MID->SetScalarParameterValue("HasField",Live?1.f:0.f);
             }
             M.MID->SetScalarParameterValue("BodyWater",Water);
-            if(!Live)continue;
+            M.MID->SetVectorParameterValue("BeadMotion",Motion);
+            if(!Live){
+                if(Water>.001f){
+                    M.MID->SetScalarParameterValue("Reflection",.46f-.096f*Cloud+.163f*Water);
+                    M.MID->SetScalarParameterValue("Polish",.125f-.073f*Water);
+                }
+                continue;
+            }
             M.MID->SetVectorParameterValue("Station",Info);
             M.MID->SetVectorParameterValue("TrackAxis",Direction);
             M.MID->SetVectorParameterValue("Air",Air);
-            M.MID->SetScalarParameterValue("Reflection",.42f-.11f*Cloud+.15f*Water);
+            M.MID->SetScalarParameterValue("Reflection",.42f-.11f*Cloud+.242f*Water);
             M.MID->SetScalarParameterValue("Polish",.111f-.058f*Water);
         }
     }

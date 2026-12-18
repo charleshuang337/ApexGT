@@ -4,21 +4,23 @@ import {clamp,lerp,mod,ramp,halfRoad,LEN,route} from './track.js';
 // One compressed storm fits the expected race duration. Water is normalized 0..1.
 export const patterns={shower:'阵雨',front:'晴转雨',clearing:'先雨后晴'};
 export const columns=15;
-export const wetStart=.79;
+export const wetStart=.79,drizzleStart=.36,drizzleRate=.28,drizzlePlan=.954;
+export const recommendedWet=o=>o.weather==='drizzle'?'inter':'wet';
+export const fixedRain=o=>o.weather==='drizzle'?drizzleRate:startsWet(o)?.88:0;
 export function rainfall(pattern,t){
   if(pattern==='clearing')return .88*(1-ramp(.13,.37,t));
   if(pattern==='front')return .35*ramp(.1,.25,t)+.61*ramp(.47,.68,t);
   return (.31*ramp(.065,.15,t)+.69*ramp(.31,.39,t))*(1-ramp(.46,.56,t));
 }
 export function startsWet(o){
-  return o.weather==='rain'||o.weather==='dynamic'&&o.pattern==='clearing';
+  return o.weather==='drizzle'||o.weather==='rain'||o.weather==='dynamic'&&o.pattern==='clearing';
 }
 export function createClimate(options,duration){
   const dynamic=options.weather==='dynamic',wet=startsWet(options);
   const rows=dynamic?Math.ceil(LEN/14):0;
-  const initial=wet?wetStart:0;
+  const initial=options.weather==='drizzle'?drizzleStart:wet?wetStart:0;
   return {dynamic,pattern:options.pattern,duration:Math.max(45,duration),
-    rain:wet?.88:0,cloud:options.weather==='overcast'||wet?1:0,
+    rain:fixedRain(options),cloud:options.weather==='drizzle'?.84:options.weather==='overcast'||wet?1:0,
     line:initial,edge:initial,mean:initial,tick:0,rows,
     grid:dynamic?new Float32Array(rows*columns).fill(initial):null};
 }

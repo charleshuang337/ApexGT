@@ -1,4 +1,4 @@
-import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,circuit,onCircuit} from './track.js';
+import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,pitFrame,frame,vehicleFrame,point,circuit,onCircuit} from './track.js';
 import {wheelHubs} from './ground.js';
 import {spec} from './vehicles.js';
 import {rainfall} from './conditions.js';
@@ -12,7 +12,7 @@ export const stallNumber=id=>id===0?'16':String(id).padStart(2,'0');
 const shiftLength=10.4,headway=7.45,launch=8.4,turnSpeed=8.6;
 const parked=car=>car.pit.stage==='box'||car.pit.stage==='waiting';
 export function pitState(compound){
-  return {planned:false,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
+  return {planned:false,wingRequested:false,unscheduled:false,gateHold:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
 }
 // Hysteresis keeps one shower near a crossover from producing alternate calls.
 export function strategyTyre(c,climate,time,length){
@@ -101,27 +101,62 @@ export function pitFollow(s,metres){
   const behind=laneStation(laneMetres(local)-metres);
   return pitCenter(behind);
 }
-export function enterPit(c,time=0){
+// The painted pit mouths are continuous surfaces. Decode the player's actual
+// position against the pit centre, not the centreline metadata (the two paths
+// use different chord lengths at Ford). Stations are relative to the line.
+const mouths={
+  spa:{from:-359,to:-342,floor:4.45,span:16,reach:10.4},
+  sarthe:{from:-687,to:-502,floor:6.18,span:46,reach:11.38},
+  daytona:{from:-422,to:-281,floor:6.52,span:48,reach:12.37}
+};
+export function pitSteeringMargin(s){
+  const a=mouths[circuit.id],local=mod(s)-LEN;
+  return a.reach*ramp(a.from-52,a.from,local)*(1-ramp(a.to,a.to+9,local));
+}
+export function inPitMouth(c){
+  if(c.id||c.retired||c.finish||c.v<.08||c.pit.stage)return false;
+  const a=mouths[circuit.id],s=mod(c.s)-LEN;
+  if(s<a.from||s>a.to||c.x*circuit.side<a.floor)return false;
+  const p=frame(s),q=pitFrame(s),v=point(s,c.x);
+  const cross=q.dx*(v[2]-q.z)-q.dz*(v[0]-q.x);
+  const heading=Math.atan2(p.dx*q.dz-p.dz*q.dx,p.dx*q.dx+p.dz*q.dz);
+  return Math.abs(cross)<2.67&&Math.cos(c.yaw-heading)>.54;
+}
+// One draw per stop. Hash simulation ticks so a replay across the gate sees
+// the same service interval, including a rewind before the original call.
+function crewDelay(c,time){
+  let x=Math.round(time*120)^Math.imul(c.pit.count+1,0x9e3779b9)^LEN;
+  x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
+  return 1+((x^(x>>>16))>>>0)%2001/1000;
+}
+export function enterPit(c,time=0,direct=false){
   const pit=c.pit;
   const lap=Math.floor(c.s/LEN)*LEN;
+  const join=direct?mouths[circuit.id].span:0,late=direct&&!pit.planned;
   Object.assign(pit,{stage:'entry',start:c.s,from:c.x,stop:lap+stall(c.id),
-    planned:false,queue:false,arrival:time,arrivalS:c.s});
+    planned:false,queue:false,arrival:time,arrivalS:c.s,join,entryYaw:c.yaw,
+    unscheduled:late,delay:late?crewDelay(c,time):0,phase:'',replacingWing:false,duration:0,remain:0});
   c.angle=c.steer=c.lateral=c.rate=c.side=c.shunt=c.tow=c.turbulence=0;
   c.boost=c.off=c.curb=c.blocked=false;c.skid=0;
+  if(direct)c.yaw=0;
 }
 
-// Booked cars join the queue on the approach. Do not insert a new car on top
-// of a queue that has backed up past the entry line.
+// Booked stops use the approach aid. A driver may also cross into the marked
+// lane naturally. In either case the same traffic and release checks apply.
 export function approachPit(c,cars,time){
   const pos=mod(c.s);
-  if(!c.pit.planned||pos<pitCommit||pos>pitEntry+1)return false;
+  const scheduled=c.pit.planned&&pos>=pitCommit&&pos<=pitEntry+1;
+  const direct=!scheduled&&inPitMouth(c);
+  if(!scheduled&&!direct&&!(c.pit.queue&&c.pit.gateHold))return false;
   const {free}=laneGap(c,cars);
   if(free<.01){
     c.pit.queue=true;
+    if(direct)c.pit.gateHold=true;
     c.v=0;c.gas=0;c.brake=1;
     return false;
   }
-  enterPit(c,time);
+  enterPit(c,time,direct||!!c.pit.gateHold);
+  c.pit.gateHold=false;
   return true;
 }
 
@@ -167,8 +202,17 @@ function mergeBusy(c,cars){
   });
 }
 
+export const AUTO_WING=.25,TYRE_SECONDS=2.6,WING_SECONDS=7.8;
+export const wingService=c=>!!c.pit.wingRequested||c.damage.front>=AUTO_WING;
 export function stopDuration(c){
-  return 2.6+(c.damage.front>0?1.25+5.65*c.damage.front:0);
+  return TYRE_SECONDS+(wingService(c)?WING_SECONDS:0)+(c.pit.stage?c.pit.delay||0:0);
+}
+export function servicePhase(p){
+  const work=p.duration-p.remain-(p.delay||0);
+  if(work<0)return 'waitingCrew';
+  if(!p.replacingWing||work<TYRE_SECONDS)return 'tyres';
+  if(work<5.45)return 'remove';
+  return work<8.97?'replace':'lock';
 }
 export function service(c,dt,cars=[c]){
   const pit=c.pit;
@@ -176,12 +220,13 @@ export function service(c,dt,cars=[c]){
   if(pit.stage==='box'){
     c.brake=1;c.gas=0;c.v=0;c.acc=0;
     pit.remain=Math.max(0,pit.remain-dt);
+    pit.phase=servicePhase(pit);
     if(pit.remain===0){
       c.wheels=chassis(pit.next).wheels;
       c.compound=pit.next;
       if(pit.replacingWing)c.damage.front=0;
       pit.fitAt=c.s;pit.chosen=false;pit.weatherChoice=null;pit.proposal=null;
-      pit.count++;pit.stage='waiting';
+      pit.count++;pit.stage='waiting';pit.phase='';pit.wingRequested=false;
     }
     return;
   }
@@ -224,10 +269,18 @@ export function service(c,dt,cars=[c]){
   if(ds<c.v*dt)c.v=ds/dt;
   if(room<.04)pit.queue=true;
   c.brake=+(c.v<before||pit.queue);c.gas=+(c.v>before);c.acc=(c.v-before)/dt;
-  c.s+=laneStation(laneMetres(station)+ds)-station;
+  const joining=pit.join&&pit.stage==='entry'&&c.s-pit.start<pit.join;
+  if(joining){
+    // Advance in physical metres on the joining curve. At the Bus Stop
+    // hairpin the main track stations compress sharply towards the inside.
+    const scale=Math.max(.05,vehicleFrame(c).stationScale||1);
+    const left=pit.start+pit.join-c.s;
+    if(ds/scale<=left)c.s+=ds/scale;
+    else c.s+=laneStation(laneMetres(station+left)+ds-left*scale)-station;
+  }else c.s+=laneStation(laneMetres(station)+ds)-station;
   const pos=localStation(c),lane=pitOffset(pos),side=circuit.side;
   if(pit.stage==='entry'){
-    const t=ramp(pit.start,pit.start+(day?74:le?48:26),c.s);
+    const t=ramp(pit.start,pit.start+(pit.join||(day?74:le?48:26)),c.s);
     c.x=lerp(pit.from,lane,t);
     if(pos>=circuit.limitStart-(le?16:0))pit.stage='approach';
   }else if(turningIn){
@@ -235,8 +288,8 @@ export function service(c,dt,cars=[c]){
     c.x=lane+side*5.87*ease(t);
     if(pit.stop-c.s<.012){
       c.s=pit.stop;c.x=stallOffset(c.id);c.v=0;c.brake=1;pit.stage='box';
-      pit.replacingWing=c.damage.front>0;
-      pit.duration=pit.remain=stopDuration(c);
+      pit.replacingWing=wingService(c);
+      pit.duration=pit.remain=stopDuration(c);pit.phase=servicePhase(pit);
     }else if(t>0)pit.stage='in';
   }else if(pit.stage==='out'){
     const t=clamp((laneMetres(pos)-boxAt)/shiftLength);
@@ -246,14 +299,14 @@ export function service(c,dt,cars=[c]){
     c.x=lane;
     if(pos>=mergeStart)pit.stage='exit';
     if(pos>=pitExit){
-      pit.stage='';c.aim=c.x;c.yaw=0;c.angle=0;c.contact=.25;return;
+      pit.stage='';pit.join=0;pit.delay=0;pit.unscheduled=false;c.aim=c.x;c.yaw=0;c.angle=0;c.contact=.25;return;
     }
   }
-  const lateral=c.x-oldX-(lane-pitOffset(station));
+  const lateral=joining?0:c.x-oldX-(lane-pitOffset(station));
   const step=Math.hypot(ds,lateral);c.distance+=step;
   const hubs=wheelHubs(c);
   for(let i=0;i<4;i++){const t=c.wheels[i];t.spin+=step/(t.radius||hubs[i][2]);t.surface='apron';t.temp=Math.max(48,t.temp-dt*.205)}
-  if(ds>0)c.yaw=Math.atan2(lateral,ds);
+  if(ds>0)c.yaw=pit.join&&pit.stage==='entry'?0:Math.atan2(lateral,ds);
   if(pit.stage==='box')c.yaw=0;
   c.angle=c.yaw*.18;
 }

@@ -1,17 +1,31 @@
-// Local coordinates, in centimetres. A sparse distribution of clear water
-// beads changes microfacet spread on the painted surface. Avoid world-space
-// noise sliding over the vehicle as it moves.
-if(Wetness<.006)return float3(1.,0.,0.);
-float2 q=float2(LocalPoint.x+.42*LocalPoint.y,LocalPoint.y+.86*LocalPoint.z);
-float lod=1.-smoothstep(.27,.83,max(length(ddx(q)),length(ddy(q))));
-float2 p=q*float2(1.59,1.95);
-float2 cell=floor(p);
-float3 h=frac(float3(cell.xyx)*float3(.1031,.103,.0973));
+// Coordinates in cm, fixed to each panel. Water beads grow, shear under airflow,
+// leave thinner tracks and merge into the smooth reflected environment at range.
+if(Wetness<.003)return float3(1.,0.,0.);
+float wet=saturate(Wetness);
+float2 q=float2(LocalPoint.x+.436*LocalPoint.y,LocalPoint.y+.72*LocalPoint.z);
+float fp=max(length(ddx(q)),length(ddy(q)));
+float flow=saturate(Motion.y*.012);
+float vis=1.-smoothstep(.12,.73,fp);
+if(vis<.001)return float3(1.-.079*wet,.012*wet,0.);
+float2 n=q*float2(1.62,2.23);
+float2 cell=floor(n);
+float3 h=frac(cell.xyx*float3(.1031,.103,.0973));
 h+=dot(h,h.yzx+33.33);
-float2 random=frac((h.xx+h.yz)*h.zy);
-float2 delta=frac(p)-(.18+.64*random);
-float r=.065+.104*random.x;
-float bead=(1.-smoothstep(.013,.121,abs(length(delta)-r)))*step(random.y,.56*Wetness);
-float streak=smoothstep(.88,.992,sin(q.y*1.9+.32*sin(q.x*.45)))*.15;
-float spec=lod*(.17*bead+streak*random.x)*Wetness;
-return float3(1.-Wetness*.057,spec,lod*bead*Wetness);
+float3 r=frac((h.xxy+h.yzz)*h.zyx);
+float phase=frac(.28*Motion.x*(.64+.65*r.x)+r.y);
+float live=smoothstep(0.,.18,phase)*(1.-smoothstep(.77,1.,phase));
+float2 shift=float2(-.43,.055*(r.y-.5))*flow*phase*phase;
+float2 pos=frac(n)-(.24+.52*r.yz)-shift;
+pos.x*=1.-.55*flow;
+float size=.076+.129*r.z*live;
+float edge=max(.009,.46*fp);
+float d=length(pos);
+float bead=(1.-smoothstep(size-edge,size+edge,d))*step(r.x,wet*.87)*live;
+float gleam=1.-smoothstep(.025,.071+edge,length(pos+float2(.048,.033)));
+float meniscus=1.-smoothstep(.002,.052+edge,abs(d-.7*size));
+float2 p=float2(q.x+.46*Motion.x,q.y*.71+.038*sin(.46*q.x));
+float filament=frac(p.y*1.23);
+float streak=pow(max(0.,sin(4.45*p.y+.36*cos(.85*p.x))),26.);
+streak*=smoothstep(.57,1.,cos(.91*p.x+sin(21.*filament)))*flow;
+float bright=vis*(bead*(.15*gleam+.075*meniscus)+.036*streak)*wet;
+return float3(1.-wet*.084-.065*bead*vis,bright,vis*saturate(bead*.81+streak*.49)*wet);

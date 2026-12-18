@@ -359,11 +359,13 @@ void FApexSession::MakeScene()
     Tracks=Add<UProceduralMeshComponent>(Host);
     Shower=Add<UProceduralMeshComponent>(Host);
     Spray=Add<UProceduralMeshComponent>(Host);
+    WaterSheet=Add<UProceduralMeshComponent>(Host);
     Glints=Add<UProceduralMeshComponent>(Host);
-    for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks}){
+    for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks,WaterSheet}){
         C->SetCastShadow(false);C->SetAffectDistanceFieldLighting(false);
         C->SetCanEverAffectNavigation(false);
-        auto* Material=Instance(C==Line||C==Sparks?"M_Light":C==Spray?"M_Wake":"M_Smoke",C);
+        auto* Material=Instance(C==Line||C==Sparks?"M_Light":C==Spray?"M_Wake":C==WaterSheet?"M_Sheet":C==Shower?"M_Streak":"M_Smoke",C);
+        if(C==WaterSheet)JetSurface=Material;
         if(C==Glints&&Material){
             auto* Strip=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Surface/T_ReflectedLamp.T_ReflectedLamp"));
             if(Strip)Material->SetTextureParameterValue("Base",Strip);
@@ -548,7 +550,8 @@ void FApexSession::UpdateScene(float Dt)
     BladeCycle=FMath::Fmod(State=="ready"?Elapsed*(.36+.76*Num(Weather,"rain")):Num(Weather,"sweep"),1.);
     const bool GlassOn=!Photo.Active&&I(F,"cam")==1&&!LookRear&&!StudioView&&!Podium&&!Obj(Car,"crash")&&!Obj(F,"trackCam");
     if(VisorGlass){
-        VisorGlass->SetScalarParameterValue("RainStrength",GlassOn?Num(Weather,"rain"):0.f);
+        VisorGlass->SetScalarParameterValue("RainStrength",GlassOn?Num(Weather,"screen",Num(Weather,"rain")):0.f);
+        VisorGlass->SetVectorParameterValue("ScreenData",FLinearColor(Num(Weather,"spray"),Num(Weather,"streak"),Num(Weather,"rain"),1.f));
         VisorGlass->SetScalarParameterValue("VehicleSpeed",Num(Car,"v"));
         VisorGlass->SetScalarParameterValue("ClosedCar",Yes(Model,"open")?0.f:1.f);
         VisorGlass->SetScalarParameterValue("RaceSeconds",State=="ready"?Elapsed:Num(F,"renderTime")+2.6-Num(F,"count"));
@@ -567,11 +570,13 @@ void FApexSession::UpdateScene(float Dt)
     Studio->SetActorHiddenInGame(!StudioView);
     for(auto* L:StudioLights)L->SetVisibility(StudioView);
     if(!LoadRig(Road,TEXT("track_")+Track))return;
+    if(!LoadRig(PitShop,TEXT("pitshop")))return;
+    if(Podium||StudioView||Str(Car,"stage")!="box")PitShop.Show(false);
     Road.Show(!Podium&&!StudioView);LightCircuit();
     Stage.Show(Podium);DisplayCar.Show(StudioView);
     if(StudioView||Podium){
         for(auto& C:Cars)C.Show(false);
-        for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks})C->SetVisibility(false);
+        for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks,WaterSheet})C->SetVisibility(false);
         Cam->GetCameraComponent()->PostProcessSettings.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:.06f;
         if(StudioView)Showroom(Dt);else Finish(Dt);
         return;
@@ -608,7 +613,7 @@ void FApexSession::UpdateScene(float Dt)
         }
     }
     const int Anchor=I(Obj(F,"trackCam"),"station",INDEX_NONE);
-    const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0);
+    const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0)|(Str(Car,"stage")=="box"?8:0);
     if(ShotAnchor!=Anchor||LastViewContext!=ViewContext)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     LastViewContext=ViewContext;
     if((ShotAnchor==INDEX_NONE)!=(Anchor==INDEX_NONE)){
@@ -632,7 +637,7 @@ void FApexSession::UpdateScene(float Dt)
     ContactHistory();
     if(Test.SkipTrail)Tracks->SetVisibility(false);
     if(!Test.SkipRainFX)RainEffects();
-    else {Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);}
+    else {Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);WaterSheet->SetVisibility(false);}
     if(Test.ProfileFrame)Test.FrameWater=FPlatformTime::Seconds()-WaterStart;
     if(!Cars.IsEmpty())Reflect(Cars[0],false);
     PaintReflections();
@@ -700,7 +705,7 @@ void FApexSession::Camera(float Dt)
     Optics.DepthOfFieldFocalDistance=0.f;
     if(Photo.Active){
         const auto Orientation=FRotator(Photo.Elev,Photo.Yaw,0).Vector();
-        const FVector Point=Photo.Preset==2?Cars[0].WheelState[0].Hub:Base+Up*Photo.Height;
+        const FVector Point=Photo.Preset==2?Cars[0].WheelState[LastCam==5?2:0].Hub:Base+Up*Photo.Height;
         FVector Eye=Point+Q.RotateVector(Orientation)*Photo.Distance;
         const double Clearance=(Eye-Base)|Up;
         if(Clearance<17.)Eye+=Up*(17.-Clearance);
@@ -723,6 +728,17 @@ void FApexSession::Camera(float Dt)
     // No valid shutter interval bridges two camera poses. With TSR and
     // sharpening, requesting the blur input here can expose the old view.
     Post.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:State=="ready"?.06f:float(.13+.16*Speed);
+    if(Str(Car,"stage")=="box"&&LastCam==0&&!LookRear){
+        const auto Pit=Obj(Car,"pit");
+        const double Work=Num(Pit,"duration")-Num(Pit,"remain")-Num(Pit,"delay");
+        const double Approach=Sat((Work-1.79)/1.28),Set=Sat((Work-9.3)/1.03);
+        const double K=Yes(Pit,"replacingWing")?Approach*Approach*(3.-2.*Approach)*(1.-Set*Set*(3.-2.*Set)):0;
+        const double SideSign=Str(F,"track")=="daytona"?1.:-1.;
+        const auto Eye=Base+FW*(449-97*K)+Side*SideSign*(481-44*K)+Up*(204+47*K);
+        const auto Aim=Base+FW*(35+222*K)+Up*(59-10*K);
+        SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float(47-9*K)));
+        return;
+    }
     if(auto Incident=Obj(Car,"crash")){
         const double Age=Num(Incident,"elapsed"),Progress=Sat(Age/4.8),Amount=Sat((Age-3.1)/1.7);
         auto& P=Arr(Car,"pose");
@@ -777,7 +793,7 @@ void FApexSession::Camera(float Dt)
         const double Pitch=(CloseHands?.304:.161)+Num(Car,"acc")*(CloseHands?.00013:.00047);
         const FVector Focus=Pos+FW*100-Up*FMath::Tan(Pitch)*100;
         SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,CloseHands?52.5f:float(70+4*LensSpeed)));
-        if(VisorGlass&&!Open&&Num(Obj(F,"climate"),"rain")>.005){
+        if(VisorGlass&&!Open&&Num(Obj(F,"climate"),"screen")>.005){
             // Project the same pivot, normal and focal length used by the solid blade.
             const double Focal=.5/FMath::Tan(FMath::DegreesToRadians(Cam->GetCameraComponent()->FieldOfView*.5));
             auto Uniform=[&](FName Key,FVector Direction){
@@ -802,6 +818,13 @@ void FApexSession::Camera(float Dt)
         const FVector Eye=Base+Q.RotateVector(Mount)+Up*(Jitter*.23);
         const FVector Aim=Eye+FW*100-Up*(Open?25.3:15.8);
         SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float((Open?61.:55.)+LensSpeed*5.)));
+        return;
+    }
+    if(LastCam==5){
+        const auto P=Cars[0].WheelState[2].Mount;
+        const FVector Eye=Base+Q.RotateVector(P+FVector(Open?-117.:-133.,Open?-64.:-78.,Open?19.:26.))+Up*Jitter*.09;
+        const FVector Aim=Base+Q.RotateVector(P+FVector(18.,11.,3.));
+        SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float(54.+LensSpeed*3.)));
         return;
     }
     if(LastCam==4){

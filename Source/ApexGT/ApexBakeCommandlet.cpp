@@ -247,8 +247,8 @@ static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
         const FString Piece=Part->GetStringField(TEXT("role"));
         const bool Rival=Key.StartsWith("car_")&&!Piece.StartsWith("crew")&&!Piece.StartsWith("arm")&&
             !Piece.StartsWith("hand")&&Piece!="cockpit"&&Piece!="steeringWheel"&&Mesh->GetNumTriangles(0)>640;
-        if(Rival||(Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
-            const bool Crowd=Key=="crowd",Small=Key=="woodland"&&PartIndex>=11;
+        if(Rival||Key=="trackcrew"||(Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
+            const bool Crowd=Key=="crowd"||Key=="trackcrew",Small=Key=="woodland"&&PartIndex>=11;
             Mesh->SetNumSourceModels(3);
             Mesh->SetAutoComputeLODScreenSize(false);
             Mesh->GetSourceModel(0).ScreenSize.Default=1.f;

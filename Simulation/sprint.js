@@ -1,3 +1,4 @@
+import {drizzleStart,drizzlePlan} from './conditions.js';
 import {locateWheels,coastWheel,wheelHubs} from './ground.js';
 import {route,corners,mod,LEN,clamp,lerp,circuit,onCircuit,point,ramp} from './track.js';
 import {paceBand,waterGrip,filmAt,waterDrag,roadGrip,tyreGrip,tyres,conditionTyre,surfaceAt,AERO,propulsion,dragForce} from './physics.js';
@@ -48,6 +49,7 @@ function deployment(v,s){
 function buildPlan(v,weather){
   const traction=roadGrip(weather),a=traction*1.96*v.grip*(v.attack??1);
   const top=v.max/3.6;
+  const film=traction===drizzlePlan?drizzleStart:1;
   const grip=curves.map((k,i)=>{
     const bank=-Math.sign(k)*route[i].bank;
     const recovery=traction*(1.96*v.grip+4.05*v.aero);
@@ -59,7 +61,7 @@ function buildPlan(v,weather){
   const speeds=grip.slice();
   for(let i=LEN*2-1;i>=0;i--){
     const j=i%LEN,s=speeds[(j+1)%LEN];
-    const brake=traction*(18.8*v.brake+.0048*v.aero*s*s)*.975+dragForce(v,s,0)+(traction<1?waterDrag(s):0)+route[j].grade*9.81;
+    const brake=traction*(18.8*v.brake+.0048*v.aero*s*s)*.975+dragForce(v,s,0)+(traction<1?film*waterDrag(s):0)+route[j].grade*9.81;
     const room=Math.sqrt(Math.max(.12,1-(s/grip[j])**4));
     speeds[j]=Math.min(speeds[j],Math.sqrt(s*s+2*brake*stretch[j]*(grip[j]===top?1:room)));
   }
@@ -67,7 +69,7 @@ function buildPlan(v,weather){
   for(let i=0;i<LEN*2;i++){
     const j=i%LEN,k=mod(j-1),s=speeds[k];
     const engine=propulsion(v,s,deployment(v,k));
-    const resistance=dragForce(v,s,0)+(traction<1?waterDrag(s):0)+.2*(1+s*s*.00022)+route[k].grade*9.81;
+    const resistance=dragForce(v,s,0)+(traction<1?film*waterDrag(s):0)+.2*(1+s*s*.00022)+route[k].grade*9.81;
     const force=Math.min(engine,a*(6.2+.53*AERO*v.aero*s*s));
     speeds[j]=Math.min(speeds[j],Math.sqrt(Math.max(5,s*s+2*(force-resistance)*stretch[k])));
   }

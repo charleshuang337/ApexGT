@@ -1,11 +1,12 @@
-## 赛道极速 · Windows 历史试玩版
+# 赛道极速 · Windows 历史版本
 
-[下载 Windows 还原工具](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-Archive-Restore.zip) · [SHA-256 清单](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/SHA256SUMS.txt)
+以下版本已从 GitHub 回下载，按原始清单逐文件校验，并通过发车区与跟车画面的启动检查。每个下载链接对应独立的 Windows 游玩文件。
 
-选一个版本下载，完整解压，运行目录中的 ApexGT.exe。各版可分目录保存。部分老版本共用本机驾驶设置，试玩前可以先备份存档。
+[全部 SHA-256 校验值](SHA256SUMS.txt) · [版本索引](ApexGT-Archive-Index.json) · [当前版本](../README.md)
 
 | 游戏版本 | 版本内容 | 下载 |
 |---|---|---:|
+| v1.7.3 | 方向盘设置与手动挡 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip) |
 | v1.7.2-G920 | G920 专版 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.2-G920-Win64.zip) |
 | v1.7.1 | 手套与电能仪表 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.1-Win64.zip) |
 | v1.7.0 | 车手与座舱 | [Win64 · 1097 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.0-Win64.zip) |
@@ -19,10 +20,10 @@
 | v1.1.0 | 高速镜头 | [Win64 · 489 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.1.0-Win64.zip) |
 | v1.0.0 | 首版 | [Win64 · 490 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.0.0-Win64.zip) |
 
-前五个版本为早期 PC 构建，首版对应最初的 Shipping 程序。早期版本补充了试玩条款和共享内容的署名，未上传调试符号、开发日志或玩家存档。
+下载后完整解压，运行 ApexGT.exe。请保留同级的 Engine 和 ApexGT 目录。部分版本共用本机存档，切换前可以先备份驾驶设置。游戏包中没有个人存档。
 
-本页归档的是同一项目的不同可玩版本。页面自动生成的 Source code 只对应存档标签的代码，不能用来替代任一列出的历史游戏包。
+也可以从本项目的源码压缩包中解压整个 Archive 目录，运行 Restore.cmd，按工具列出的编号选择版本。工具只从本项目的发行页下载，核对文件大小、压缩包和主程序哈希，解压至 Recovered。它不会启动游戏或覆盖原有的游戏目录。
 
-[全部 SHA-256 校验值](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/SHA256SUMS.txt) · [版本索引](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-Archive-Index.json) · [项目主页](https://github.com/charleshuang337/ApexGT)
+[首批 12 版独立还原工具](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-Archive-Restore.zip) · [全部发行记录](https://github.com/charleshuang337/ApexGT/releases)
 
-使用可选的还原工具时，完整解压后运行 Restore.cmd，输入版本编号。工具从本项目下载对应的游戏，校验压缩包和游戏主程序，再解压到 Recovered，不会自动启动游戏或覆盖已有目录。
+归档页底部的 Source code 对应 Git 标签指向的源码。要游玩特定旧版，请选上表里的 Win64 压缩包。下载可用性取决于 GitHub 服务与仓库状态。

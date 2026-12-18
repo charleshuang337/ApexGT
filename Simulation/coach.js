@@ -49,8 +49,23 @@ const prompt={
  weather:['按 I 打开走线，留意湿地制动点。','雨后赛车线先干，变线时小心积水。'],
  box:['按 V 选胎，按 B 模拟预约进站。','再按 B 可以取消预约。']
 };
-export function coachView(g){
+
+const rimCues={
+ sight:['按 Y 切换视角，观察前方弯心。','按右拨片看轮侧，按 Y 回到车上。'],
+ ers:['踩油门时按住 X，观察闪电。','松开即可停止放电，制动会回收电能。'],
+ aero:['十字键向右看前轴载荷，留意车速变化。','速度越高，下压力越大。'],
+ damage:['十字键向右查看前部损伤。','进站可换翼，车头结构损伤会保留。'],
+ data:['十字键向右，看四个轮胎的地面和磨耗。','压到路肩时，看对应轮胎的地面读数。'],
+ radio:['十字键向上呼叫工程师。','选择轮胎状态，按 A 听报告。'],
+ weather:['按左拨片打开走线，留意湿地制动点。','雨后赛车线先干，变线时小心积水。'],
+ box:['十字键向左选胎，向下模拟预约。','再向下按一次，可以取消预约。']
+};
+export const rimVoice={tutorialERS:'wheelERS',tutorialSight:'wheelSight',tutorialData:'wheelData',tutorialRadio:'wheelRadio',
+  tutorialWeather:'wheelWeather',tutorialBox:'wheelBox',tutorialGrip:'wheelGrip',pitAfter:'wheelPitAfter',pitConfirm:'wheelPitConfirm',cancelBox:'wheelCancelBox'};
+
+export function coachView(g,rim=false){
  if(!g||g.index<0)return null;
  const [stage,,title,key,action,hint,detail]=g.topics[g.index];
- return {stage,title,key,action,hint,detail,cue:prompt[stage][+g.tried],step:g.index+1,count:g.topics.length,progress:g.clock,tried:g.tried,pit:g.pit,tyre:g.tyre};
+ const cue=(rim&&rimCues[stage]||prompt[stage])[+g.tried];
+ return {stage,title,key,action,hint:rim?cue:hint,detail:rim?cue:detail,cue,step:g.index+1,count:g.topics.length,progress:g.clock,tried:g.tried,pit:g.pit,tyre:g.tyre};
 }

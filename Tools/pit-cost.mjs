@@ -1,4 +1,4 @@
-// Replay a normal stop for each car at the same five speed bands as the driver aid.
+// Replay a normal stop for each car at the same six speed bands as the driver aid.
 // Compute once during authoring, never stall a live frame for a future pit simulation.
 import {vehicles} from '../Simulation/vehicles.js';
 import {useCircuit,circuits,LEN,circuit,pitExit,mod} from '../Simulation/track.js';
@@ -12,7 +12,7 @@ for(const name of Object.keys(circuits)){
  useCircuit(name);
  for(const v of Object.values(vehicles)){
   const losses={};
-  for(const band of [1,.86,.71,.52,.34]){
+  for(const band of [1,.954,.86,.71,.52,.34]){
    const {speeds}=planForModel(v,band);
    const c={...chassis('medium'),id:0,vehicle:v.key,s:pitCommit,x:0,v:speeds[pitCommit],pit:pitState('medium')};
    enterPit(c);

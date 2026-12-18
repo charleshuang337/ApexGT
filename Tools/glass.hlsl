@@ -13,7 +13,7 @@ float2 deflect=0;
 float spec=0,shade=0,coat=0;
 float t=RaceSeconds;
 float breeze=clamp(VehicleSpeed*.013,0.,1.);
-float coverage=RainStrength*.91;
+float coverage=saturate(RainStrength*.89+.25*ScreenData.x);
 float screenSpeed=saturate(VehicleSpeed*.014);
 float wipe=0,film=0;
 if (ClosedCar>.5) {
@@ -66,9 +66,66 @@ if (ClosedCar>.5) {
     shade+=mask*(.26*saturate(.61-normal.y)+.24*pow(saturate(d),6.));
     coat+=mask;
 }
+// Aspect and depth are in camera space. Layers: sliding connected rivulets,
+// finer moving drops, in-wake particles and a drying wipe film left behind the blade.
+float2 Rill=0;
+float gather=0;
+float loading=saturate(ScreenData.x);
+float progress=ScreenData.y;
+
+float velocity=saturate(VehicleSpeed/87.);
+float zone=visor*(.11+.89*edge)*(1.-wipe);
+if(zone>.01){
+    [unroll] for(int m=0;m<2;m++){
+        float cols=m==0?16.:23.;
+        float2 rp=p*float2(cols,cols*.52)+float2(16.37*m,45.73*m);
+        float2 cell=floor(rp);
+        float3 hash=frac(cell.xyx*float3(.1031,.11369,.13787));
+        hash+=dot(hash,hash.yzx+34.29);
+        float3 seed=frac((hash.xxy+hash.yzz)*hash.zyx);
+        float life=frac(progress*(.56+.28*seed.y)+seed.z);
+        float shedding=smoothstep(.21,.96,life);
+        float avail=smoothstep(0.,.11,life)*(1.-smoothstep(.83,1.,life));
+        float2 ripple=frac(rp)-(.24+seed.zx*.489);
+        float along=velocity*.34-.14;
+        float2 dir=float2((p.x+.14*(seed.y-.5))*.31*velocity,-along);
+        ripple-=dir*(shedding-.36);
+        ripple.x+=.018*sin(17.*ripple.y+seed.y*27.6);
+        float lens=.044+.078*seed.y;
+        float2 ellipse=ripple*float2(.82,1.48-.65*shedding);
+        float d=length(ellipse)/lens;
+        float select=smoothstep(seed.x-.13,seed.x+.02,.64*coverage+.2*loading)*avail*zone;
+        float rim=1.-smoothstep(.85,1.23,d);
+        float trail=saturate(-dot(ripple,dir)/max(.0001,dot(dir,dir)));
+        float2 stretch=ripple+dir*trail;
+        float track=(1.-smoothstep(.013,.046,length(stretch)))*smoothstep(.08,.24,trail)*(1.-smoothstep(.73,1.,trail));
+        track*=shedding*select;
+        float power=rim*select;
+        Rill+=ripple*power*.083+stretch*track*.038;
+        spec+=power*.17*pow(saturate(ellipse.y/lens+.11),2.)+track*.039;
+        spec+=select*.57*exp(-25.*dot(ellipse/lens+float2(.39,.44),ellipse/lens+float2(.39,.44)));
+        shade+=power*(.11+.25*saturate(.37-ellipse.y/lens))+.045*track;
+        gather+=power+.51*track;
+    }
+}
+deflect+=Rill;
+coat+=gather;
+// The plume lays a fine film across the line of sight, thinning rapidly after
+// moving away from the car ahead. Do not veil the dashboard or move the HUD.
+float veil=loading*visor*(1.-.84*wipe)*smoothstep(67.,215.,SceneTextureLookup(st,1,false).r);
+float2 grains=p*132.;
+float rt=progress*5.21;
+grains+=float2(sin(grains.y*.12)*.24,rt);
+float2 gr=frac(grains)-.5;
+float noise=frac(dot(floor(grains),float2(.7133,.5432)));
+float small=(1.-smoothstep(.05,.183,length(gr)))*step(noise,.184*loading);
+deflect+=gr*small*veil*.0014;
+coat+=veil*(.17+.33*small);
+spec+=veil*.043*small;
 if(coat<.0008)return Scene.rgb;
 float2 driftUV=clamp(uv-deflect/float2(aspect,1),.0001,.9999)-uv;
 float3 light=SceneTextureLookup(st+scale*driftUV,14,true).rgb;
 float3 glow=SceneTextureLookup(st+scale*driftUV*.54,14,true).rgb;
 float3 water=lerp(light,glow,.23)*(1.-saturate(shade));
-return lerp(Scene.rgb,water,saturate(coat*1.7))+float3(.73,.87,.97)*spec;
+float3 finalColor=lerp(Scene.rgb,water,saturate(coat*1.7))+float3(.73,.87,.97)*spec;
+return lerp(finalColor,float3(.62,.69,.74),veil*(.065+.032*small));

@@ -10,7 +10,7 @@ void FBoard::DrawMoments(){
         Button(1338,32,192,46,TEXT("返回发车区"),"back","ESC");
         Box(67,101,1464,1,Stroke);
         Label(TEXT("选择对决"),67,152,39);
-        Label(TEXT("左右选择     /     回车观看     /     空格驾驶"),1528,157,18,Soft,2,1);
+        Label(Rim()?TEXT("十字键选择    /    A 观看    /    X 驾驶"):TEXT("左右选择     /     回车观看     /     空格驾驶"),1528,157,18,Soft,2,1);
         for(int k=0;k<3;k++){
             const bool On=k==I(F,"menu");
             const double X=69+496*k,Y=213,W=467,H=470;
@@ -35,7 +35,7 @@ void FBoard::DrawMoments(){
             Frame(X,Y,W,H,On?Red:Over?Soft:Stroke,On?2:1);
             Box(X,Y,W,4,On?Red:Fade(White,.13));
         }
-        Label(TEXT("观看时按回车，随时接管赛车"),69,756,24);
+        Label(Rim()?TEXT("观看时按 A，随时接管赛车"):TEXT("观看时按回车，随时接管赛车"),69,756,24);
         Label(TEXT("使用预设起步位置和车速，驾驶成绩不计入个人纪录。"),69,803,18,Muted,2);
         Button(906,748,283,68,TEXT("直接驾驶"),"take","SPACE");
         Button(1207,748,316,68,TEXT("观看演示"),"watch","ENTER",true);
@@ -53,7 +53,7 @@ void FBoard::DrawMoments(){
     Label(Title[Id],146,55,27,White,0,0,442,true);
     Label(Scene[Id],147,91,17,Soft,0,0,436,true);
     Label(Driving?TEXT("驾驶中"):TEXT("实战演示"),1537,54,21,Driving?Green:White,0,1,220,true);
-    Label(TEXT("C / F4   切换视角"),1537,90,17,Soft,0,1,260,true);
+    Label(Rim()?TEXT("Y   切换视角"):TEXT("C / F4   切换视角"),1537,90,17,Soft,0,1,260,true);
     if(Done||Frozen){
         Gradient(Left,542,Wide,358-Top,Fade(Ink,0),Fade(Ink,.99),true);
         const bool Crossed=Num(C,"finish")>0.;
@@ -95,7 +95,7 @@ void FBoard::DrawTrack(){
     Button(1360,32,166,46,TEXT("返回"),"back","ESC");
     Box(67,101,1464,1,Stroke);
     Label(TEXT("选择赛道"),67,152,39);
-    Label(TEXT("上下或左右切换    /    回车确认"),1525,159,17,Soft,2,1);
+    Label(Rim()?TEXT("十字键切换    /    A 确认"):TEXT("上下或左右切换    /    回车确认"),1525,159,17,Soft,2,1);
     const auto& List=Arr(Data,"tracks");
     for(int k=0;k<List.Num();k++){
         auto A0=At(List,k);const auto Id=Str(A0,"id");
@@ -179,10 +179,10 @@ void FBoard::DrawGarage(){
     Button(1483,681,51,47,"+","inc");
     Box(1394,681,83,47,RGB(0x232e3d));
     Label(Two(I(Draft,"number")),1435,704,30,White,1,.5);
-    Label(TEXT("可直接输入 1–99"),1167,735,14,Muted);
+    Label(Rim()?TEXT("左右拨片  1–99"):TEXT("可直接输入 1–99"),1167,735,14,Muted);
     Button(1162,768,367,63,TEXT("选用赛车"),"confirm","ENTER",true);
     Button(67,644,148,39,S.Rotating?TEXT("暂停旋转"):TEXT("自动旋转"),"rotate");
-    Label(TEXT("拖动转动视角    /    滚轮缩放"),237,663,16,Soft,2,0,500,true);
+    Label(Rim()?TEXT("十字键选车    /    拨片改车号"):TEXT("拖动转动视角    /    滚轮缩放"),237,663,16,Soft,2,0,500,true);
     Box(65,709,965,1,Stroke);
     const auto& Reference=Arr(Obj(Data,"lapData"),Str(T,"id")+TEXT("/")+Str(Selected,"key")+LapKey(Opt));
     const FString Items[]={TEXT("动力系统"),TEXT("变速箱"),TEXT("参考极速"),TEXT("神手圈速"),TEXT("星辰一圈")};
@@ -207,7 +207,7 @@ void FBoard::DrawSetup(){
     Label(TEXT("比赛与辅助"),70,147,28);
     Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),904,150,18,Green,0,1);
     const FString Titles[]={TEXT("比赛圈数"),TEXT("对手数量"),TEXT("对手水平"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
-    const FString Notes[]={TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
+    const FString Notes[]={TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
     const FString Toggle[]={"wear","damage","tow","dirty"};
     const FString L=Str(Draft,"level"),K=Str(Draft,"compound"),Wth=Str(Draft,"weather"),Kind=Str(Draft,"pattern");
     const bool Dynamic=Wth=="dynamic";
@@ -241,7 +241,7 @@ void FBoard::DrawSetup(){
     Box(X,133,W,4,Blue);
     Label(TEXT("赛道天气"),X+29,182,29);
     Label(Str(T,"code")+TEXT("     /     ")+Dig(I(Draft,"laps"))+TEXT(" 圈"),X+W-29,182,19,Soft,0,1);
-    FString Conditions[]={"clear","overcast","rain","dynamic"};
+    FString Conditions[]={"clear","overcast","drizzle","rain","dynamic"};
     auto Tile=[&](int j,double Y,double Width,FString Title,FString Key,bool Active){
         const double Lx=X+28+j*(Width+8);
         bool Hot=Hit(Lx,Y,Width,53,Key);
@@ -249,10 +249,14 @@ void FBoard::DrawSetup(){
         if(Active)Box(Lx,Y+50,Width,3,Blue);
         Label(Title,Lx+Width*.5,Y+26,19,Active?White:Soft,0,.5,Width-10);
     };
-    for(int k=0;k<4;k++)Tile(k,222,125,Weather(Conditions[k]),TEXT("weather:")+Conditions[k],Wth==Conditions[k]);
+    for(int k=0;k<5;k++)Tile(k,222,99,Weather(Conditions[k]),TEXT("weather:")+Conditions[k],Wth==Conditions[k]);
     if(Dynamic){
        FString Shapes[]={"shower","front","clearing"};
        for(int k=0;k<3;k++)Tile(k,289,167,Pattern(Shapes[k]),TEXT("pattern:")+Shapes[k],Kind==Shapes[k]);
+    }else if(Wth=="drizzle"){
+        Disk({X+43,318},11,TireColor("inter"),28);
+        Label("I",X+43,317,15,Ink,1,.5);
+        Label(TEXT("推荐半雨胎   /   INTERMEDIATE"),X+68,318,18,TireColor("inter"),2);
     }else Label(TEXT("选择动态天气，设置比赛中的降雨过程。"),X+29,318,18,Muted,2);
     Label(Dynamic?TEXT("预计雨量"):TEXT("雨量"),X+29,386,19,White);
     Label(ClimateName(Draft),X+W-29,386,19,Blue,0,1);
@@ -277,10 +281,10 @@ void FBoard::DrawSetup(){
     const bool Wet=Wth=="rain"||(Dynamic&&Kind=="clearing");
     Label(TEXT("起步轮胎"),X+29,661,20,Soft);
     Label(TyreName(Data,K),X+W-29,661,22,TireColor(K),0,1);
-    Label(Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
+    Label(Wth=="drizzle"?TEXT("持续小雨，浅积水。半雨胎兼顾排水和制动。"):Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
        Dynamic?TEXT("干地起步，雨量增大时留意电台的换胎提醒。"):
        Wth=="overcast"?TEXT("阴天是干地，路面温度较低，注意暖胎。"):TEXT("干地起步，选择适合赛程的干胎。"),X+29,716,18,Soft,2,0,W-60);
-    Label(TEXT("上下选择    /    左右调整    /    回车保存"),66,821,18,Soft);
+    Label(Rim()?TEXT("十字键上下选择    /    左右调整    /    A 保存"):TEXT("上下选择    /    左右调整    /    回车保存"),66,821,18,Soft);
     Button(1147,788,384,66,TEXT("保存设置"),"confirm","ENTER",true);
 }
 void FBoard::DrawHelp(){
@@ -291,7 +295,7 @@ void FBoard::DrawHelp(){
     const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),TEXT("重新发车")};
     const FString B[]={TEXT("W / S"),TEXT("A / D"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("X"),TEXT("N")};
     const FString A1[]={TEXT("进站预约"),TEXT("选择下一套胎"),TEXT("车辆数据"),TEXT("车队无线电"),TEXT("静音 / 全屏"),TEXT("切换画质"),Yes(V,"manualERS")?TEXT("释放 ERS"):TEXT("隐藏界面")};
-    const FString B1[]={"B","V","H","T  1–5","M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
+    const FString B1[]={"B","V","H","T  1–6","M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
     for(int k=0;k<7;k++){
         const double Y=246+k*50;
         Box(394,Y+24,811,1,Stroke);
@@ -313,7 +317,7 @@ void FBoard::DrawTuning(){
     const auto Setup=Obj(Draft,"tuning");
     const bool Sim=Yes(Setup,"sim");
     const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("振动与回正力")};
-    const TCHAR* Desc[]={TEXT("经典沿用网页版参数，模拟增加滑移和制动温度"),TEXT("E 升、Z 降，方向盘用拨片，手柄用十字键"),TEXT("重刹时调节单轮制动力，降低车轮抱死风险"),TEXT("出弯时抑制过度驱动轮空转"),TEXT("过高易锁前轮，过低会减弱车尾稳定性"),TEXT("在摇杆死区之外调整转向增益"),TEXT("手柄反馈与 G920 方向盘回正力")};
+    const TCHAR* Desc[]={TEXT("经典沿用网页版参数，模拟增加滑移和制动温度"),Rim()?TEXT("使用左右拨片，可在控制设置中对调"):TEXT("E 升、Z 降，方向盘用拨片，手柄用十字键"),TEXT("重刹时调节单轮制动力，降低车轮抱死风险"),TEXT("出弯时抑制过度驱动轮空转"),TEXT("过高易锁前轮，过低会减弱车尾稳定性"),TEXT("在摇杆死区之外调整转向增益"),TEXT("手柄反馈与 G920 方向盘回正力")};
     const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble"};
     for(int j=0;j<7;j++){
         double Y=215+j*61;

@@ -214,8 +214,10 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const bool Modern=FieldLoaded&&Profile==0;
     const bool Workshop=FieldLoaded&&Active&&Str(Car,"stage")=="box";
     if(Workshop){
-        const int Current=FMath::RoundToInt((2.6-Num(Obj(Car,"pit"),"remain"))*48000.);
-        if(ServiceHead<0||FMath::Abs(ServiceHead-Current)>5136)ServiceHead=Current;
+        const auto Pit=Obj(Car,"pit");
+        const int Current=FMath::RoundToInt((Num(Pit,"duration")-Num(Pit,"remain")-Num(Pit,"delay"))*48000.);
+        if(Current<0)ServiceHead=-1;
+        else if(ServiceHead<0||FMath::Abs(ServiceHead-Current)>5136)ServiceHead=Current;
     }else ServiceHead=-1;
     const double PackTarget=Modern&&Active&&!Finish?Near*Near*(State=="countdown"?.46:.225)*(Cockpit?.65:1.):0.;
     TArray<int16> Output;
@@ -334,8 +336,10 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
             const double TightenR=ImpactAt(21,P-78720)+.59*ImpactAt(21,int((P-84966)*1.158));
             const double Socket=ImpactAt(22,P-44231)+.85*ImpactAt(22,int((P-67032)*1.106));
             const double Gain=(Cockpit?.24:.43)*(VoiceIndex<Speech.Num()?.58:1.);
-            Inward=Gain*(ReleaseL+TightenL+.24*Socket);
-            Outward=Gain*(ReleaseR+TightenR+.24*Socket);
+            const double Unbolt=ImpactAt(20,int((P-131520)*1.07))+.75*ImpactAt(22,P-153600);
+            const double Latch=ImpactAt(22,P-411840)+.68*ImpactAt(21,int((P-427200)*1.11));
+            Inward=Gain*(ReleaseL+TightenL+.24*Socket+.48*Unbolt+.32*Latch);
+            Outward=Gain*(ReleaseR+TightenR+.24*Socket+.33*Unbolt+.55*Latch);
         }
         if(Workshop)++ServiceHead;
         const double SurfaceGate=Finish?0.:VoiceIndex<Speech.Num()?.38:1.;

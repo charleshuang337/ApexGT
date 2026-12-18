@@ -1,9 +1,10 @@
+import {primeWater,carryWater} from './water-film.js';
 import {locateWheels,advanceCasing,coastWheel} from './ground.js';
 import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/dynamics.mjs';
 import {LEN,route,mod,frame,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
-import {waterAt,patterns,createClimate,advanceClimate,applyClimate,startsWet} from './conditions.js';
+import {waterAt,patterns,createClimate,advanceClimate,applyClimate,startsWet,recommendedWet} from './conditions.js';
 import {chassis,hit,frontEfficiency,advanceVehicle,pursuit,LIMIT,tyres,damageLevel,AERO,tyreGrip,weatherNames,roadGrip,paceBand,paceGrip,waterGrip,rainTyre} from './physics.js';
-import {pitEntry,pitCommit,pitState,service,approachPit,forecastStop,weatherStop,strategyTyre} from './pit.js';
+import {pitEntry,pitCommit,pitState,service,approachPit,pitSteeringMargin,forecastStop,weatherStop,strategyTyre} from './pit.js';
 import {Flashback} from './flashback.js';
 import {qualifyingLine,planForModel,guideScale,offset} from './sprint.js';
 import {CUTSCENE,retireIfNeeded,runOut} from './retirement.js';
@@ -22,6 +23,7 @@ export const levels={
 export const defaults={pattern:'shower',weather:'clear',line:'off',track:'spa',manual:true,level:'normal',compound:'medium',laps:3,opponents:5,wear:true,tow:true,dirty:true,damage:true,vehicle:'ferrari',number:16};
 export function optionsFor(raw={}){
   const o={...defaults,...raw};
+  if(o.weather==='drizzle'&&!Object.hasOwn(tyres,raw.compound))o.compound='inter';
   const int=(n,min,max,fallback)=>Number.isInteger(n)?clamp(n,min,max):fallback;
   return {...selection(raw),pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
     compound:Object.hasOwn(tyres,o.compound)?o.compound:'medium',
@@ -166,9 +168,10 @@ export class Race {
       (this.demo?1:({easy:1.55,normal:1.31,pro:1.17,ace:1.07})[this.options.level]):0;
     this.climate=createClimate(this.options,duration);
     this.cars=roster(this.options,mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
-      const car=newCar(id,id?(startsWet(this.options)?'wet':['medium','hard','medium','soft'][id%4]):this.options.compound,entry);
+      const chosen=id?(startsWet(this.options)?recommendedWet(this.options):['medium','hard','medium','soft'][id%4]):this.options.compound;
+      const car=newCar(id,this.demo&&this.options.weather==='drizzle'?'inter':chosen,entry);
       car.weather=this.options.weather;
-      applyClimate(car,this.climate);
+      applyClimate(car,this.climate);primeWater(car);
       car.s+=this.startOffset;
       if(this.rolling)car.s-=START*80/3.6;
       car.wearEnabled=this.options.wear;car.damageEnabled=this.options.damage;
@@ -177,7 +180,7 @@ export class Race {
     this.me=this.cars[0];
     if(this.demo){
       if(this.star){
-        this.me.compound=startsWet(this.options)?'wet':'soft';this.me.wearEnabled=false;
+        this.me.compound=startsWet(this.options)?recommendedWet(this.options):'soft';this.me.wearEnabled=false;
         this.solution=starPlan(spec(this.me),this.me.weather);followStar(this.me,0);
       }else this.me.v=planForModel(spec(this.me),paceBand(this.me)).speeds[0];
       engine(this.me,1);
@@ -210,7 +213,8 @@ export class Race {
     if(this.demo||this.me.pit.stage||this.me.retired||this.state==='finished')return;
     this.me.pit.planned=!this.me.pit.planned;
     if(!this.me.pit.planned){
-      this.me.pit.queue=false;
+      if(!this.me.pit.gateHold)this.me.pit.queue=false;
+      this.me.pit.wingRequested=false;
       this.me.pit.cancelled=Math.floor(this.me.s/LEN);
     }
   }
@@ -309,7 +313,7 @@ export class Race {
       if(!this.demo&&(this.climate.dynamic||car.water||rainTyre(car.compound)))
         weatherStop(car,this.climate,this.time,this.length);
       const before=car.s;
-      if(!car.pit.stage&&car.pit.queue&&car.pit.planned&&!approachPit(car,this.cars,this.time))continue;
+      if(!car.pit.stage&&car.pit.queue&&(car.pit.planned||car.pit.gateHold)&&!approachPit(car,this.cars,this.time))continue;
       if(car.pit.stage){
         service(car,dt,this.cars);
         locateWheels(car,spec(car),this.climate);
@@ -318,8 +322,9 @@ export class Race {
       }else{
         const command=car.id?this.robot(car,dt):input;
         if(!car.id&&!this.options.manual){
-          const boundary=halfRoad-.75;
-          car.aim=clamp(car.aim+input.steer*dt*Math.min(13,car.v*.34),-boundary,boundary);
+          const boundary=halfRoad-.75,gate=Math.max(boundary,pitSteeringMargin(car.s));
+          car.aim=clamp(car.aim+input.steer*dt*Math.min(13,car.v*.34),
+            circuit.side<0?-gate:-boundary,circuit.side>0?gate:boundary);
           if(car.off&&!input.steer)car.aim*=Math.exp(-dt*2);
         }
         const guided=this.demo||car.id&&this.options.level==='ace';
@@ -339,6 +344,8 @@ export class Race {
           }
           if(car.pit.planned)approachPit(car,this.cars,this.time);
         }
+        if(!car.id&&!this.demo&&!car.pit.stage&&!car.pit.queue&&car.s>before&&mod(car.s)>pitEntry)
+          approachPit(car,this.cars,this.time);
       }
       recordCrossing(car,before,this.time,dt,this.startOffset);
       if(car.id&&!car.pit.stage&&car.wheels.some(t=>t.flat)&&car.s<this.length-LEN)car.pit.planned=true;
@@ -352,6 +359,7 @@ export class Race {
         if(car.stuck>2.25)this.recover(car);
       }
     }
+    for(const car of this.cars)if(!car.finish)carryWater(car,this.cars,dt);
     for(let i=1;i<this.cars.length;i++)for(let j=0;j<i;j++)this.collide(this.cars[i],this.cars[j]);
   }
   partials(){const update=this.results.next();this.podium=update.value;if(update.done)this.results=null;}
@@ -435,7 +443,7 @@ export class Race {
       const pit=a.pit.stage?a:b,track=pit===a?b:a;
       if(pit.x*circuit.side>12.95||pit.pit.stage==='lane'||(pit.pit.stage==='entry'&&mod(pit.s)>=pitEntry+43))return;
       const d=gapTo(pit,track);
-      if(track.pit.planned&&track.pit.queue)return;
+      if(track.pit.queue&&(track.pit.planned||track.pit.gateHold))return;
       if(Math.abs(d)<6.3&&Math.abs(track.x-pit.x)<2.65){
         track.x=clamp(pit.x+(track.x>pit.x?2.65:-2.65),-LIMIT,LIMIT);
         if(Math.abs(track.x-pit.x)<2.3)track.x=pit.x-2.65;

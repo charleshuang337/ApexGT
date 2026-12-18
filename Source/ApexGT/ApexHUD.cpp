@@ -38,9 +38,9 @@ FString Cat(const J& V){return Str(V,"category");}
 FString TyreName(const J& Data,const FString& T){return Str(Obj(Obj(Data,"tyres"),T),"name");}
 Col TireColor(const FString& Id){return Id=="wet"?Blue:Id=="inter"?Green:Id=="soft"?Red:Id=="medium"?Gold:White;}
 FString Pattern(const FString& Id){return Id=="front"?TEXT("晴转雨"):Id=="clearing"?TEXT("先雨后晴"):TEXT("阵雨");}
-FString Weather(const FString& Id){return Id=="dynamic"?TEXT("动态"):Id=="rain"?TEXT("雨天"):Id=="overcast"?TEXT("阴天"):TEXT("晴天");}
+FString Weather(const FString& Id){return Id=="dynamic"?TEXT("动态"):Id=="drizzle"?TEXT("小雨"):Id=="rain"?TEXT("雨天"):Id=="overcast"?TEXT("阴天"):TEXT("晴天");}
 FString ClimateName(const J& Opt){return Str(Opt,"weather")=="dynamic"?Pattern(Str(Opt,"pattern")):Weather(Str(Opt,"weather"));}
-FString LapKey(const J& Opt){return Str(Opt,"weather")=="rain"?TEXT("/rain"):TEXT("");}
+FString LapKey(const J& Opt){return Str(Opt,"weather")=="drizzle"?TEXT("/drizzle"):Str(Opt,"weather")=="rain"?TEXT("/rain"):TEXT("");}
 struct FBoard
 {
     FApexSession& S;
@@ -97,6 +97,9 @@ struct FBoard
         }
     }
     void Label(FString Msg,double X,double Y,double Sz,Col Color=White,int Face=0,double Align=0,double Width=0,bool Shadow=false){
+        if(S.Test.Active&&S.Test.Hold==22&&S.Test.Sequence.IsValidIndex(S.Test.Shot)&&S.Test.Sequence[S.Test.Shot].StartsWith("rim")){
+            S.Test.Report+=TEXT("hint ")+S.Test.Sequence[S.Test.Shot]+TEXT(" ")+Msg.Replace(TEXT("\n"),TEXT(" "))+TEXT("\n");
+        }
         Flush();S.Text(Canvas,Msg,OX+SX*X,OY+SX*Y,SX*Sz,Color,Face,Align,SX*Width,Shadow);
     }
     bool Hit(double X,double Y,double W,double H,const FString& K,bool Held=false){
@@ -105,22 +108,70 @@ struct FBoard
         S.Buttons.Add({Bounds,K,Held});
         return Bounds.IsInsideOrOn(S.Pointer)&&!S.Test.Active;
     }
+    bool Rim() const {return S.RimMode();}
+    FString WheelCap(const FString& Act,const FString& Normal,bool Focus) const {
+        if(!Rim())return Normal;
+        if(Act=="wheelClose"||Act=="back"||Act=="skip"||Act=="home"||Act=="F5")return "B";
+        if(Act=="F9")return "VIEW";
+        if(Act=="F7")return Menu=="momentend"?"Y":Obj(F,"moment")?"VIEW":"X";
+        if(Act=="C"||Act=="tuning")return "Y";
+        if(Act=="take"||Act=="watch")return Normal=="ENTER"?"A":"X";
+        if(Act=="N")return Obj(F,"moment")&&Menu!="momentend"?"LSB":"A";
+        if(Act=="P")return "MENU";
+        if(Act=="D"||Act=="rotate")return "X";
+        if(Act=="F3")return "VIEW";
+        if(Act=="H")return "_R";
+        if(Act=="T")return "_U";
+        if(Act=="V")return "_L";
+        if(Act=="B")return "_D";
+        if(Act=="X")return "LSB";
+        if(Act=="I")return Obj(F,"tutorial")?TEXT("左拨片"):Yes(F,"demo")?TEXT("_R"):TEXT("A");
+        if(Act=="SpaceBar")return "X";
+        if(Act=="practice"||Act=="learn"||Act=="confirm"||Act=="Enter"||Act=="R"||Act=="F6")return "A";
+        if(Act.IsNumeric()&&Yes(F,"radio"))return Focus?TEXT("A"):TEXT("");
+        if(Act=="rimMenu")return "MENU";
+        return "";
+    }
+    void RimGlyph(double X,double Y,const FString& Key,double W=28,Col Color=Soft,double H=25){
+        if(Key=="A"||Key=="B"||Key=="X"||Key=="Y"){
+            const auto Fill=Key=="A"?RGB(0x69eca9):Key=="B"?RGB(0xff727d):Key=="X"?RGB(0x63bfff):RGB(0xffd55f);
+            const double R=FMath::Min(W,H)*.483;
+            Disk({X+.5*W,Y},R+1.2,Ink,32);Disk({X+.5*W,Y},R,Fill,32);
+            Label(Key,X+.5*W,Y-1,R*1.25,Ink,1,.5,W-1);
+        }else if(Key.StartsWith("_")){
+            const double U=FMath::Min(W,H)*.318,Cx=X+W*.5;
+            const auto Core=RGB(0x506378);
+            Box(Cx-U*1.49,Y-U*.459,U*2.98,U*.918,Core);
+            Box(Cx-U*.459,Y-1.49*U,U*.918,U*2.98,Core);
+            if(Key=="_U"||Key=="_D"){
+                Box(Cx-U*.459,Y+(Key=="_U"?-1.49:.5)*U,.918*U,U,Green);
+            }else if(Key=="_R"||Key=="_L"){
+                Box(Cx+(Key=="_L"?-1.49:.5)*U,Y-.459*U,U,.918*U,Green);
+            }
+            if(Key!="_+")Disk({Cx+(Key=="_R"?1.:Key=="_L"?-1.:0.)*U,Y+(Key=="_D"?1.:Key=="_U"?-1.:0.)*U},U*.49,White,12);
+        }else{
+            Box(X,Y-H*.5,W,H,Fade(White,.094));Frame(X,Y-H*.5,W,H,Fade(Color,.45));
+            Label(Key,X+W*.5,Y-1,14,Color,0,.5,W-5);
+        }
+    }
     void Keycap(double X,double Y,FString Key,double W=28,Col Color=Soft,double H=25){
         Box(X,Y-H*.5,W,H,Fade(White,.094));Frame(X,Y-H*.5,W,H,Fade(Color,.45));
         Label(Key,X+W*.5,Y-1,14,Color,0,.5,W-6);
     }
     void Button(double X,double Y,double W,double H,const FString& Name,const FString& Act,FString Key="",bool Primary=false,bool On=false){
         bool Hover=Hit(X,Y,W,H,Act);
+        Key=WheelCap(Act,Key,On);
         auto Bg=Primary?(Hover?RGB(0xff4a56):RGB(0xe81d35)):
             Hover?RGB(0x3b4859,.98f):On?RGB(0x253449):Panel2;
         Box(X,Y,W,H,Bg,Primary?8:0);
         if(!Primary)Frame(X,Y,W,H,On?Red:Hover?Fade(White,.55):Stroke);
         if(On)Box(X,Y,4,H,Red);
-        const auto K=Key.Len()>1?FMath::Max(52,Key.Len()*9+14):28;
+        const auto K=Key.Len()>1&&!Key.StartsWith("_")?FMath::Max(52,Key.Len()*9+14):28;
         if(Key.IsEmpty())Label(Name,X+W*.5,Y+H*.5-1,Primary?23:18,White,0,.5,W-13);
         else{
             Label(Name,X+(Primary?28:17),Y+H*.5-1,Primary?25:18,White,0,0,W-K-(Primary?68:45));
-            Keycap(X+W-K-14,Y+H*.5,Key,K,White);
+            if(Rim())RimGlyph(X+W-K-12,Y+H*.5,Key,K,White);
+            else Keycap(X+W-K-14,Y+H*.5,Key,K,White);
         }
     }
     void Insignia(double X,double Y,double Scale=1){
@@ -185,6 +236,7 @@ struct FBoard
     void DrawRace();
     void DrawTuning();
     void Visor();
+    void DrawRimMenu();
     void DrawHelp();
     void DrawFinish();
     void DrawDemo();
@@ -198,6 +250,14 @@ struct FBoard
 };
 
 void FBoard::DrawOptions(){
+    if(Rim()){
+        Label("G920",958,57,18,White,1);
+        Disk({1030,57},4,S.G920.Armed?Green:Gold,12);
+        Label(S.G920.Armed?TEXT("已连接"):TEXT("松开踏板"),1043,57,16,S.G920.Armed?Green:Gold);
+        Button(1161,38,146,40,TEXT("视角"),"C");
+        Button(1316,38,219,40,TEXT("更多设置"),"rimMenu");
+        return;
+    }
     double X=1535;
     auto Tile=[&](FString Key,FString Name,double W){
         X-=W;
@@ -249,10 +309,11 @@ void FBoard::DrawReady(){
         Box(X,Y,Width,H,Fill,Strong?10.:0.);
         if(!Strong)Box(X,Y,Width,3,Focus==Index?Red:Hot?White:Stroke);
         if(Index==Focus&&Index!=0)Frame(X,Y,Width,H,White,2.);
-        const double KeyW=Key.Len()>1?62.:30.;
+        const double KeyW=!Rim()&&Key.Len()>1?62.:30.;
         Label(Title,X+23,Y+35,Strong?30:23,White,0,0,Width-KeyW-53);
         Label(Note,X+23,Y+75,Strong?19:18,Strong?White:Soft,2,0,Width-40);
-        Keycap(X+Width-KeyW-15,Y+36,Key,KeyW,White);
+        if(Rim())RimGlyph(X+Width-KeyW-15,Y+36,Index==Focus?"A":"_+",KeyW,White);
+        else Keycap(X+Width-KeyW-15,Y+36,Key,KeyW,White);
     };
     const auto ModelName=Str(V,"name");
     const FString Number=HashNum(I(C,"number"));
@@ -270,11 +331,12 @@ void FBoard::DrawReady(){
         const bool Hot=Hit(X,812,W,57,j==0?"L":j==1?"O":"U");
         const auto Tint=j==0?Green:j==1?Blue:Gold;
         if(Hot||Focus==6+j){Box(X,812,W,57,Panel2);Box(X,866,W,3,Tint);}
-        Keycap(X+10,841,j==0?"L":j==1?"O":"U",30,Tint);
+        if(Rim())RimGlyph(X+10,841,Focus==6+j?"A":"_+",30,Tint);
+        else Keycap(X+10,841,j==0?"L":j==1?"O":"U",30,Tint);
         Label(j==0?TEXT("神手示范"):j==1?TEXT("星辰一圈"):TEXT("新手教学"),X+55,840,19,White);
         if(j<2)Label(Dyn?Cn(TEXT("动态天气")):Clock(D(Results,j)),X+W-18,840,20,Tint,3,1,119);
     }
-    Label(TEXT("左右选择     /     回车确认     /     W 直接发车"),1534,840,17,Muted,0,1,470);
+    Label(Rim()?TEXT("十字键选择    /    A 确认    /    踩油门发车"):TEXT("左右选择     /     回车确认     /     W 直接发车"),1534,840,17,Muted,0,1,470);
 }
 
 void FBoard::DrawWelcome(bool Done){
@@ -293,15 +355,15 @@ void FBoard::DrawWelcome(bool Done){
     Label(Done?TEXT("星辰一圈    /    教学完成"):TEXT("首次驾驶    /    星辰一圈"),72,255,23,Tint);
     Label(Done?TEXT("现在，轮到你了"):TEXT("先熟悉赛道吗？"),67,338,62,White,0,0,710);
     Label(Done?TEXT("准备好后从发车格开始，自己掌握刹车和油门。"):TEXT("跟着示范车跑一圈，听工程师讲解。"),72,432,25);
-    Label(Done?TEXT("随时按 H 查看车辆数据，按 T 呼叫工程师。"):TEXT("试着切换视角，查看四轮抓地和下压力。"),72,481,23,Soft);
-    Label(Done?TEXT("赛前按 G 可以更换轮胎、调整辅助和天气。"):
+    Label(Done&&Rim()?TEXT("十字键向右查看数据，向上呼叫工程师。"):Done?TEXT("随时按 H 查看车辆数据，按 T 呼叫工程师。"):TEXT("试着切换视角，查看四轮抓地和下压力。"),72,481,23,Soft);
+    Label(Done&&Rim()?TEXT("赛前设置可更换轮胎、调整辅助和天气。"):Done?TEXT("赛前按 G 可以更换轮胎、调整辅助和天气。"):
       Yes(V,"manualERS")?TEXT("还可以练习 ERS、车队电台和进站操作。"):TEXT("还可以练习车队电台和进站操作。"),72,525,23,Soft);
     const FString Detail=Str(V,"name")+TEXT("   /   ")+Str(T,"full");
     Label(Detail,73,596,19,Muted,3,0,646);
     Button(71,667,324,72,Done?TEXT("自己驾驶"):TEXT("开始教学"),Done?"practice":"learn","ENTER",!Skip);
     Button(413,667,243,72,Done?TEXT("回发车区"):TEXT("跳过教学"),Done?"home":"skip","ESC",Skip);
-    Label(Done?TEXT("按 U 再看一次"):TEXT("随时可以退出，在发车区按 U 重看。"),74,795,18,Soft,2);
-    if(!Done)Label(TEXT("手柄    A 确认    /    B 跳过"),1525,795,17,Soft,2,1);
+    Label(Rim()?(Done?TEXT("按 Y 再看一次"):TEXT("在发车区选择新手教学，可随时再看。")):Done?TEXT("按 U 再看一次"):TEXT("随时可以退出，在发车区按 U 重看。"),74,795,18,Soft,2);
+    if(!Done)Label(Rim()?TEXT("G920    A 确认    /    B 跳过"):TEXT("手柄    A 确认    /    B 跳过"),1525,795,17,Soft,2,1);
 }
 
 void FBoard::DrawCoach(){
@@ -371,9 +433,9 @@ void FApexSession::Interface(UCanvas* Canvas)
         const FString Caption=Photo.Preset==0?TEXT("前侧"):Photo.Preset==1?TEXT("后侧"):Photo.Preset==2?TEXT("车轮"):TEXT("高位");
         UI.Label(Caption+TEXT("    /    ")+Dig(FMath::RoundToInt(Photo.Lens))+TEXT(" mm"),398,77,19,Soft,0,1,195);
         UI.Box(429,43,246,68,Panel);
-        UI.Label(FString::Printf(TEXT("Q  /  E    曝光   %+.1f EV"),Photo.Exposure),551,77,18,White,0,.5,222);
+        UI.Label(FString::Printf(TEXT("%s  曝光   %+.1f EV"),UI.Rim()?TEXT("LSB / RSB"):TEXT("Q / E"),Photo.Exposure),551,77,18,White,0,.5,222);
         UI.Box(49,796,674,58,Panel);
-        UI.Label(TEXT("拖动或方向键环绕　 /　 滚轮变焦　 /　 W  S 移动　 /　 F2 隐藏界面"),72,825,18,White,0,0,629);
+        UI.Label(UI.Rim()?TEXT("十字键环绕   /   拨片变焦   /   踏板移动   /   VIEW 隐藏界面"):TEXT("拖动或方向键环绕　 /　 滚轮变焦　 /　 W  S 移动　 /　 F2 隐藏界面"),72,825,18,White,0,0,629);
         UI.Button(735,796,194,58,Photo.Aperture==1?TEXT("f / 5.6"):Photo.Aperture==2?TEXT("f / 2.4"):TEXT("景深关闭"),"D","D");
         UI.Button(942,796,165,58,TEXT("机位"),"C","C");
         UI.Button(1118,796,229,58,TEXT("保存照片"),"F6","F6",true);
@@ -386,6 +448,7 @@ void FApexSession::Interface(UCanvas* Canvas)
     }
     if(UI.State!="finished"&&UI.Menu.IsEmpty())UI.Visor();
     if(WheelPanel){UI.DrawWheelPanel(false);return;}
+    if(RimOverlay()){UI.DrawRimMenu();return;}
     if(HideUI)return;
     UI.Draw();
     if(WheelDock())UI.DrawWheelPanel(true);

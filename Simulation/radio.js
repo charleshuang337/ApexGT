@@ -1,7 +1,7 @@
 import {paceCall,updateTiming,orderOf} from './radio-timing.js';
 import {tyres,damageLevel,wheelNames,gripLoss} from './physics.js';
 import {mod,LEN,circuit} from './track.js';
-import {strategyTyre,pitCommit,pitEntry} from './pit.js';
+import {strategyTyre,pitCommit,pitEntry,AUTO_WING,wingService} from './pit.js';
 import {CAUTION} from './retirement.js';
 
 const pc=v=>Math.round(v*100);
@@ -112,7 +112,7 @@ export function call(race,topic){
   if(m.pit.stage)return ['已进入维修区，自动限速，出站后交还控制。',['service']];
   if(m.pit.planned){
     const dist=Math.ceil(mod(pitEntry-m.s));
-    return ['确认进站，更换'+tyres[m.pit.next].name+'，距离入口 '+dist+' 米。',['call',m.pit.next,'distance',...spoken(dist),'metre']];
+    return ['确认进站，更换'+tyres[m.pit.next].name+(wingService(m)?'和前翼':'')+'，距离入口 '+dist+' 米。',['call',m.pit.next,'distance',...spoken(dist),'metre',...(wingService(m)?['wingReady']:[])]];
   }
   if(race.lap===race.options.laps||race.length-m.s<mod(pitEntry-m.s))return ['已经是最后一圈，优先冲线。',['final']];
   if(m.pit.weatherChoice&&mod(m.s)<pitCommit)return weatherCall(race);
@@ -129,6 +129,19 @@ export function teamRadio(race,sound){
   let weatherId=0,weatherTime=-30,lastAdvice=-1,retiredCall=false,critical=false,alertLevel=0,lastFlat='0000',lastBlue=-20,wasBlue=false,lowSince=0;
   function say(line,words){until=race.time+Math.max(5.4,line.length*.15);sound.say(line,words)}
   function request(n){
+    if(n===6){
+      if(race.demo||race.me.retired||race.state!=='running')return;
+      const c=race.me,p=c.pit;
+      if(['box','waiting','out','lane','exit'].includes(p.stage))return say('维修方案已锁定，请等出站后再调整。',['wingLocked']);
+      if(c.damage.front>=AUTO_WING){
+        if(!p.stage)p.planned=true;
+        return say('收到，已安排进站更换前翼。',['wingBooked']);
+      }
+      p.wingRequested=!p.wingRequested;
+      if(!p.wingRequested)return say('取消换翼，保留换胎安排。',['noWing']);
+      if(!p.stage)p.planned=true;
+      return say('收到，已安排进站更换前翼。',['wingBooked']);
+    }
     const message=call(race,n);
     if(message[1].includes('lostWing'))race.me.wingNotice=2;
     else if(message[1].includes('wingBox'))race.me.wingNotice=1;
@@ -148,8 +161,8 @@ export function teamRadio(race,sound){
     }
     retiredCall=false;
     const status=tyreStatus(p);
-    const wing=p.damage.front>=.92?2:p.damage.front>=.005?1:0;
-    const wingCall=wing===2?['前翼完全脱落，前轴下压力大幅下降，立即进站换翼。',['lostWing']]:['前翼受损，下压力下降，建议本圈进站更换。',['wingBox']];
+    const wing=p.damage.front>=.92?2:p.damage.front>=AUTO_WING?1:0;
+    const wingCall=wing===2?['前翼完全脱落，前轴下压力大幅下降。立即进站，已安排更换。',['lostWing','wingReady']]:['前翼损伤 '+pc(p.damage.front)+'%，下压力下降。请进站，已安排更换。',['wingBox','wingReady']];
     const addStructural=message=>{
       if(p.damage.nose<=.01||p.noseNotice)return message;
       p.noseNotice=true;
@@ -166,7 +179,9 @@ export function teamRadio(race,sound){
     if(race.state!=='running'||race.demo||rewinding){
       sound.stopRadio();until=-1;
     }else{
-      if(pit.stage==='entry'&&lastStage!==pit.stage)say('已接管进站。限速线内 '+(circuit.id==='daytona'?'55 mph':circuit.limit+' km/h')+'。',[circuit.id==='spa'?'entering':circuit.id==='daytona'?'pit55':'pit60']);
+      if(pit.stage==='entry'&&lastStage!==pit.stage&&pit.unscheduled)
+        say('下次进站请提前告诉我们！车组还没就位，这次停车要久一点。',['latePit']);
+      else if(pit.stage==='entry'&&lastStage!==pit.stage)say('已接管进站。限速线内 '+(circuit.id==='daytona'?'55 mph':circuit.limit+' km/h')+'。',[circuit.id==='spa'?'entering':circuit.id==='daytona'?'pit55':'pit60']);
       else if(pit.count>lastStop){
         const remains=p.damage.nose>0;
         say('已换上'+tyres[p.compound].name+(pit.replacingWing?'，前翼已更换':'')+(remains?'。车头结构损伤仍在。':'。'),

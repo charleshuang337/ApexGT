@@ -12,6 +12,7 @@ export function controllerSettings(c,options){
     keyboard:{shift:a?.shift??!!options.tuning.shift,manual:a?.manual??!!options.manual},
     wheel:{shift:w?.shift??!!options.tuning.shift,manual:w?.manual!==false,
       source:valid(hardware,w?.source,900),range:valid(spans,w?.range,0),
+      feedback:Number.isFinite(w?.feedback)?cap(Math.round(w.feedback/5)*5,0,100):80,
       gain:cap(Math.round(+w?.gain||100),60,160),dead:valid(centres,w?.dead,1),swap:!!w?.swap}};
 }
 export function rackRange(w,model){
@@ -25,6 +26,7 @@ export function setControl(c,key,d){
   else if(key==='manual'||key==='shift')profile[key]=!profile[key];
   else if(key==='range')w.range=advance(spans,w.range,d);
   else if(key==='source')w.source=advance(hardware,w.source,d);
+  else if(key==='feedback')w.feedback=cap(w.feedback+d*5,0,100);
   else if(key==='gain')w.gain=cap(w.gain+d*5,60,160);
   else if(key==='dead')w.dead=advance(centres,w.dead,d);
   else if(key==='swap')w.swap=!w.swap;

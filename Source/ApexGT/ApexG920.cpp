@@ -10,6 +10,8 @@
 #endif
 #include <dinput.h>
 #include <initializer_list>
+#include <cmath>
+#include <algorithm>
 
 namespace {
 double UnitPedal(long Raw) {
@@ -79,7 +81,7 @@ struct FApexG920::Driver {
     }
 };
 void FApexG920::Disconnect(){
-    delete Device;Device=nullptr;
+    delete Device;Device=nullptr;Response={};NextForce=0;
     Held=Pressed=0;Gas=Brake=Clutch=Turn=0;
     Connected=Armed=Feedback=Playing=false;
 }
@@ -101,18 +103,32 @@ void FApexG920::Read(void* Window,double Now,bool Foreground){
     if(LOWORD(State.rgdwPOV[0])!=0xffff)Keys|=1u<<(12+((State.rgdwPOV[0]+4500)/9000)%4);
     Decode(State.lX,State.lY,State.lRz,State.rglSlider[0],Keys);
 }
-void FApexG920::Spring(double Now,double Strength){
-    if(!Feedback)return;
-    if(Strength<=0||!Armed){
+bool FApexG920::FResponse::Update(double Now,double Strength,double Centre){
+    if(!std::isfinite(Now)||!std::isfinite(Strength)||!std::isfinite(Centre)||!(Strength>0)){
+        *this={};return false;
+    }
+    if(Now-Updated>.15||Now<Updated){Level=0;Offset=0;}
+    const double Dt=Updated>0?std::clamp(Now-Updated,0.,.034):.011;
+    Updated=Now;
+    // Let the steering unload more quickly than it builds up. Keep the
+    // original effect's saturation and independent hardware expiry.
+    Level+=(std::clamp(Strength,0.,1.)-Level)*(1.-std::exp(-Dt/(Strength<Level?.023:.057)));
+    Offset+=(std::clamp(Centre,-.035,.035)-Offset)*(1.-std::exp(-Dt/.016));
+    return true;
+}
+void FApexG920::Spring(double Now,double Strength,double Centre){
+    if(!Device||!Feedback||!Device->Effect)return;
+    if(!Response.Update(Now,Armed?Strength:0.,Centre)){
         if(Playing)Device->Effect->Stop();
         Playing=false;NextForce=0;return;
     }
     if(Now<NextForce)return;
-    NextForce=Now+.065;
+    NextForce=Now+.010;
     auto& C=Device->Condition;
-    C.lPositiveCoefficient=C.lNegativeCoefficient=long(Strength>1?5000:Strength*5000);
+    C.lPositiveCoefficient=C.lNegativeCoefficient=long(Response.Level*5000.);
+    C.lOffset=long(Response.Offset*10000.);
     Playing=SUCCEEDED(Device->Effect->SetParameters(&Device->Params,DIEP_TYPESPECIFICPARAMS|DIEP_START));
-    if(!Playing){Device->Effect->Stop();Feedback=false;}
+    if(!Playing){Device->Effect->Stop();Feedback=false;Response={};}
 }
 #ifndef APEX_WHEEL_PROBE
 #include "Windows/HideWindowsPlatformTypes.h"

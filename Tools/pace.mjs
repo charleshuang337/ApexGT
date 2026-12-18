@@ -1,4 +1,4 @@
-// Evaluate the Web planner once at build time. Native code exposes this immutable blob
+// Evaluate the desktop planner once at build time. Native code exposes this immutable blob
 // to the VM at startup. The slices retain Float64 precision wherever the original did.
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync,openSync,writeSync,closeSync,mkdirSync} from 'node:fs';
@@ -25,7 +25,7 @@ function put(a,Type){
 for(const track of ['spa','sarthe','daytona']){
   useCircuit(track);
   for(const v of Object.values(vehicles)){
-    for(const band of [1,.86,.71,.52,.34]){
+    for(const band of [1,.954,.86,.71,.52,.34]){
       const {speeds,time,brakingEnvelope}=planForModel(v,band);
       const offsets=[put(speeds,Float64Array),put(brakingEnvelope,Float64Array),time];
       for(const skill of ['easy','normal','pro'])offsets.push(put(envelope(levels[skill],v,band),Float32Array));

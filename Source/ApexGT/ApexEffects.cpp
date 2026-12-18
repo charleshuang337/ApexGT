@@ -1,6 +1,7 @@
 #include "ApexSession.h"
 #include "Camera/CameraActor.h"
 #include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 using namespace Apex;
 namespace
@@ -15,6 +16,15 @@ struct FQuads
     void Quad(FVector A0,FVector B,FVector C,FVector D0,FColor Tint){
         Points.Append({A0,B,C,D0});
         for(int j=0;j<4;j++)Colors.Add(Tint);
+    }
+    void Strip(FVector A0,FVector B,FVector C,FVector D0,FColor Tint){
+        Quad(A0,B,C,D0,Tint);
+        UVs.Append({FVector2D(0,0),FVector2D(1,0),FVector2D(1,1),FVector2D(0,1)});
+    }
+    void Sheet(FVector A0,FVector B,FVector C,FVector D0,int Segment,double T0,double T1,FColor Tint){
+        Quad(A0,B,C,D0,Tint);
+        const double S0=Segment*2.;
+        UVs.Append({FVector2D(S0,T0),FVector2D(S0+1.,T0),FVector2D(S0+1.,T1),FVector2D(S0,T1)});
     }
     void Puff(FVector P,FVector X,FVector Y,FColor Tint){
         Quad(P-X-Y,P+X-Y,P+X+Y,P-X+Y,Tint);
@@ -171,7 +181,7 @@ void FApexSession::RainEffects()
     const double Rain=Num(Climate,"rain"),Film=Num(Climate,"water");
     if(Rain<.005&&Num(Climate,"mean")<.012){
         for(auto& Rig:Cars)for(auto& Contact:Rig.WheelState)Contact.Discharge=0;
-        Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);return;
+        Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);WaterSheet->SetVisibility(false);return;
     }
     const double T=Str(F,"state")=="ready"?Elapsed:Num(F,"renderTime")+3-Num(F,"count");
     const FVector Eye=Cam->GetActorLocation(),A0=Cam->GetActorForwardVector(),R=Cam->GetActorRightVector(),U=Cam->GetActorUpVector();
@@ -179,7 +189,8 @@ void FApexSession::RainEffects()
     const double Speed=Num(Car,"v");
     const bool TrackShot=Photo.Active||Obj(F,"trackCam").IsValid();
     const FVector Flow=FVector(-123,232,-1150)-(TrackShot?FVector::ZeroVector:Cars[0].Root->GetActorForwardVector()*Speed*100);
-    FQuads Drops,Mist,Trails;
+    FQuads Drops,Mist,Trails,Sheets;
+    if(JetSurface)JetSurface->SetScalarParameterValue("RaceTime",T);
     FRandomStream Rng(8756);
     auto Rand=[&]{return double(Rng.FRand());};
     const int Max=int((LastQuality==0?2100:4200)*Rain);
@@ -192,10 +203,10 @@ void FApexSession::RainEffects()
         const double Life=Rand(),Light=Rand();
         const double Depth=(P-Eye)|A0;
         if(Depth<154||((P-Floor)|N)<0)continue;
-        const FVector D0=Flow*(.006+Life*.0072);
-        const FVector Width=(Flow^(P-Eye)).GetSafeNormal(UE_SMALL_NUMBER,R)*(.21+Depth*.00029);
-        const uint8 Alpha=uint8((22+Light*61)*Sat((Depth-110)/324.));
-        Drops.Quad(P-D0-Width,P-D0+Width,P+Width,P-Width,FColor(177,202,225,Alpha));
+        const FVector D0=Flow*(.0065+Life*.0083);
+        const FVector Width=(Flow^(P-Eye)).GetSafeNormal(UE_SMALL_NUMBER,R)*(.27+Depth*.00034);
+        const uint8 Alpha=uint8((35+Light*90)*Sat((Depth-110)/324.));
+        Drops.Strip(P-D0-Width,P-D0+Width,P+Width,P-Width,FColor(177,202,225,Alpha));
     }
     const auto& Field=Arr(F,"cars");
     for(int i=0;i<Field.Num()&&i<Cars.Num();++i){
@@ -214,25 +225,27 @@ void FApexSession::RainEffects()
             auto& W=Cars[i].WheelState[w];
             const auto& Contact=Wheels[w]->AsArray();
             const double Water=Sat(D(Contact,11)),SpeedFactor=Sat((V0-3.)/43.);
-            W.Discharge=Sat((Water-.022)*1.21*TyreFlow)*SpeedFactor;
+            const double Shoulder=D(Contact,8)>.5?.65:D(Contact,10)>.5?.83:1.;
+            W.Discharge=Sat((Water-.022)*1.21*TyreFlow)*SpeedFactor*Shoulder;
             if(w>=2)Power+=W.Discharge*.5;
         }
         const bool NearHelmet=!i&&!TrackShot&&!LookRear;
         const auto& Recent=Cars[i].History;
-        bool TailWet=Power>.02;
+        const double FloorFlow=Sat(Local*1.33)*Sat((V0-9.)/48.);
+        bool TailWet=Power>.02||FloorFlow>.015;
         if(!TailWet&&V0>3)for(int Prev=Recent.Num()-1;Prev>=0;--Prev){
             const auto& H=Recent[Prev];if(Num(F,"renderTime")-H.T>.63)break;
             if(H.Contact[2].Water>.036||H.Contact[3].Water>.036){TailWet=true;break;}
         }
         if(TailWet){
-            const int Count=LastQuality==0?36:LastQuality==1?70:100;
+            const int Count=LastQuality==0?36:LastQuality==1?78:107;
             const auto& FilmHistory=Cars[i].History;
             for(int k=0;k<Count;++k){
                 const double Phase=k*12.63+i*14.321;
                 const double Unit=Wrap(k*.618034+T*(1.3+.126*FMath::Sin(Phase)),1.);
                 const double Age=Unit*.628,Back=(1.88+Age*V0)*100;
                 const double Side0=k%2?1.:-1.;
-                const bool Central=k%5==0;
+                const bool Central=k%5<2;
                 if(NearHelmet&&Back>516&&LastCam!=4)continue;
                 if(NearHelmet&&LastCam==1&&V0>2)continue;
                 // Position the emitter at its historical rear contact point.
@@ -240,7 +253,7 @@ void FApexSession::RainEffects()
                 FVector Source=P-Fwd*(Back-188);
                 FVector EmitSide=Side,EmitUp=Up,EmitFwd=Fwd;
                 double Released=Cars[i].WheelState[Wheel].Discharge;
-                double FieldPower=Power;
+                double FieldPower=FloorFlow;
                 bool FromTyre=false;
                 if(FilmHistory.Num()>2){
                     int Lo=0,Hi=FilmHistory.Num()-1;
@@ -261,7 +274,7 @@ void FApexSession::RainEffects()
                     }
                 }
                 // Underfloor airflow lifts water in a narrower, higher wake.
-                const double Strength=Central?FieldPower*Sat(V0/53.)*(Open?1.:.76):Released;
+                const double Strength=Central?FieldPower*Sat(V0/51.)*(Open?1.:.71):Released;
                 if(Strength<.012)continue;
                 const double Drift=Age*(151+66*FMath::Sin(Phase))*(.68+.64*Strength);
                 const double Across=Side0*((FromTyre?3.:Central?16.:78.)+Drift)+Age*44*FMath::Sin(Phase*.47+1.8*Age);
@@ -271,8 +284,8 @@ void FApexSession::RainEffects()
                 const double Radius=FMath::Sqrt(Strength)*(.81+.16*FMath::Sin(Phase))*(46.+Age*(Central?738.:585.));
                 const double Mask=Sat((1.-Unit)*2.65)*Sat(.56+Unit*5);
                 const double CameraFade=.15+.85*Sat((FVector::Distance(WorldPos,Eye)-136.)/264.);
-                const double Density=(NearHelmet?.235:.59)*(LastQuality==0?1.44:LastQuality>=2?.75:1.)*CameraFade;
-                const double Opacity=Mask*(.51+.44*FMath::Square(FMath::Cos(Phase)))*Density*Strength;
+                const double Density=(NearHelmet?.141:.415)*(LastQuality==0?1.44:LastQuality>=2?.75:1.)*CameraFade;
+                const double Opacity=Mask*(.56+.39*FMath::Square(FMath::Cos(Phase)))*Density*Strength*(Central?1.06:.90);
                 const double Angle=Phase+Age*(1.2+.82*FMath::Sin(Phase));
                 const FVector X0=R*FMath::Cos(Angle)+U*FMath::Sin(Angle);
                 const FVector Y0=U*FMath::Cos(Angle)-R*FMath::Sin(Angle);
@@ -293,6 +306,65 @@ void FApexSession::RainEffects()
                 const double Rad=W.Radius*(1.-.267*W.Deflation);
                 const FVector Patch=W.Hub-Up*(Rad-W.Compression-2.);
                 const double Bias=w<2?(Open?.81:.54):1.;
+                // The pressure wave at the contact patch first forms a thin sheet.
+                // Each tire has its own depth, width, orientation and discharge.
+                const double Half=Open?(w<2?14.7:19.25):13.1;
+                const double RadiusScale=Sat(Rad/36.);
+                const double Eject=FMath::Min(V0*1.25,FMath::Abs(D(Values,14))*Rad*.01);
+                const double Force=Sat(Eject/62.);
+                const double Slip=Sat(D(Values,7)*.59+FMath::Abs(FMath::Sin(Num(D0,"angle")))*1.14);
+                const bool Near=FVector::DistSquared(W.Hub,Eye)<FMath::Square(2300.);
+                if(Near||LastQuality>0){
+                    const int Rings=Near?(LastQuality>=2?10:7):4;
+                    const double Arc=V0*.79+Eject*.47;
+                    const double Wing=Half*(.68+.25*RadiusScale);
+                    const double Fold=.76+.22*TyreFlow;
+                    const double VelocityWing=V0*(.24+.14*Slip);
+                    const double SprayTime=Num(F,"renderTime");
+                    const double Seed=w*1.51+i*.678;
+                    auto WakePoint=[&](double Fraction,double Fan){
+                        const double Fleck=FMath::Sin(6.5*Fraction-13.*SprayTime+Seed);
+                        const double Span=Fraction*Arc*(.94+.22*Fan+.066*Fleck);
+                        const double Lateral=Wing*(.48+.55*Fan)+Fraction*((.31+.57*Fan)*Half+VelocityWing*Fan);
+                        const double Lift=1.15+Fraction*(5.2+Force*12.+Slip*4.7+Fan*4.3)*Fold+Fraction*Fleck*2.6;
+                        return Patch-Along*(Rad*.31+Span)+Out*Lateral+Up*Lift;
+                    };
+                    for(int ring=0;ring<Rings;++ring){
+                        const double u=double(ring)/Rings,v=double(ring+1)/Rings;
+                        const double Layer=Q*(1.-.28*W.Deflation)*(.68+.23*Force);
+                        const int SeedId=i*4+w;
+                        const FVector P0=WakePoint(u,0.),P1=WakePoint(u,1.),P2=WakePoint(v,1.),P3=WakePoint(v,0.);
+                        Sheets.Sheet(P0,P1,P2,P3,SeedId,u,v,FColor(201,219,235,uint8(241.*Sat(Layer))));
+                    }
+                }
+                // Break up the surface in fine parcels released from both sidewalls.
+                // Age and curl are continuous in simulation time. A locked wheel still
+                // ploughs water to the side but no longer spins a plume off its crown.
+                if(Near&&LastQuality>0){
+                    const int Jets=LastQuality>1?36:23;
+                    for(int j=0;j<Jets;j++){
+                        const double S0=j*31.4189+w*5.73+i*1.86;
+                        const double C0=.5+.5*FMath::Sin(S0*3.27);
+                        const double U0=Wrap(T*(7.17+C0*2.9)+j*.381966+w*.44,1.);
+                        const double Momentum=V0*(.68+.28*C0);
+                        const double Lifetime=.072+.062*C0;
+                        const double Flight=Lifetime*U0,AirLoss=1.-FMath::Exp(-Flight*15.);
+                        const double Direction=j%5?1.:-1.;
+                        const FVector Seat0=Patch+Out*(Direction*Half*(.68+.29*C0))-Along*(Rad*.11)+Up*.5;
+                        const FVector J0=Out*(Direction*Momentum*(4.4+Slip*6.8+C0*7.2))+
+                            Up*((2.6+4.4*C0)*Momentum+64.)-Along*(Momentum*(24.+32.*C0));
+                        const FVector Point=Seat0+J0*(AirLoss/15.)-Up*(490.*Flight*Flight);
+                        const FVector Delta=(J0*(1.-AirLoss)-Up*(980.*Flight))*(.00086+.0019*C0);
+                        const FVector Width=(Delta^(Point-Eye)).GetSafeNormal(UE_SMALL_NUMBER,R)*(.075+.19*C0+.07*U0);
+                        const int Glow=FMath::Clamp(int(238.*Q*(1.-U0*U0)*(.58+.42*C0)),0,246);
+                        Drops.Strip(Point-Width,Point+Width,Point+Width+Delta,Point-Width+Delta,FColor(191,215,233,uint8(Glow)));
+                        if(j%6==0){
+                            const double R0=2.+Flight*117.;
+                            Mist.Puff(Point,R*R0*1.5,U*R0*.72,FColor(213,225,237,uint8(Glow*.32)));
+                        }
+                    }
+                }
+
 
                 for(int n=0;n<Count;++n){
                     const double Tag=3.78*w+2.*i+17.29*n;
@@ -318,7 +390,7 @@ void FApexSession::RainEffects()
                     const FVector Point=Start+Jet*(Drag/22.)-Up*(490.*TimeOfFlight*TimeOfFlight);
                     const FVector Span=R*(.18+.42*Age);
                     const FVector A1=Point+(.0009+.0014*FMath::Abs(FMath::Cos(Tag)))*(Jet*(1.-Drag)-Up*(980.*TimeOfFlight));
-                    Drops.Quad(Point-Span,Point+Span,A1+Span,A1-Span,FColor(199,217,231,uint8(109*Density)));
+                    Drops.Strip(Point-Span,Point+Span,A1+Span,A1-Span,FColor(199,217,231,uint8(109*Density)));
                     if(n%3==0){
                         const double Radius=2.2+8.2*Age;
                         Mist.Puff(Point,R*Radius*1.5,U*Radius,FColor(184,202,217,uint8(64.*Density)));
@@ -351,7 +423,12 @@ void FApexSession::RainEffects()
         }
     }
     if(Test.SkipRain)Shower->SetVisibility(false);else Drops.Render(Shower);
-    if(Test.SkipFogSprites)Spray->SetVisibility(false);else Mist.Render(Spray);
+    if(Test.SkipFogSprites){Spray->SetVisibility(false);WaterSheet->SetVisibility(false);}
+    else{
+        Mist.Render(Spray);
+        if(Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].Contains("nosheet"))WaterSheet->SetVisibility(false);
+        else Sheets.Render(WaterSheet);
+    }
     if(Test.SkipGlints)Glints->SetVisibility(false);else Trails.Render(Glints);
 }
 // Retain wheel-contact history in world space. Particles and wet tyre prints stay

@@ -1,5 +1,6 @@
 #include "ApexSession.h"
 #include "Components/StaticMeshComponent.h"
+#include "ProceduralMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Engine.h"
 #include "InputKeyEventArgs.h"
@@ -94,7 +95,7 @@ void FApexSession::ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors)
         Test.Report+=FString::Printf(TEXT("frames=%d meanFPS=%.2f p50_ms=%.2f p95_ms=%.2f\n"),Test.Costs.Num(),Test.Costs.Num()/Sum,Test.Costs[Test.Costs.Num()/2]*1000,Test.Costs[int(Test.Costs.Num()*.95)]*1000);
     }
     if(!Test.Trace.IsEmpty())FFileHelper::SaveStringToFile(Test.Trace,*(Test.Output/(Name+TEXT(".csv"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-    FFileHelper::SaveStringToFile(Test.Report,*(Test.Output/TEXT("run.txt")));
+    FFileHelper::SaveStringToFile(Test.Report,*(Test.Output/TEXT("run.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     UE_LOG(LogTemp,Display,TEXT("APEX SHOT %s %dx%d"),*Name,W,H);
     ++Test.Shot;Test.Hold=0;Test.Wait=0;Test.Frames=0;
 }
@@ -140,8 +141,56 @@ void FApexSession::TestStep()
         FString Code=TEXT("(()=>{const {race:r,init,act,reset}=apex;init();const run=(t,g=1)=>{for(let k=0;k<t*120;k++)r.step({gas:g,steer:0,brake:0})};");
         const auto SetUpService=TEXT("init({quality:2,options:{vehicle:'ferrari',opponents:3,manual:false}});act('W');run(2.7);r.me.s=6601.98;r.time=130;r.me.v=29;r.togglePit();r.cycleTyre();for(let j=0;j<6200&&r.me.pit.stage!=='box';j++)r.step({gas:1,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No service');");
         WheelPanel=ReleaseThrottle=G920.Panel=false;
-        G920.Disconnect();WheelRow=0;
-        if(Name.StartsWith("pad")){
+        G920.Disconnect();WheelRow=0;WheelRadio=0;WheelChoice=0;WheelMenu=BlockWheelB=false;
+        if(Name.StartsWith("rim")){
+            G920.Connected=G920.Armed=true;
+            Code+=TEXT("init({introVersion:1,quality:1,options:{opponents:3,manual:true,tuning:{sim:true,shift:true}}});act('control:wheel');");
+            if(Name=="rimgrid")Code+=TEXT("init({introVersion:1,controls:{picked:true,mode:'keyboard'}});");
+            if(Name=="rimstart")Code+=TEXT("init({},true);");
+            if(Name=="rimsetup")Code+=TEXT("act('Y');act('weather:drizzle');");
+            if(Name=="rimtune")Code+=TEXT("act('G');act('Y');");
+            if(Name=="rimtrack")Code+=TEXT("act('K');");
+            if(Name=="rimgarage")Code+=TEXT("act('J');");
+            if(Name=="rimdemo")Code+=TEXT("act('O');run(12);");
+            if(Name=="rimcoach")Code+=TEXT("act('U');run(.24);");
+            if(Name=="rimcoachbox")Code+=TEXT("act('U');run(r.solution.duration*.983);");
+            if(Name=="rimcoachtr")Code+=TEXT("act('U');run(r.solution.duration*.786);");
+            if(Name=="rimmoments")Code+=TEXT("act('F7');");
+            if(Name=="rimrace"||Name=="rimtr"||Name=="rimpause"||Name=="rimonly"||Name=="rimorders"){
+                Code+=TEXT("act('W');run(5.55);");
+                if(Name=="rimtr")Code+=TEXT("act('T');");
+                if(Name=="rimorders")Code+=TEXT("act('Tab');");
+            }
+        }else if((Name.StartsWith("wing")&&Name!="wingloss")||Name.StartsWith("filmbox")){
+            const bool Missing=Name=="winglost",Booked=Name=="wingbook",GT=Name=="winggt";
+            const auto TrackName=Name=="wingday"?TEXT("daytona"):Name=="wingle"?TEXT("sarthe"):TEXT("spa");
+            const int Entry=Name=="wingday"?3653:Name=="wingle"?12978:6652;
+            const double Lateral=Name=="wingday"?-8.81:Name=="wingle"?7.52:5.65;
+            Code+=FString::Printf(TEXT("init({introVersion:1,quality:2,options:{vehicle:'%s',opponents:0,manual:true,track:'%s',laps:4,wear:false}});r.count=0;r.state='running';r.time=91;Object.assign(r.me,{s:%d,v:17,x:%.3f,aim:%.3f});r.me.damage.front=%.2f;r.me.damage.nose=.18;r.cycleTyre();"),
+                GT?TEXT("499p"):TEXT("ferrari"),TrackName,Entry,Lateral,Lateral,Missing?1.:Booked?.11:.51);
+            if(Booked)Code+=TEXT("act('T');act('6');");
+            if(Name.StartsWith("filmbox")){
+                IFileManager::Get().MakeDirectory(*(Test.Output/Name),true);Sound.OutputTap.Reset();
+                Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;Test.MovieFrames=360;
+            }
+            if(Name!="filmboxgate")Code+=TEXT("run(.1);if(r.me.pit.stage!=='entry')throw Error('No direct entry');");
+            if(Name!="wingentry"&&Name!="filmboxgate"){
+                Code+=TEXT("for(let k=0;k<15000&&r.me.pit.stage!=='box';k++)r.step({gas:0,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No box');");
+                if(Name=="filmboxswap"){Test.MovieFrames=856;}
+                else if(Name=="wingdelay")Code+=TEXT("run(.5);");
+                else{
+                   const double WorkTime=Name=="wingtyre"?1.15:Name=="wingpull"||Missing?4.17:Name=="wingbare"?5.6:
+                       Name=="wingdone"?9.25:Name=="wingclear"?10.48:Name=="winglift"?2.91:7.54;
+                   Code+=FString::Printf(TEXT("run(r.me.pit.delay+%.4f);"),WorkTime);
+                }
+            }
+        }else if(Name.StartsWith("drizzle")){
+            Code+=TEXT("act('Y');act('weather:drizzle');");
+            if(Name!="drizzlesetup")Code+=TEXT("act('confirm');");
+            if(Name=="drizzlerace")Code+=TEXT("act('W');run(6.01);");
+            if(Name=="drizzlecab")Code+=TEXT("act('C');act('W');run(5.47);");
+            if(Name=="drizzlewheel")Code+=TEXT("act('F4');act('F4');act('O');run(14.21);");
+        }else if(Name.StartsWith("pad")){
             // All hardware values are injected. No DirectInput acquisitions or
             // force-feedback effects are made while the verifier owns this session.
             Code+=TEXT("init({introVersion:1,quality:1,options:{opponents:3,manual:true,tuning:{sim:true,shift:true}}});");
@@ -209,6 +258,20 @@ void FApexSession::TestStep()
             if(Name=="curbdata")Code+=TEXT("r.me.s=1532;r.me.x=7.34;");
             if(Name=="concretedata")Code+=TEXT("r.me.s=1530;r.me.x=-9.58;");
             Code+=TEXT("run(.01);");
+        }else if(Name.StartsWith("wetlab")){
+            const bool Closed=Name.Contains("gt"),Off=Name.Contains("aside"),Dry=Name.Contains("dry"),Residual=Name.Contains("residual");
+            const bool SeatView=Name.Contains("visor")||Name.Contains("wind")||Residual;
+            const bool Solo=Name.Contains("single")||Name.Contains("solo")||Name.Contains("wheel")||Name.Contains("rear")||Name.Contains("park")||Residual;
+            const int View=SeatView?1:Name.Contains("wheel")?4:Name.Contains("rear")?5:0;
+            HideUI=true;
+            Code+=FString::Printf(TEXT("init({quality:2,introVersion:1,cam:%d,options:{vehicle:'%s',manual:false,opponents:%d,weather:'%s',compound:'%s',light:'%s'}});r.state='running';r.count=0;r.time=18;r.cars.forEach((c,k)=>Object.assign(c,{s:1450+k*20,v:54,gear:4,rpm:8000,x:k*%.1f,aim:k*%.1f}));"),View,Closed?TEXT("499p"):TEXT("ferrari"),
+                Solo?0:1,Dry?TEXT("clear"):TEXT("rain"),Dry?TEXT("medium"):Name.Contains("inter")?TEXT("inter"):TEXT("wet"),
+                Name.Contains("dusk")?TEXT("sunset"):TEXT("day"),Off?5.7:0.,Off?5.7:0.);
+            if(Name.Contains("park"))Code+=TEXT("r.me.v=0;r.me.gear='N';");
+            else Code+=TEXT("for(let j=0;j<67;j++)r.step({gas:.42,brake:0,steer:0});");
+            if(Residual)Code+=TEXT("r.climate.rain=r.climate.edge=r.climate.line=r.climate.mean=0;for(let j=0;j<36;j++)r.step({gas:.45,steer:0,brake:0});");
+            if(Name.Contains("late"))Code+=TEXT("for(let j=0;j<23;j++)r.step({gas:.25,brake:0,steer:0});");
+            if(Name.Contains("stopped"))Code+=TEXT("act('P');");
         }else if(Name.StartsWith("charge")){
             const auto Id=Name.Contains("gt")?TEXT("gt3rs"):TEXT("ferrari");
             const bool Seat=Name.Contains("seat")||Name.Contains("wet");
@@ -283,7 +346,17 @@ void FApexSession::TestStep()
             Sound.OutputTap.Reset();
             Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
             Test.MovieFrames=300;
-            if(Name.StartsWith("filmknuckle")){
+            if(Name=="filmdrizzle"){
+                Code+=TEXT("init({introVersion:1,quality:2,cam:1,options:{weather:'drizzle',compound:'inter',vehicle:'ferrari',manual:false,laps:1}});act('O');run(12.8);");
+                Test.MovieFrames=300;HideUI=true;
+            }else if(Name.StartsWith("filmwash")){
+                HideUI=true;Test.MovieFrames=300;
+                const int View=Name.Contains("rear")?5:Name.Contains("wheel")?4:Name.Contains("pack")?0:1;
+                Code+=FString::Printf(TEXT("init({quality:2,cam:%d,options:{vehicle:'%s',track:'spa',manual:false,opponents:7,weather:'rain',compound:'wet',light:'%s'}});"),
+                    View,Name.Contains("gt")?TEXT("499p"):TEXT("ferrari"),Name.Contains("rear")?TEXT("sunset"):TEXT("day"));
+                if(View>=4)Code+=TEXT("act('O');act('I');run(10.27);");
+                else Code+=TEXT("act('W');run(3.1);");
+            }else if(Name.StartsWith("filmknuckle")){
                 Test.MovieFrames=174;HideUI=true;
                 Code+=TEXT("init({mode:'time',quality:2,options:{manual:false,tuning:{sim:true,shift:true}}});r.state='running';r.time=20;r.count=0;Object.assign(r.me,{s:1461,v:20,gear:1,rpm:9200});act('F8');");
             }else if(Name.StartsWith("filmcharge")){
@@ -632,6 +705,17 @@ void FApexSession::TestStep()
         if(Frame>=0){
             Test.StepSeconds=1./60;
             if(Frame==0){Sound.OutputTap.Reset();Sound.ServiceHead=-1;}
+            if(Name.StartsWith("filmwash")){
+                Gas=Frame<149?.92:Frame<215?.475:.18;Brake=Frame>215?.66:0.;
+                if(Frame>0)Test.Report+=FString::Printf(TEXT("water %s %d %.4f %.4f %.4f %.4f %.4f %.4f\n"),*Name,Frame-1,
+                    Num(Obj(F,"climate"),"rain"),Num(Obj(F,"climate"),"spray"),Num(Obj(F,"climate"),"screen"),Num(Car,"film"),
+                    Cars[0].WheelState[0].Discharge,Cars[0].WheelState[2].Discharge);
+            }
+            if(Name.StartsWith("filmbox")&&Frame>0){
+                const auto Job=Obj(Car,"pit");
+                Test.Report+=FString::Printf(TEXT("job %s %d %.4f %.4f %s:%s %.3f %.3f\n"),*Name,Frame-1,
+                    Num(Job,"delay"),Num(Job,"remain"),*Str(Job,"stage"),*Str(Job,"phase"),Num(Obj(Car,"damage"),"front"),Num(Obj(Car,"damage"),"nose"));
+            }
             if(Name.StartsWith("filmknuckle")){
                 Gas=.86;
                 if(Frame==27||Frame==76||Frame==144)Pending.Add("E");
@@ -734,6 +818,27 @@ void FApexSession::TestStep()
         }
         Test.Report+=FString::Printf(TEXT("%s  %s forearms at 29.5 cm %d\n"),Sleeves==2?TEXT("PASS"):TEXT("FAIL"),*Name,Sleeves);
     }
+    if(Name.StartsWith("wetlab")&&Test.Hold==29&&Cars.Num()){
+        const auto WetConditions=Obj(F,"climate");
+        const double Plume=Num(WetConditions,"spray"),Wetness=Num(Car,"film"),Lenses=Num(WetConditions,"screen");
+        int Jets=0;
+        for(const auto& Spring:Cars[0].WheelState)if(Spring.Discharge>.06)Jets++;
+        const bool Dry=Name.Contains("dry"),Stopped=Name.Contains("park"),Residual=Name.Contains("residual");
+        const bool Paused=Name.Contains("stopped");
+        const bool Expects=!Dry&&!Stopped&&!Residual;
+        bool Good=Jets==(Expects?4:0);
+        if(Dry)Good=Good&&Lenses==0&&Plume==0&&Wetness==0;
+        else if(Residual)Good=Good&&Lenses>.3&&Wetness>.4&&Num(WetConditions,"rain")==0;
+        else if(Stopped)Good=Good&&Lenses>.5&&Plume<.01;
+        else if(Name.Contains("aside"))Good=Good&&Plume<.23;
+        else if(Name.Contains("pack"))Good=Good&&Plume>.25;
+        if(Paused)Good=Good&&Str(F,"state")=="paused";
+        const bool Sheet=WaterSheet&&WaterSheet->IsVisible();
+        if(Name.Contains("nosheet"))Good=Good&&!Sheet;
+        else Good=Good&&Sheet==Expects;
+        Test.Report+=FString::Printf(TEXT("%s  %s jets %d sheet %d wake %.4f screen %.4f film %.4f\n"),
+            Good?TEXT("PASS"):TEXT("FAIL"),*Name,Jets,int(Sheet),Plume,Lenses,Wetness);
+    }
     if(Name.StartsWith("charge")&&Test.Hold==9){
         const bool Expected=!(Name.Contains("gt")||Name.Contains("empty")||Name.Contains("coast"));
         const bool Live=Yes(Car,"boost");
@@ -829,6 +934,57 @@ void FApexSession::TestStep()
                 Good?TEXT("PASS"):TEXT("FAIL"),*Name,Num(F,"gas"),Num(Car,"brake"),*Str(F,"gear"),int(Yes(Car,"boost")));
         }
     }
+    if(Name.StartsWith("rim")){
+        if(Test.Hold==5){
+            unsigned int Press=0;
+            if(Name=="rimpause"||Name=="rimoptions")Press=1024;
+            if(Name=="rimphoto")Dispatch("F5");
+            if(Name=="rimonly")Press=128;
+            if(Name=="rimcontrol")Press=64;
+            if(Name=="rimtr")WheelRadio=5;
+            if(Name=="rimcoachtr")Press=4096;
+            if(Press){G920.Pressed=G920.Held=Press;SampleWheel();G920.Pressed=G920.Held=0;}
+        }
+        if(Test.Hold==14){
+            bool Good=!G920.Device&&RimMode()&&Yes(Obj(F,"controls"),"prompts");
+            if(Name=="rimpause"||Name=="rimonly")Good&=RimOverlay()&&Str(F,"state")=="paused";
+            if(Name=="rimcontrol")Good&=WheelPanel;
+            if(Name=="rimphoto")Good&=Photo.Active;
+            if(Name=="rimoptions")Good&=RimOverlay()&&WheelMenu;
+            if(Name=="rimtr")Good&=WheelRadio==5&&Yes(F,"radio");
+            Test.Report+=FString::Printf(TEXT("%s  %s wheel prompts=%d overlay=%d station=%d\n"),
+               Good?TEXT("PASS"):TEXT("FAIL"),*Name,int(RimMode()),int(RimOverlay()),WheelRadio);
+        }
+    }
+    if(Name.StartsWith("drizzle")&&Test.Hold==15){
+        const auto Options=Obj(F,Name=="drizzlesetup"?"draft":"options");
+        const bool Valid=Str(Options,"weather")=="drizzle"&&Str(Options,"compound")=="inter"&&
+            (Name=="drizzlesetup"||FMath::Abs(Num(Obj(F,"climate"),"water")-.36)<.001);
+        Test.Report+=FString::Printf(TEXT("%s  %s fixed light rain and I tyres\n"),Valid?TEXT("PASS"):TEXT("FAIL"),*Name);
+    }
+    if(Name.StartsWith("wing")&&Name!="wingloss"&&Test.Hold==16){
+        const auto Pit=Obj(Car,"pit"),Loss=Obj(Car,"damage");
+        const auto Phase=Str(Pit,"phase");
+        const double Delay=Num(Pit,"delay");
+        const bool Booked=Name=="wingbook",Early=Name=="wingentry",Complete=Name=="wingclear";
+        bool Valid=FMath::Abs(Num(Loss,"nose")-.18)<.001&&
+            (Booked?Delay==0&&!Yes(Pit,"unscheduled"):Delay>=1&&Delay<=3&&Yes(Pit,"unscheduled"));
+        const auto Wing=Cars[0].Parts.FindByPredicate([](const FPart& P){return P.Role=="nose";});
+        const bool Active=PitShop.Root&&!PitShop.Root->IsHidden();
+        Valid&=Wing&&Active==(!Early&&!Complete&&Name!="wingdelay");
+        if(!Early&&!Complete){
+            Valid&=Yes(Pit,"replacingWing")&&FMath::Abs(Num(Pit,"duration")-Delay-10.4)<.001;
+            if(Name=="wingdelay")Valid&=Phase=="waitingCrew";
+            if(Name=="wingtyre")Valid&=Phase=="tyres";
+            if(Name=="wingpull")Valid&=Phase=="remove"&&Wing&&Wing->Mesh->GetRelativeLocation().X>92;
+            if(Name=="wingbare"||Name=="winglost")Valid&=Wing&&!Wing->Mesh->IsVisible();
+            if(Name=="wingfit")Valid&=Phase=="replace"&&Wing&&Wing->Mesh->IsVisible()&&Wing->Mesh->GetRelativeLocation().X>92;
+            if(Name=="wingdone")Valid&=Phase=="lock"&&Wing&&Wing->Mesh->IsVisible()&&FMath::Abs(Wing->Mesh->GetRelativeLocation().X)<1.;
+        }
+        if(Complete)Valid&=Num(Loss,"front")==0&&I(Pit,"count")==1&&Str(Car,"stage")!="box";
+        Test.Report+=FString::Printf(TEXT("%s  %s crew=%d delay=%.3f job=%s wing=%.2f nose=%.2f\n"),
+            Valid?TEXT("PASS"):TEXT("FAIL"),*Name,int(Active),Delay,*Phase,Num(Loss,"front"),Num(Loss,"nose"));
+    }
     if(Name=="controls")InputCheck();
     if((Name=="sprayleft"||Name=="sprayright")&&Test.Hold==33){
         for(int j=0;j<4;++j){
@@ -838,7 +994,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?473:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?492:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -1005,6 +1161,16 @@ void FApexSession::InputCheck()
     case 465:TestValue(WheelPanel&&State=="paused","G920 View opens paused settings");G920.Pressed=2;SampleWheel();break;
     case 467:TestValue(!WheelPanel&&State=="paused","G920 B exits wheel controls");Dispatch("home");break;
     case 469:TestValue(State=="ready","return to grid after G920 keys");break;
+    case 471:Dispatch("rearAxle");break;
+    case 473:TestValue(I(F,"cam")==5,"rear wheel camera");Dispatch("rearAxle");break;
+    case 475:TestValue(I(F,"cam")==0,"rear view restores chase");Dispatch("control:wheel");break;
+    case 477:Dispatch("start");break;
+    case 479:G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=1024;SampleWheel();break;
+    case 481:TestValue(State=="paused"&&!G920.Device,"G920 Xbox button opens menu");G920.Connected=true;G920.Held=1024;G920.Pressed=0;SampleWheel();break;
+    case 483:TestValue(State=="paused","held Xbox does not double toggle");G920.Connected=true;G920.Pressed=1024;SampleWheel();break;
+    case 485:TestValue(State=="countdown"||State=="running","Xbox returns to track");Dispatch("home");break;
+    case 487:Dispatch("control:keyboard");break;
+    case 489:TestValue(!G920.Device&&!G920.Connected,"wheel disconnected after menu test");break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

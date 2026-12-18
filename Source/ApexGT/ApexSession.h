@@ -211,7 +211,13 @@ struct FApexSession
     double Gas=0,Brake=0,Steer=0;
     FApexG920 G920;
     bool WheelPanel=false,ReleaseThrottle=false;
-    int WheelRow=0,WheelRadio=0;
+    int WheelRow=0,WheelRadio=0,WheelChoice=0;
+    bool WheelMenu=false,BlockWheelB=false;
+    bool RimOverlay() const;
+    struct FRimCommand { FString Caption,Action; };
+    TArray<FRimCommand> WheelCommands() const;
+    bool RimMode() const;
+    void SelectRimCommand(int Index);
     void SampleWheel();
     bool WheelDock() const;
     bool Boost=false,Rewind=false;
@@ -242,6 +248,8 @@ struct FApexSession
     TStrongObjectPtr<UTexture2D> WaterTexture,InterTread,WetTread;
     UProceduralMeshComponent* Tracks=nullptr;
     UProceduralMeshComponent* Shower=nullptr;
+    UProceduralMeshComponent* WaterSheet=nullptr;
+    UMaterialInstanceDynamic* JetSurface=nullptr;
     UProceduralMeshComponent* Spray=nullptr;
     UProceduralMeshComponent* Glints=nullptr;
     AActor* Host=nullptr;
@@ -265,7 +273,8 @@ struct FApexSession
     UProceduralMeshComponent* Sparks=nullptr;
     UProceduralMeshComponent* Smoke=nullptr;
     TArray<Apex::FRig> Cars;
-    Apex::FRig Road,Stage,DisplayCar;
+    Apex::FRig Road,Stage,DisplayCar,PitShop;
+    void ServicePeople(Apex::FRig& Rig,const Apex::J& Pit,bool Open);
     AActor* Studio=nullptr;
     TArray<USceneComponent*> StudioLights;
     struct FLamp { double S;FVector Position;FRotator Aim; };

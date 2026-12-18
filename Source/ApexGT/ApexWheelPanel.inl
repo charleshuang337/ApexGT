@@ -27,7 +27,7 @@ void FBoard::DrawWheelPanel(bool Small)
         Box(X,Y,W,147,Fade(Ink,.88),5);Box(X,Y,4,147,Tint,5);
         Label("G920",X+20,Y+24,21,White,1);
         Disk({X+100,Y+24},3.7,Tint,12);Label(Status,X+113,Y+24,16,Tint);
-        Label("F9",X+W-20,Y+24,15,Soft,0,1);
+        Label(Rim()?"G920":"F9",X+W-20,Y+24,15,Soft,0,1);
         Box(X+20,Y+45,W-40,1,Stroke);
         Label(TEXT("转向"),X+20,Y+66,15,Soft);AxisBar(X+77,Y+63,171,5);
         Label(Readout,X+W-20,Y+66,16,White,0,1,92);
@@ -49,10 +49,10 @@ void FBoard::DrawWheelPanel(bool Small)
     Button(469,155,293,57,TEXT("G920 方向盘"),"control:wheel","",false,Wheel);
     if(S.WheelRow==0)Box(Wheel?469:165,209,293,3,Red);
     auto Row=[&](int n,const FString& Name,const FString& Value,const FString& Field){
-        const double Y=228+(n-1)*55;
+        const double Y=228+(n-1)*(Wheel?49:55);
         const bool Focus=S.WheelRow==n;
-        Box(165,Y,597,51,Focus?RGB(0x253748):RGB(0x131e2c));
-        if(Focus)Box(165,Y,4,51,Red);
+        Box(165,Y,597,Wheel?46:51,Focus?RGB(0x253748):RGB(0x131e2c));
+        if(Focus)Box(165,Y,4,Wheel?46:51,Red);
         Label(Name,186,Y+25,18,Focus?White:Soft,0,0,273);
         Button(465,Y+5,46,41,"<",TEXT("control:")+Field+":-1");
         Button(707,Y+5,46,41,">",TEXT("control:")+Field+":1");
@@ -66,6 +66,7 @@ void FBoard::DrawWheelPanel(bool Small)
         Row(5,TEXT("中心死区"),FString::Printf(TEXT("%.1f°"),Num(Cfg,"dead")),"dead");
         Row(6,TEXT("G HUB 总转角"),Dig(I(Cfg,"source"))+TEXT("°"),"source");
         Row(7,TEXT("换挡拨片"),Reverse?TEXT("左升 · 右降"):TEXT("左降 · 右升"),"swap");
+        Row(8,TEXT("抓地力反馈强度"),!Rumble?Cn(TEXT("已禁用")):Dig(I(Cfg,"feedback"))+"%","feedback");
         Label(TEXT("缩小有效角度，同一弯道需要转动的幅度更小。"),169,640,16,White);
         Label(TEXT("G HUB 总转角请与驱动设置一致。键盘仍可使用。"),169,676,16,Soft,2);
         if(I(Cfg,"source")<I(Inputs,"range"))
@@ -120,7 +121,7 @@ void FBoard::DrawWheelPanel(bool Small)
     }
     Label(TEXT("方向盘按键"),792,506,20,White);
     const FString Feedback=!Connected?TEXT("请连接方向盘并打开 G HUB"):!Ready?TEXT("三个踏板都回零后可驾驶"):
-        !Wheel?TEXT("选择方向盘配置后可用"):!Rumble?TEXT("回正力关闭"):D.Feedback?TEXT("回正力就绪"):TEXT("仅输入 · 无回正力");
+        !Wheel?TEXT("选择方向盘配置后可用"):(!Rumble||I(Cfg,"feedback")==0)?TEXT("力反馈关闭"):D.Feedback?TEXT("回正力就绪"):TEXT("仅输入 · 无回正力");
     Label(Feedback,1432,506,16,Tint,2,1,387);
     auto Key=[&](double X,double Y,const FString& Code,const FString& Name,int Bit,Col Color){
         const bool Down=D.Connected&&(D.Held&(1u<<Bit));
@@ -135,8 +136,43 @@ void FBoard::DrawWheelPanel(bool Small)
     Key(1123,554,TEXT("右拨片"),Reverse?TEXT("手动降挡"):TEXT("手动升挡"),4,Soft);
     Key(1123,598,TEXT("左拨片"),Reverse?TEXT("手动升挡"):TEXT("手动降挡"),5,Soft);
     Key(1123,642,"VIEW",TEXT("控制设置 / 后视"),6,Soft);
-    Key(1123,686,"MENU",TEXT("暂停 / 继续"),7,Soft);
+    Key(1123,686,"XBOX",TEXT("菜单 / 继续   ·   同 MENU"),D.Held&128?7:D.Held&2048?11:10,Soft);
     Box(165,735,1269,1,Stroke);
     Label(TEXT("十字键选择和调整    ·    立即保存    ·    检查踏板时不会发车"),169,791,17,Soft,2,0,825);
     Button(1150,758,281,65,TEXT("返回"),"wheelClose","ESC",true);
+}
+
+// The same command list drives focus, click regions and wheel dispatch.
+void FBoard::DrawRimMenu(){
+    const bool Grid=State=="ready";
+    Backdrop(Fade(Ink,.82));
+    constexpr double X=180,Y=70,W=1240,H=760;
+    Box(X,Y,W,H,Panel);Box(X,Y,W,4,Red);
+    Label(Grid?TEXT("发车区菜单"):TEXT("比赛暂停"),228,132,36);
+    Label(Str(T,"code")+TEXT("     /     ")+Str(V,"name"),226,178,17,Soft,2,0,492);
+    Label("G920",1346,137,27,White,1,1);
+    Disk({1367,136},5,S.G920.Armed?Green:Gold,16);
+    Label(TEXT("方向盘操作"),1338,183,17,Soft,0,1);
+    const auto Items=S.WheelCommands();
+    const int Selected=FMath::Clamp(S.WheelChoice,0,Items.Num()-1);
+    const double Dy=FMath::Min(53.,509./Items.Num());
+    for(int j=0;j<Items.Num();j++){
+        const double Y0=215+j*Dy;
+        const bool Hot=Hit(222,Y0,430,Dy-3,TEXT("rim:")+Dig(j)),On=j==Selected;
+        Box(222,Y0,430,Dy-3,On?Red:Hot?RGB(0x304254):RGB(0x172334));
+        if(On){Box(222,Y0,4,Dy-3,White);RimGlyph(601,Y0+Dy*.5-1,"A",27);}
+        Label(Items[j].Caption,246,Y0+Dy*.5-2,18,On?White:Soft,0,0,344);
+    }
+    const bool Swap=Yes(Obj(Obj(F,"controls"),"wheel"),"swap");
+    const FString Command[]={TEXT("转向"),TEXT("油门 / 制动"),TEXT("手动升挡"),TEXT("手动降挡"),TEXT("切换视角"),TEXT("按住后视"),TEXT("按住回溯"),TEXT("车队电台 TR"),TEXT("车辆数据"),TEXT("选择轮胎"),TEXT("预约或取消进站"),TEXT("建议走线"),TEXT("回到赛道"),TEXT("排名与圈速"),Yes(V,"manualERS")?TEXT("按住释放 ERS"):TEXT("控制设置"),TEXT("暂停与继续")};
+    const FString Buttons[]={TEXT("盘面"),TEXT("踏板"),Swap?TEXT("左拨片"):TEXT("右拨片"),Swap?TEXT("右拨片"):TEXT("左拨片"),"Y","VIEW","B","_U","_R","_L","_D","A","LSB","RSB",Yes(V,"manualERS")?"X":"VIEW","XBOX"};
+    for(int j=0;j<16;j++){
+        const double X0=705+340*(j/8),Y0=244+58*(j%8);
+        RimGlyph(X0,Y0,Buttons[j],74,White,27);
+        Label(Command[j],X0+94,Y0,18,White,0,0,223);
+        Box(X0,Y0+29,307,1,Stroke);
+    }
+    Box(223,746,1155,1,Stroke);
+    Label(TEXT("十字键选择   /   A 确认   /   B 返回"),226,786,17,Soft);
+    Label(TEXT("Xbox 键或 MENU 返回   /   VIEW 控制设置"),1372,786,17,Soft,0,1);
 }

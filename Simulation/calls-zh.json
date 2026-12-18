@@ -1,4 +1,9 @@
 {
+  "wingBooked": "收到，已安排进站更换前翼。",
+  "wingReady": "新前翼已备好。",
+  "wingLocked": "维修方案已锁定，请等出站后再调整。",
+  "noWing": "取消换翼，保留换胎安排。",
+  "latePit": "下次进站请提前告诉我们！车组还没就位，这次停车要久一点。",
   "myLap": "你上圈用时",
   "frontLap": "前车上圈",
   "leadingCar": "领跑的前车，上圈",
@@ -31,5 +36,15 @@
   "tutorialWeather": "按 G 可以在赛前选择天气。动态模式下，赛车线会比线外更快变干。",
   "tutorialBox": "按 V 选择轮胎，按 B 预约或取消进站。",
   "tutorialAero": "车速越快，气流提供的下压力越大。低速过弯要更早减速。",
-  "tutorialSplitter": "前部气动件损坏，可以进站更换。车头结构严重损坏会退赛。"
+  "tutorialSplitter": "前部气动件损坏，可以进站更换。车头结构严重损坏会退赛。",
+  "wheelSight": "按 Y 切换车外和驾驶舱视角。按右拨片查看轮侧。",
+  "wheelERS": "踩下油门，再按住 X 放电。制动时可以回收电量。",
+  "wheelData": "十字键向右，查看四条轮胎和车辆损伤。",
+  "wheelRadio": "十字键向上打开车队电台。用方向键选择，按 A 提问。",
+  "wheelWeather": "在发车区选择赛道天气。小雨适合半雨胎。",
+  "wheelBox": "十字键向左选胎，向下预约或取消进站。",
+  "wheelPitConfirm": "十字键向下，确认进站。",
+  "wheelCancelBox": "十字键向下可以取消预约。",
+  "wheelPitAfter": "请用十字键向下预约进站。",
+  "wheelGrip": "在刹车点前减速，转向时逐步松开制动踏板。"
 }

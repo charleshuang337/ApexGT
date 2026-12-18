@@ -64,10 +64,14 @@ if ($Task -in "build","shipping","develop") {
         & $editor $project -game @common @checks @Extra
     }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($Task -eq "check" -and (Test-Path -LiteralPath "$base\Saved\Logs\ApexGT.log")) {
+        $bad=Select-String -LiteralPath "$base\Saved\Logs\ApexGT.log" -Pattern 'Failed to compile Material /Game/|LogShaderCompilers: Error:|Failed to find shader map for /Game/' | Select-Object -First 3
+        if ($bad) {throw ("Invalid game material in editor capture: "+($bad.Line -join ' '))}
+    }
     if (!(Test-Path -LiteralPath $reportPath) -or (Get-Item -LiteralPath $reportPath).LastWriteTimeUtc.Ticks -le $previousReport) {
         throw "No fresh ApexGT test report"
     }
-    $report=@(Get-Content -LiteralPath $reportPath)
+    $report=@(Get-Content -LiteralPath $reportPath -Encoding UTF8)
     if ($report -match '^FAIL\s| ERROR ') { throw "ApexGT test failure in Checks\run.txt" }
     $expected=if ($Scenario -eq "fleet") {111} elseif ($Scenario -eq "tour"){18} else {($Scenario -split '[+,]').Count}
     if (@($report -match '^[a-zA-Z0-9_]+ \d+x\d+ OK ').Count -ne $expected){throw "Incomplete ApexGT test report"}
