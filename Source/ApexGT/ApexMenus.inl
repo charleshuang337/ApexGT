@@ -1,3 +1,92 @@
+void FBoard::DrawMoments(){
+    const TCHAR* Title[]={TEXT("一条直道，极速争锋"),TEXT("倾角弯道，并肩而行"),TEXT("追到最后一米")};
+    const TCHAR* Scene[]={TEXT("斯帕    /    F1"),TEXT("戴通纳    /    MUSTANG"),TEXT("萨尔特    /    499P")};
+    const TCHAR* Note[]={TEXT("跟住尾流，抽头超车，再回到赛车线。"),TEXT("贴着对手的外侧，留出一辆车的空间。"),TEXT("过最后一组弯，抢在前车之前冲线。")};
+    if(Menu=="moments"){
+        Backdrop(Fade(Ink,.91));
+        Gradient(Left,Top,Wide,370,Fade(Panel2,.88),Fade(Panel,0),true);
+        Insignia(66,53,.94);Box(256,38,1,27,Stroke);
+        Label(TEXT("实战演示"),277,53,22);
+        Button(1338,32,192,46,TEXT("返回发车区"),"back","ESC");
+        Box(67,101,1464,1,Stroke);
+        Label(TEXT("选择对决"),67,152,39);
+        Label(TEXT("左右选择     /     回车观看     /     空格驾驶"),1528,157,18,Soft,2,1);
+        for(int k=0;k<3;k++){
+            const bool On=k==I(F,"menu");
+            const double X=69+496*k,Y=213,W=467,H=470;
+            const bool Over=Hit(X,Y,W,H,TEXT("moment:")+Dig(k));
+            const auto Bg=On?RGB(0x1a293b):Over?RGB(0x1d2a3b):RGB(0x121c2a);
+            Box(X,Y,W,H,Bg);
+            auto& Preview=S.Posters[3+k];
+            if(Preview.IsValid()&&Preview->GetResource()){
+                Flush();
+                FCanvasTileItem Item(Convert(Pt(X,Y)),Preview->GetResource(),Pt(W*SX,263*SX),FLinearColor::White);
+                Item.BlendMode=SE_BLEND_Opaque;Canvas->DrawItem(Item);
+            }
+            Gradient(X,Y,W,102,Fade(Ink,.9),Fade(Ink,0),true);
+            Gradient(X,Y+198,W,66,Fade(Ink,0),Bg,true);
+            Label(Two(k+1),X+25,Y+36,28,White,3);
+            Label(Scene[k],X+W-24,Y+36,18,White,0,1,W-95,true);
+            Label(Title[k],X+25,Y+306,31,White,0,0,W-48);
+            Label(Note[k],X+26,Y+361,19,Soft,2,0,W-52);
+            Box(X+26,Y+400,W-52,1,Stroke);
+            Label(k==0?TEXT("尾流与超车"):k==1?TEXT("弯中控线"):TEXT("冲线时机"),X+26,Y+433,18,On?Green:Soft);
+            Label(k==0?"6.5 S":k==1?"4.4 S":"4.8 S",X+W-26,Y+433,20,White,3,1);
+            Frame(X,Y,W,H,On?Red:Over?Soft:Stroke,On?2:1);
+            Box(X,Y,W,4,On?Red:Fade(White,.13));
+        }
+        Label(TEXT("观看时按回车，随时接管赛车"),69,756,24);
+        Label(TEXT("使用预设起步位置和车速，驾驶成绩不计入个人纪录。"),69,803,18,Muted,2);
+        Button(906,748,283,68,TEXT("直接驾驶"),"take","SPACE");
+        Button(1207,748,316,68,TEXT("观看演示"),"watch","ENTER",true);
+        return;
+    }
+    const auto M=Obj(F,"moment");
+    const int Id=FMath::Clamp(I(M,"id"),0,2),Rank=I(F,"rank");
+    const bool Driving=Yes(M,"drive"),Done=Menu=="momentend",Frozen=!Done&&State=="paused";
+    const double Lead=Num(M,"advantage");
+    const auto Diff=FString::Printf(TEXT("%s %.1f M"),Lead<0?TEXT("落后"):TEXT("领先"),FMath::Abs(Lead));
+    Gradient(Left,Top,Wide,166-Top,Fade(Ink,.85),Fade(Ink,0),true);
+    Gradient(Left,716,Wide,184-Top,Fade(Ink,0),Fade(Ink,.92),true);
+    Box(61,45,58,52,Driving?Green:Red,6);
+    Label(Two(Id+1),93,71,26,Driving?Ink:White,3,.5);
+    Label(Title[Id],146,55,27,White,0,0,442,true);
+    Label(Scene[Id],147,91,17,Soft,0,0,436,true);
+    Label(Driving?TEXT("驾驶中"):TEXT("实战演示"),1537,54,21,Driving?Green:White,0,1,220,true);
+    Label(TEXT("C / F4   切换视角"),1537,90,17,Soft,0,1,260,true);
+    if(Done||Frozen){
+        Gradient(Left,542,Wide,358-Top,Fade(Ink,0),Fade(Ink,.99),true);
+        const bool Crossed=Num(C,"finish")>0.;
+        const auto Status=Frozen?Cn(TEXT("已暂停")):State=="retired"?Cn(TEXT("退赛")):
+            (Crossed?Cn(TEXT("冲线")):Id==2?Cn(TEXT("未冲线")):Cn(TEXT("对决结束")))+TEXT("    /    P")+Dig(Rank);
+        Label(Status,62,678,23,Green,0,0,660,true);
+        FString Result=Diff;
+        if(Id==2&&Crossed){
+            double Delta=Num(M,"gap");
+            Result=Delta==0.?(Rank==1?TEXT("率先冲线"):TEXT("同时冲线")):
+                FString::Printf(TEXT("%s %.3f 秒"),Delta<0?TEXT("领先"):TEXT("落后"),FMath::Abs(Delta));
+        }
+        if(Frozen)Result=Title[Id];
+        if(State=="retired")Result=TEXT("赛车无法继续行驶");
+        Label(Result,59,740,47,White,0,0,608,true);
+        Label(TEXT("演示场次不计入个人纪录"),62,802,18,Muted);
+        Button(717,757,212,56,TEXT("选择对决"),"F7","F7");
+        Button(941,757,252,56,Frozen?TEXT("继续"):Driving?TEXT("再次驾驶"):TEXT("重新观看"),Frozen?"P":"Enter",Frozen?"P":"ENTER");
+        Button(1206,757,315,56,Frozen?(Driving?TEXT("重新驾驶"):TEXT("接管赛车")):(Driving?TEXT("观看演示"):TEXT("自己驾驶")),
+            Frozen?(Driving?"N":"Enter"):(Driving?"watch":"take"),Frozen?(Driving?"N":"ENTER"):(Driving?"":"SPACE"),true);
+        Button(1334,133,202,42,TEXT("返回发车区"),"home","ESC");
+    }else{
+        Label(Dig(FMath::RoundToInt(Num(C,"v")*3.6)),61,796,51,White,3,0,144,true);
+        Label("KM/H",188,809,19,Soft,3);
+        Label(TEXT("P")+Dig(Rank)+TEXT("   /   ")+Diff,285,803,21,White,0,0,300,true);
+        if(Id==0)Label(FString::Printf(TEXT("尾流   %.0f%%"),Num(F,"tow")*100),589,803,20,Green,0,0,203,true);
+        Button(981,779,160,46,TEXT("退出"),"home","ESC");
+        Button(1151,779,138,46,TEXT("暂停"),"P","P");
+        Button(1302,779,227,46,Driving?TEXT("重新驾驶"):TEXT("接管赛车"),Driving?"N":"Enter",Driving?"N":"ENTER",!Driving);
+    }
+    Box(63,850,1474,3,Stroke);
+    Box(63,850,1474*Sat(Num(M,"progress")),3,Driving?Green:Red);
+}
 void FBoard::DrawTrack(){
     Backdrop(Fade(Ink,.878));
     Gradient(Left,Top,Wide,420,Fade(Panel2,.83),Fade(Panel,0),true);

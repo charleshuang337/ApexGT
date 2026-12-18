@@ -1,6 +1,6 @@
 import {locateWheels,advanceCasing,coastWheel} from './ground.js';
 import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/dynamics.mjs';
-import {LEN,route,mod,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
+import {LEN,route,mod,frame,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
 import {waterAt,patterns,createClimate,advanceClimate,applyClimate,startsWet} from './conditions.js';
 import {chassis,hit,frontEfficiency,advanceVehicle,pursuit,LIMIT,tyres,damageLevel,AERO,tyreGrip,weatherNames,roadGrip,paceBand,paceGrip,waterGrip,rainTyre} from './physics.js';
 import {pitEntry,pitCommit,pitState,service,approachPit,forecastStop,weatherStop,strategyTyre} from './pit.js';
@@ -31,12 +31,13 @@ export function optionsFor(raw={}){
 export const gapTo=(a,b)=>mod(b.s-a.s+LEN/2)-LEN/2;
 export function wake(driver,cars,options){
   let strength=0;
-  if(!driver.retired&&!driver.pit.stage&&(options.tow||options.dirty)){
+  if(driver.v>14&&!driver.retired&&!driver.pit.stage&&(options.tow||options.dirty)){
     for(const other of cars){
       if(other===driver||other.finish||other.retired||other.pit.stage)continue;
       const d=gapTo(driver,other);
       if(d<5||d>105)continue;
       const lateral=Math.abs(other.x-driver.x)/(2.6+.022*d);
+      if(lateral>=1||other.v<=14)continue;
       const v=clamp((Math.min(driver.v,other.v)-14)/38);
       strength=Math.max(strength,v*clamp(1-lateral*lateral)*Math.exp(-(d-5)/39));
     }
@@ -125,6 +126,9 @@ function cornerSpeed(turn,c){
 }
 // A car just behind on the road can be almost one or several laps ahead on time.
 export function blueFlags(cars){
+  let front=-Infinity,back=Infinity;
+  for(const c of cars){if(c.s>front)front=c.s;if(c.s<back)back=c.s}
+  if(front-back<LEN-110){for(const c of cars)c.blue=null;return}
   const active=c=>!c.finish&&!c.retired&&!c.pit.stage&&!c.off&&!c.blocked&&Math.abs(c.yaw)<1.3;
   for(const c of cars){
     const previous=c.blue;
@@ -318,9 +322,11 @@ export class Race {
           car.aim=clamp(car.aim+input.steer*dt*Math.min(13,car.v*.34),-boundary,boundary);
           if(car.off&&!input.steer)car.aim*=Math.exp(-dt*2);
         }
-        const angle=car.id||!this.options.manual?pursuit(car,car.aim):null;
-        const impact=this.demo||car.id&&this.options.level==='ace'?
-          qualifyingLine(car,this.cars,dt,!!this.demo,this.climate):advanceVehicle(car,command,dt,angle,this.climate);
+        const guided=this.demo||car.id&&this.options.level==='ace';
+        const sample=guided?null:frame(car.s);
+        const angle=!guided&&(car.id||!this.options.manual)?pursuit(car,car.aim,sample):null;
+        const impact=guided?qualifyingLine(car,this.cars,dt,!!this.demo,this.climate):
+            advanceVehicle(car,command,dt,angle,this.climate,sample);
         if(!car.id&&impact){this.impact=impact;this.lastHit=this.time}
         if(impact)retireIfNeeded(car,this.time);
         if(car.retired)continue;
@@ -437,8 +443,10 @@ export class Race {
       }
       return;
     }
-    const along=gapTo(b,a),across=a.x-b.x;
-    if(Math.abs(along)>=5.35||Math.abs(across)>=2.07)return;
+    const across=a.x-b.x;
+    if(Math.abs(across)>=2.07)return;
+    const along=gapTo(b,a);
+    if(Math.abs(along)>=5.35)return;
     let speed;
     if((5.35-Math.abs(along))<2.07-Math.abs(across)){
       const [front,back]=along>0?[a,b]:[b,a];

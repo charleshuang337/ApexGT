@@ -66,6 +66,7 @@ FString Pct(double N);
 FString Two(int N);
 FString GearName(const J& Frame);
 
+struct FOpponentView;
 struct FHot
 {
     FBox2D Bounds;
@@ -175,11 +176,14 @@ struct FApexSession
     UWorld* World=nullptr;
     DriveVM* VM=nullptr;
     Apex::J F,Catalog,Car,Model,Venue,Profile;
+    TSharedPtr<Apex::FOpponentView> Opponents[11];
+    bool bCompactField=true;
     FString Failure;
     TArray<FString> Pending;
     TArray<Apex::FHot> Buttons;
     FVector2D Pointer=FVector2D(-100,-100),DragOrigin=FVector2D::ZeroVector;
     bool Dragging=false,Rotating=true,HasFocus=true,TouchMode=false,HideUI=false,LookRear=false;
+    float ForegroundFrameLimit=-1.f;
     int TouchMask=0;
     float Scale=1,Left=0,Top=0;
     double Gas=0,Brake=0,Steer=0;
@@ -196,7 +200,7 @@ struct FApexSession
     void PhotoCommand(const FString& Key);
     void SavePhoto(int32 W,int32 H,const TArray<FColor>& Pixels);
     double NextPulse=0,Elapsed=0,GarageYaw=-36,GarageElev=15,Zoom=1,LastMirror=-2,LastDash=-2,PrevWeather=-1,BoostLens=0,LensSpeed=-1;
-    int LastCam=-1,LastQuality=-1;
+    int LastCam=-1,LastQuality=-1,LastViewContext=-1;
     FString LastScene,LastGrid,LastPanel;
     float PrevCloud=-1,PrevRain=-1,PrevFilm=-1;
     int WaterRevision=-1;
@@ -204,7 +208,7 @@ struct FApexSession
     int ShotAnchor=INDEX_NONE,ProbeCountdown=-1;
     FString ProbeKey,RadianceId;
     TStrongObjectPtr<UTexture2D> TrackRadiance;
-    TStrongObjectPtr<UTexture2D> Posters[3];
+    TStrongObjectPtr<UTexture2D> Posters[6];
     FString ClimateId;
     TStrongObjectPtr<UTextureCube> DayHDR,CloudHDR,MistHDR,StudioHDR,ArdennesHDR;
     TStrongObjectPtr<UTexture2D> WaterTexture,InterTread,WetTread;
@@ -245,6 +249,7 @@ struct FApexSession
     void Begin(AApexController* Controller);
     void Tick(float Dt);
     void Handle(const FKey& Key,EInputEvent Event);
+    void SetApplicationActive(bool Active);
     void Sample();
     void Dispatch(const FString& Key);
     FString Pick(FVector2D At,bool bHold=false) const;

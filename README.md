@@ -2,17 +2,29 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v1.5.1](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)
 
-*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘和手柄。上方动图为第 14–20 秒实机片段，点击可下载 1080p60 完整版。*
+*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘和手柄。上方动图取自 v1.5.0 宣传片第 14–20 秒，点击可下载 1080p60 完整版。*
+
+## 亲自跑一遍宣传片里的对决
+
+在发车区按 **F7** 或手柄 **RB**。左右选择，按 **Enter** 或手柄 **A** 观看。想自己跑，可以从菜单按空格直接驾驶，也可以等前车靠近，再按一次回车接管。**N** 重试，**Esc** 返回。每场采用预设的位置和车速，切镜根据比赛进度触发，成绩不写入个人纪录。
+
+[![斯帕直道、戴通纳倾斜弯道和萨尔特冲线的实战演示](Images/moments.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-F7.mp4)
+
+[观看 20 秒游戏内演示](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-F7.mp4)　·　[查看镜头切换前后对照](Images/History/ApexGT-Camera-Cuts.jpg)
+
+| 斯帕 · 抽头超车 | 戴通纳 · 弯中并排 | 萨尔特 · 只差 0.095 秒 |
+|:---:|:---:|:---:|
+| ![超越前车](Images/momentpass.jpg) | ![留出一辆车的空间](Images/momentbank.jpg) | ![紧跟前车冲线](Images/momentfinish.jpg) |
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
-第一次进入按 **Enter** 开始「星辰一圈」教学，按 **Esc** 跳过。示范车自动驾驶。可以亲手尝试切换机位、查看轮胎状态、询问工程师或模拟预约进站。退出教学不会更改正式比赛策略。回到发车区后，按 **U** 可以重看。
+首次进入会询问是否需要新手教学，按 **Enter** 开始「星辰一圈」教学，按 **Esc** 跳过。示范车自动驾驶。可以亲手尝试切换机位、查看轮胎状态、询问工程师或模拟预约进站。退出教学不会更改正式比赛策略。回到发车区后，按 **U** 可以重看。
 
 | 发车区 | 选择赛道 |
 |:---:|:---:|
@@ -54,15 +66,17 @@
 
 ## 画面演变
 
+8 个 Windows 版本，64 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
+
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-Visual-History.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-Visual-History-v1.5.1.zip)
 
 ## 开发与测试
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.5.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.5.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.5.1 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.5.1.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 
@@ -74,10 +88,10 @@ powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 check -Scenario ready+chas
 powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 play
 ```
 
-修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程和策略。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
+修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示和策略。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
 
 这是一款独立制作的非官方赛车模拟。赛车、赛道与性能是游戏近似值。项目和厂商、车队、赛事组织没有官方合作关系。
 
-[试玩协议](Player-Terms.txt) · [游戏署名](Credits/Credits.txt) · [声音来源](Credits/Audio-Credits.txt) · [路面和雨声](Credits/Track-Sounds.txt) · [影片署名](Credits/Trailer.txt) · [第三方许可](Credits/Web-project-notices.txt) · [QuickJS-ng](ThirdParty/quickjs-0.11.0/LICENSE) · [UE 许可](https://www.unrealengine.com/eula/unrealengine)
+[试玩协议](Player-Terms.txt) · [游戏署名](Credits/Credits.txt) · [声音来源](Credits/Audio-Credits.txt) · [路面和雨声](Credits/Track-Sounds.txt) · [影片署名](Credits/Trailer.txt) · [实战演示署名](Credits/Interactive.txt) · [第三方许可](Credits/Web-project-notices.txt) · [QuickJS-ng](ThirdParty/quickjs-0.11.0/LICENSE) · [UE 许可](https://www.unrealengine.com/eula/unrealengine)
 
 Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.

@@ -1,3 +1,4 @@
+import {finishRunout,sceneCount,openMoment,takeControl,directedInputs,advanceMoment,momentView} from '../Simulation/moments.js';
 import {beginCoach,coachTick,coachView} from '../Simulation/coach.js';
 import clips from '../Content/Drive/voice.json' with {type:'json'};
 // This is the pure simulation adapter used by ApexGT, the desktop HUD and the offline test runner.
@@ -34,11 +35,11 @@ let voice=[],subtitle='',until=0,recordSet=false,summary=null,prevState='',numBu
 let lineKey='',guide,changed=true,showLine=true,lesson=1;
 let previous=null,trackside=false;
 const saveKey=()=>(race.me.weather==='rain'?'wet/':race.climate.dynamic?'dynamic/'+race.climate.pattern+'/':'')+(race.me.rig?'pro/':'')+race.mode+'/'+circuit.id+'/'+(spec(race.me).category==='f1'?'f1':race.me.vehicle);
-let introVersion=0,coach=null,homeIndex=0;
+let introVersion=0,coach=null,homeIndex=0,moment=null;
 const tiles=['start','J','K','weatherMenu','G','mode','L','O','U'];
 function init(p={},startup=false){
   if(!p||typeof p!=='object')p={};
-  introVersion=p.introVersion===1?1:0;coach=null;
+  introVersion=p.introVersion===1?1:0;coach=null;moment=null;
   mode=p.mode==='time'?'time':'race';
   cam=[0,1,2,3,4].includes(p.cam)?p.cam:0;
   quality=[0,1,2,3].includes(p.quality)?p.quality:1;
@@ -118,6 +119,37 @@ function learningInput(key){
   if(topic&&(key===topic[3]||(key==='SpaceBar'&&topic[0]==='ers')||
     (key==='F4'&&topic[0]==='sight')||(key==='B'&&topic[0]==='box')))coach.tried=true;
 }
+function startMoment(id,drive){
+  const home=moment?.home??{mode,cam,options:race.options};
+  moment=openMoment(id,home,reset,race);
+  cam=moment.cam;
+  if(drive)takeControl(moment,race);
+}
+function leaveMoment(picker){
+  const {id,home}=moment;
+  moment=null;cam=home.cam;reset(home.mode,home.options);
+  if(picker){ui='moments';menu=id}
+}
+function momentInput(key,idx,step){
+  if(key==='SpaceBar'&&ui)key='take';
+  if(ui==='moments'){
+    if(['Escape','back','F7','home'].includes(key))back();
+    else if(['Left','Right','Up','Down'].includes(key))menu=(menu+step+sceneCount)%sceneCount;
+    else if(key==='moment'&&Number.isInteger(idx)&&idx>=0&&idx<sceneCount)menu=idx;
+    else if(['Enter','watch','take'].includes(key))startMoment(menu,key==='take');
+    return;
+  }
+  if(['Escape','back','home','F7'].includes(key))return leaveMoment(key==='F7');
+  if(key==='watch'||key==='take'||key==='N'||ui==='momentend'&&key==='Enter')
+    return startMoment(moment.id,key==='take'||key!=='watch'&&moment.drive);
+  if(ui==='momentend')return;
+  if(key==='Enter'&&!moment.drive){takeControl(moment,race);return}
+  if(key==='P'||key==='Enter'&&race.state==='paused'){race.pause();return}
+  if(key==='C'||key==='F4'){
+    moment.autoCam=false;
+    cam=key==='C'?(cam>=3?0:(cam+1)%3):(cam===3?4:cam===4?0:3);
+  }
+}
 function act(a){
   const [key,val,param]=a.split(':'),n=Number(val),left=key==='Left',right=key==='Right',up=key==='Up',down=key==='Down';
   const enter=key==='Enter',cancel=key==='Escape'||key==='back';
@@ -125,6 +157,8 @@ function act(a){
   if(key==='blur'){if(['running','countdown'].includes(race.state))race.pause();return}
   if(key==='M'){muted=!muted;save=true;return}
   if(key==='quality'){quality=(quality+1)%4;save=true;return}
+  if(moment||ui==='moments')return momentInput(key,n,d);
+  if(key==='F7'&&!ui&&race.state==='ready'){ui='moments';menu=0;return}
   if(ui==='welcome'){
     if(left||up||right||down)menu=1-menu;
     if(key==='learn'||key==='U'||enter&&menu===0)guidedLap();
@@ -308,16 +342,42 @@ function visual(c){
   q.aero=a.aero+alpha*((c.aero||0)-a.aero);
   return q;
 }
-function renderCar(c){
+// A fixed binary lane for visible rivals only. The player's full telemetry,
+// human-readable events and variable-size pit data stay on the normal route.
+// Order must agree with FOpponentView and Tools/rival-buffer.js.
+const rivalStride=82,rivalBuffer=new Float64Array(11*rivalStride);
+globalThis.apexRivals=rivalBuffer.buffer;
+const surfaceCode={track:0,paint:1,curb:2,concrete:3,apron:4,grass:5,gravel:6};
+function sendRival(c,p,base,rolling,frontG){
+  const d=rivalBuffer;
+  let n=(c.id-1)*rivalStride;
+  d[n++]=-p.z*100;d[n++]=p.x*100;d[n++]=p.y*100+.8;
+  d[n++]=Math.atan2(p.dx,-p.dz);d[n++]=Math.atan(p.grade);d[n++]=p.bank;d[n++]=c.yaw;
+  d[n++]=c.aero||0;d[n++]=c.v;d[n++]=c.brake;d[n++]=c.angle;d[n++]=c.acc;d[n++]=c.latAcc;d[n++]=frontG;
+  d[n++]=c.damage.front;d[n++]=c.damage.nose||0;d[n++]=c.damage.rear;d[n++]=c.damage.body;
+  for(let i=0;i<4;i++){
+    const w=c.wheels[i];
+    d[n++]=wheelAngle(c,w,i);d[n++]=w.wear;d[n++]=w.damage;d[n++]=w.temp;
+    d[n++]=w.usage;d[n++]=surfaceCode[w.surface];d[n++]=w.load;d[n++]=w.slip;
+    d[n++]=+w.flat;d[n++]=0;d[n++]=+!!w.locked;d[n++]=w.water??c.water??0;
+    d[n++]=w.onRoadX??c.x;d[n++]=w.onRoadS??c.s;d[n++]=angularVelocity(c,w,rolling);d[n++]=compression(c,w,i);
+  }
+  return {...base,block:c.id,compound:c.compound,pit:c.pit,crash:c.retired||false,boost:c.boost};
+}
+const wheelAngle=(c,w,i)=>c.prevSpin&&Math.abs(w.spin-c.prevSpin[i])<10?c.prevSpin[i]+(w.spin-c.prevSpin[i])*c.alpha:w.spin;
+const angularVelocity=(c,w,rolling)=>rolling&&!w.locked&&c.v>0?(w.spin-(w.lastSpin??w.spin))/STEP:0;
+const compression=(c,w,i)=>c.prevCollapse?c.prevCollapse[i]+((w.collapse||0)-c.prevCollapse[i])*c.alpha:w.collapse||0;
+function renderCar(c,packed=false){
   const d=c.id?gapTo(race.me,c):0;
-  const beyond=c.id&&c.finish?(race.time-c.finish)*c.v:0;
+  const beyond=finishRunout(c,race.time);
   const visible=!c.id||(beyond<375&&d<600&&d>-350&&(!c.retired||c.retired.elapsed<4.8));
   const base={id:c.id,water:c.water||0,vehicle:c.vehicle,number:c.number,s:c.s,x:c.x,gap:d,stage:c.pit.stage,visible,finish:c.finish};
   if(!visible)return base;
   const p=vehicleFrame(beyond?{...c,s:c.s+beyond}:c);
   const rolling=(race.state==='running'||race.state==='retiring'||race.state==='countdown')&&!race.history.active;
-  const wheels=c.wheels.map((w,i)=>[c.prevSpin&&Math.abs(w.spin-c.prevSpin[i])<10?c.prevSpin[i]+(w.spin-c.prevSpin[i])*c.alpha:w.spin,w.wear,w.damage,w.temp,w.usage,w.surface,w.load,w.slip,+w.flat,c.id?0:gripLoss(tyres[c.compound],w),+!!w.locked,w.water??c.water??0,w.onRoadX??c.x,w.onRoadS??c.s,rolling&&!w.locked&&c.v>0?(w.spin-(w.lastSpin??w.spin))/STEP:0,c.prevCollapse?c.prevCollapse[i]+((w.collapse||0)-c.prevCollapse[i])*c.alpha:w.collapse||0]);
   const frontG=AERO*c.v*c.v*spec(c).aero*.454*frontEfficiency(c)*(1-(c.rig&&c.aero ? .18*c.aero:0))/9.81;
+  if(packed&&c.id>0&&c.id<=11)return sendRival(c,p,base,rolling,frontG);
+  const wheels=c.wheels.map((w,i)=>[wheelAngle(c,w,i),w.wear,w.damage,w.temp,w.usage,w.surface,w.load,w.slip,+w.flat,c.id?0:gripLoss(tyres[c.compound],w),+!!w.locked,w.water??c.water??0,w.onRoadX??c.x,w.onRoadS??c.s,angularVelocity(c,w,rolling),compression(c,w,i)]);
   return {...base,frontG,xyz:[-p.z*100,p.x*100,p.y*100+.8],pose:[Math.atan2(p.dx,-p.dz),Math.atan(p.grade),p.bank,c.yaw],
     wheels,compound:c.compound,aero:c.aero||0,v:c.v,brake:c.brake,angle:c.angle,acc:c.acc,lat:c.latAcc,damage:c.damage,
     pit:c.pit,crash:c.retired||false,boost:c.boost};
@@ -357,30 +417,35 @@ function tick(msg){
   for(const a of actions)act(a);
   if(!ui&&['running','countdown','retiring'].includes(race.state)){
     acc+=clamp(dt,0,.2)*(race.demo&&!rewind?rate:1);
-    const input={gas,brake,steer,boost,rewind};
+    const input={gas,brake,steer,boost,rewind:!moment&&rewind};
     while(acc>=STEP-1e-9){
       if(acc<2*STEP-1e-9)previous=rewind||race.history.active?null:race.cars.map(sampleBeforeStep);
-      race.step(input);acc-=STEP;
+      race.step(moment&&!moment.drive?directedInputs(moment):input);acc-=STEP;
+      if(moment){
+        const ended=advanceMoment(moment,race);
+        if(moment.autoCam)cam=moment.cam;
+        if(ended){ui='momentend';previous=null;acc=0;break}
+      }
     }
   }
-  endRace();
+  if(!moment)endRace();
   if(race.time>=until&&!voice.length)subtitle='';
   if(coach){
     if(race.state==='finished')ui='learned';
     else if(race.state==='running')coachTick(coach,race,word=>{
       radio=tele=false;subtitle='';until=-1;voice=[word];
     });
-  }else engineer.update();
+  }else if(!moment)engineer.update();
   const viewed=race.cars.map(visual);
   const c=race.me,model=spec(c),hint=race.hint,p=frame(viewed[0].s+4);
   globalThis.apexWater=race.climate.grid?.buffer??null;
   const renderTime=Math.max(0,race.time-(viewed[0]!==c?STEP-acc:0));
   const forecast=ui==='setup'?Array.from({length:61},(_,i)=>draft.weather==='dynamic'?rainfall(draft.pattern,i/60):draft.weather==='rain'?.88:0):null;
-  const info={state:race.state,tutorial:coachView(coach),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
+  const info={state:race.state,moment:momentView(moment,race),tutorial:coachView(coach),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
     trackCam:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
     rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
-    cars:viewed.map(renderCar),renderTime,count:race.count,t:race.time,lap:race.lap,laps:race.length/LEN,lapTime:race.lapTime,
+    cars:viewed.map(car=>renderCar(car,data.packed)),opponentStride:data.packed?rivalStride:undefined,renderTime,count:race.count,t:race.time,lap:race.lap,laps:race.length/LEN,lapTime:race.lapTime,
     sector:race.sectors.length,lastSplit:race.lastSplit,flash:race.flash,best:record[saveKey()]||0,recordSet,summary,
     max:race.max,impact:race.impact,notice:race.notice,rpm:c.rpm,gear:String(c.gear),power:c.power,gas:c.gas,
     off:c.off,blocked:c.blocked||false,skid:c.skid,curb:c.curb,steer:viewed[0].steer,tow:c.tow,turbulence:c.turbulence,
@@ -389,7 +454,7 @@ function tick(msg){
     ahead:[Math.atan2(p.dx,-p.dz),p.grade,p.bank],demo:race.demo,star:race.star,
     rewind:race.history.active,available:race.history.frames.length*.05,
     twilight:race.options.light==='sunset'?1:race.options.light==='day'?0:model.category==='lemans'?clamp(c.s/race.length*1.46-.25):0};
-  if(save)info.profile={mode,cam:coach?.cam??cam,introVersion,muted,quality,options:race.options,records:record};
+  if(save)info.profile={mode,cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
   return JSON.stringify(info);
 }
 globalThis.apexFrame=tick;

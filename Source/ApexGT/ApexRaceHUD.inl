@@ -384,6 +384,7 @@ void FBoard::DrawFinish(){
 void FBoard::Draw(){
     if(Menu=="welcome"||Menu=="learned")DrawWelcome(Menu=="learned");
     else if(Obj(F,"tutorial"))DrawCoach();
+    else if(Menu=="moments"||Obj(F,"moment"))DrawMoments();
     else if(Menu=="tune")DrawTuning();
     else if(Menu=="garage")DrawGarage();
     else if(Menu=="setup")DrawSetup();

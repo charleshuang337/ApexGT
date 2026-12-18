@@ -36,8 +36,12 @@ if ($Task -in "build","shipping","develop") {
     $config=if ($Task -eq "packdev") { "Development" } else { "Shipping" }
     if (!$Variant) { $Variant=$config+"-"+(Get-Date -Format "yyyyMMdd-HHmmss") }
     if ($Task -ne "cook" -and (Test-Path -LiteralPath "$base\Release\$Variant")) { throw "Version already exists. Pick another version name." }
+    $stage=Join-Path $base "Saved\StageVersions\$Variant"
+    if (Test-Path -LiteralPath $stage) {
+        $stage += "-" + [Guid]::NewGuid().ToString("N").Substring(0,12)
+    }
     $argsUat=@("BuildCookRun","-project=$project","-noP4","-targetplatform=Win64","-clientconfig=$config","-unattended","-utf8output","-build","-cook","-map=/Engine/Maps/Entry","-nocompileeditor","-skipbuildeditor")
-    if ($Task -ne "cook") { $argsUat+=@("-pak","-iostore","-compressed","-stage","-package","-archive","-nodebuginfo","-stagingdirectory=$base\Saved\StageVersions\$Variant","-archivedirectory=$base\Release\$Variant") }
+    if ($Task -ne "cook") { $argsUat+=@("-pak","-iostore","-compressed","-stage","-package","-archive","-nodebuginfo","-stagingdirectory=$stage","-archivedirectory=$base\Release\$Variant") }
     & "$batch\RunUAT.bat" @argsUat @Extra
 } elseif ($Task -eq "play") {
     & "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" $project -game -nosplash @Extra

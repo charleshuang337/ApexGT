@@ -105,7 +105,13 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const bool Finish=State=="finished";
     const double Film=Num(Obj(F,"climate"),"water"),RainLevel=Num(Obj(F,"climate"),"rain");
     const bool Active=(State=="running"||State=="countdown"||State=="retiring"||Finish)&&!Yes(F,"muted")&&!Yes(F,"rewind");
-    if(!Active){VoiceIndex=Speech.Num();LastCount=-1;Shift=0;Crash=0;}
+    if(!Active||Yes(F,"reset")){
+        VoiceIndex=Speech.Num();VoicePhase=0;LastCount=-1;Shift=0;Crash=0;
+        if(Yes(F,"reset")){
+            LastGear=-1;ServiceHead=-1;Pulse=0;PreviousHit=0;
+            if(Active&&Motor)Motor->ResetAudio();
+        }
+    }
     const auto& Words=Arr(F,"voice");
     if(Active&&Words.Num()){
         Speech.Reset();VoiceIndex=0;

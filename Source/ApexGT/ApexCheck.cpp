@@ -59,6 +59,21 @@ void FApexSession::ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors)
         const FString FrameFile=Test.Output/Name/FString::Printf(TEXT("%05d.jpg"),Sample);
         if(!FImageUtils::CompressImage(Jpg,TEXT("jpg"),FImageView(Colors.GetData(),W,H),96)||
             !FFileHelper::SaveArrayToFile(Jpg,*FrameFile)){Failure=TEXT("Could not write frame");return;}
+        if(Name.StartsWith("filmcut")&&(Sample==11||Sample==12)){
+            const float Exposure=Cam->GetCameraComponent()->PostProcessSettings.MotionBlurAmount;
+            const bool Right=Sample==11?Exposure<.001f:Exposure>.08f;
+            Test.Report+=FString::Printf(TEXT("%s  %s frame=%d shutter=%.4f\n"),Right?TEXT("PASS"):TEXT("FAIL"),*Name,Sample,Exposure);
+        }
+        if(Name.StartsWith("filmepisode")){
+            auto Episode=Obj(F,"moment");
+            if(Episode){
+                auto Rival=At(Arr(F,"cars"),1);
+                Test.Report+=FString::Printf(TEXT("%s %d %d %d %.3f %.3f %.3f %.3f %.3f %.6f %.6f %.6f %s\n"),
+                    *Name,Sample,I(F,"rank"),I(F,"cam"),Num(Car,"v")*3.6,Num(Car,"x"),Num(Rival,"x"),
+                    Num(Episode,"advantage"),Num(F,"tow"),Num(Car,"finish"),Num(Rival,"finish"),
+                    Num(F,"t"),*Str(F,"state"));
+            }
+        }
         if(Sample+1<Test.MovieFrames)return;
         Sound.WriteTap(Test.Output/(Name+TEXT(".wav")));
     }
@@ -134,6 +149,16 @@ void FApexSession::TestStep()
         }else if(Name=="welcome"||Name=="welcomegt"||Name=="welcomeskip"){
             Code+=Name=="welcomegt"?TEXT("init({options:{vehicle:'499p',track:'sarthe',number:51}},true);"):TEXT("init({},true);");
             if(Name=="welcomeskip")Code+=TEXT("act('Right');");
+        }else if(Name.StartsWith("moment")){
+            const int PickId=Name=="momentbank"||Name=="momentside"?1:Name=="momentfinish"||Name=="momentclose"?2:0;
+            const int Count=Name=="momentpass"?213:Name=="momentbank"?71:Name=="momentside"?114:
+                Name=="momentfinish"?300:Name=="momentclose"?272:Name=="momentdriver"?167:Name=="momentpause"?84:119;
+            Code+=FString::Printf(TEXT("init({quality:2,introVersion:1});act('F7');act('moment:%d');"),PickId);
+            if(Name!="moments"){
+                Code+=FString::Printf(TEXT("act('watch');for(let i=0;i<%d;i++)apexFrame(JSON.stringify({dt:1/60}));"),Count);
+                if(Name=="momentdriver")Code+=TEXT("act('Enter');");
+                if(Name=="momentpause")Code+=TEXT("act('P');");
+            }
         }else if(Name.StartsWith("teach")){
             Code+=TEXT("init({introVersion:1});act('U');");
             if(Name=="teachdone")Code+=TEXT("run(r.solution.duration+.1);");
@@ -183,8 +208,19 @@ void FApexSession::TestStep()
         else if(Name.StartsWith("film")){
             IFileManager::Get().MakeDirectory(*(Test.Output/Name),true);
             Sound.OutputTap.Reset();
+            Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
             Test.MovieFrames=300;
-            if(Name=="filmtyre"||Name=="filmrim"||Name.StartsWith("filmroll")){
+            if(Name.StartsWith("filmepisode")){
+                const int Id=Name=="filmepisode2"?2:Name=="filmepisode1"?1:0;
+                Test.MovieFrames=Id==2?390:Id==1?300:510;
+                Code+=FString::Printf(TEXT("init({quality:2,introVersion:1});act('F7');act('moment:%d');"),Id);
+                if(Id)Code+=TEXT("act('watch');");
+            }else if(Name.StartsWith("filmcut")){
+                const int Frames=Name.StartsWith("filmcutin")?117:193;
+                const int Quality=Name.EndsWith("low")?0:Name.EndsWith("hd")?1:Name.EndsWith("lumen")?3:2;
+                Test.MovieFrames=23;
+                Code+=FString::Printf(TEXT("init({quality:%d,introVersion:1});act('F7');act('watch');for(let f=0;f<%d;f++)apexFrame(JSON.stringify({dt:1/60}));"),Quality,Frames);
+            }else if(Name=="filmtyre"||Name=="filmrim"||Name.StartsWith("filmroll")){
                 Test.MovieFrames=327;HideUI=true;
                 Code+=TEXT("init({quality:2,cam:4,options:{vehicle:'ferrari',track:'spa'}});act('O');act('I');run(11.01);");
             }else if(Name=="filmblade"){
@@ -251,7 +287,7 @@ void FApexSession::TestStep()
         else if(Name.StartsWith("audiopatch")){
             const double Across=Name=="audiopatchleft"?-7.61:Name=="audiopatchright"?7.61:0.;
             Code+=FString::Printf(TEXT("init({mode:'time',options:{manual:true}});r.state='running';r.count=0;r.time=10;Object.assign(r.me,{s:1640,x:%.3f,v:42,gear:4,rpm:7500});run(.01,0);"),Across);
-        }else if(Name.StartsWith("audiocall")){
+        }else if(Name=="audiorestart"||Name.StartsWith("audiocall")){
             Code+=TEXT("init({options:{opponents:2,manual:false,laps:4}});r.state='running';r.count=0;r.time=125;r.laps=[{time:105,sectors:[33,75,105]}];r.lapStart=105;r.rank=2;r.cars.forEach((c,i)=>Object.assign(c,{s:8620+[0,68,-112][i],v:65,gear:6,rpm:8960,lastLap:[105.312,106.812,104.109][i],lapMark:1}));");
         }
         else if(Name=="audiojack")Code+=SetUpService;
@@ -432,6 +468,34 @@ void FApexSession::TestStep()
         Test.StepSeconds=Name=="motionlive"?World->GetDeltaSeconds():Name=="motion90"?1./90:Pattern[Test.Hold%8];
         Boost=Test.Hold>=89&&Test.Hold<274;
     }
+    if(Name=="audiorestart"){
+        Test.StepSeconds=1./60;
+        if(Test.Hold==7)Pending.Add("5");
+        if(Test.Hold==13){
+            const bool InFlight=Sound.VoiceIndex<Sound.Speech.Num();
+            Test.Report+=InFlight?TEXT("PASS  engineer speaking before restart\n"):TEXT("FAIL  no speech before restart\n");
+            Pending.Add("N");
+        }
+        if(Test.Hold==18){
+            const bool Stopped=Sound.VoiceIndex>=Sound.Speech.Num();
+            Test.Report+=Stopped?TEXT("PASS  restart terminates previous radio\n"):TEXT("FAIL  old radio active after restart\n");
+        }
+        if(Test.Hold==24){
+            Test.PhotoFov=GEngine->GetMaxFPS();
+            SetApplicationActive(false);
+        }
+        if(Test.Hold==26){
+            const double Cap=GEngine->GetMaxFPS();
+            Test.Report+=FString::Printf(TEXT("%s  inactive frame limit %.2f\n"),Cap>0&&Cap<=24?TEXT("PASS"):TEXT("FAIL"),Cap);
+            SetApplicationActive(true);
+        }
+        if(Test.Hold==29){
+            const double Cap=GEngine->GetMaxFPS();
+            Test.Report+=FString::Printf(TEXT("%s  foreground limit restored %.2f\n"),FMath::IsNearlyEqual(Cap,Test.PhotoFov,.005)?TEXT("PASS"):TEXT("FAIL"),Cap);
+        }
+        if(++Test.Hold>=42)TakeShot(Name);
+        return;
+    }
     if(Name.StartsWith("audiopatch")||Name.StartsWith("audiocall")){
         if(Test.Hold==0)Sound.OutputTap.Reset();
         if(Test.Hold==4)Test.Report+=Sound.TrackAudio?TEXT("PASS  track sound library loaded\n"):TEXT("FAIL  track sound library\n");
@@ -474,6 +538,7 @@ void FApexSession::TestStep()
         if(Frame>=0){
             Test.StepSeconds=1./60;
             if(Frame==0){Sound.OutputTap.Reset();Sound.ServiceHead=-1;}
+            if(Name=="filmepisode0"&&Frame==90)Pending.Add("Enter");
             if(Name=="filmgrid"&&Frame>=81){
                 if(Frame==81)Pending.Add("W");
                 Gas=1;Boost=Frame>=278;
@@ -546,7 +611,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?352:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?385:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -655,7 +720,19 @@ void FApexSession::InputCheck()
     case 333:TestValue(State=="ready"&&!Obj(F,"tutorial"),"leave lesson");Tap(EKeys::Gamepad_DPad_Left);break;
     case 335:TestValue(I(F,"homeIndex")==8,"home gamepad back wrap");Tap(EKeys::Gamepad_FaceButton_Bottom);break;
     case 337:TestValue(Obj(F,"tutorial").IsValid(),"gamepad start lesson");Tap(EKeys::Gamepad_FaceButton_Right);break;
-    case 340:TestValue(State=="ready","gamepad leave lesson");break;
+    case 340:TestValue(State=="ready","gamepad leave lesson");Click(503,53,"F7");break;
+    case 342:TestValue(U=="moments","enter moments");Click(815,347,"moment:1");break;
+    case 344:TestValue(I(F,"menu")==1,"choose banked turn");Click(1360,789,"watch");break;
+    case 347:TestValue(Obj(F,"moment")&&Str(F,"track")=="daytona","start side by side");Tap(EKeys::P);break;
+    case 350:TestValue(State=="paused"&&Obj(F,"moment"),"pause moment");Click(1345,789,"Enter");break;
+    case 353:TestValue(State=="running"&&Yes(Obj(F,"moment"),"drive"),"take the wheel");Tap(EKeys::N);break;
+    case 356:TestValue(Yes(Obj(F,"moment"),"drive")&&Num(F,"t")<10,"retry in driving mode");Tap(EKeys::F7);break;
+    case 359:TestValue(U=="moments"&&I(F,"menu")==1,"reopen selection");Tap(EKeys::Gamepad_DPad_Right);break;
+    case 362:TestValue(I(F,"menu")==2,"gamepad moment choice");Tap(EKeys::Gamepad_FaceButton_Left);break;
+    case 365:TestValue(Yes(Obj(F,"moment"),"drive")&&Str(F,"track")=="sarthe","gamepad drive from start");Tap(EKeys::Gamepad_RightShoulder);break;
+    case 368:TestValue(U=="moments","gamepad return to selection");Tap(EKeys::Gamepad_FaceButton_Right);break;
+    case 371:TestValue(U.IsEmpty()&&State=="ready"&&!Obj(F,"moment"),"return to saved grid");Tap(EKeys::Gamepad_RightShoulder);break;
+    case 374:TestValue(U=="moments","gamepad moments from grid");Tap(EKeys::Escape);break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

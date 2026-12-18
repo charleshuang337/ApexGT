@@ -1,0 +1,34 @@
+[
+  {
+    "build": "v1.5.1 internal candidate",
+    "sample": "filmepisode0 294 1 0 333.140 3.179 -0.457 0.184 0.000 0.000000 0.000000 23.416667 running",
+    "exe": "B2C6CD73DB19329028A9E88F0944661D2B9CA562189BB0D62D79474164190D0E",
+    "image": "f43b043e280e775d7e9f0b66b8c27e1bd6fb4bcde0ba0596a5b3bf79ea0194c4",
+    "test": {
+      "scene": "filmepisode0",
+      "shot": "chase",
+      "before": 165,
+      "cut": 5463,
+      "after": 0,
+      "mirror": null,
+      "mirrorStd": null,
+      "dashStd": null
+    }
+  },
+  {
+    "build": "v1.5.1",
+    "sample": "filmepisode0 294 1 0 333.140 3.179 -0.457 0.184 0.000 0.000000 0.000000 23.416667 running",
+    "exe": "21486C67866ADCFDF798F5A157F47C0BB311D7C1FC7819AA25120407F5B66695",
+    "image": "067fb4011b1c2e266570723416fef6f42ffd5c0c4b87d97afd340cac12e198da",
+    "test": {
+      "scene": "filmepisode0",
+      "shot": "chase",
+      "before": 164,
+      "cut": 0,
+      "after": 0,
+      "mirror": null,
+      "mirrorStd": null,
+      "dashStd": null
+    }
+  }
+]

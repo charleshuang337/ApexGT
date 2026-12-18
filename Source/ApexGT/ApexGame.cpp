@@ -2,6 +2,7 @@
 #include "ApexSession.h"
 #include "InputKeyEventArgs.h"
 #include "Engine/Canvas.h"
+#include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Framework/Application/SlateApplication.h"
@@ -13,6 +14,64 @@
 
 namespace Apex
 {
+    // Build these JSON views once per rival, then overwrite the scalar slots.
+    // Poses are copied out of the VM. Only the game thread reads these objects.
+    struct FValue final : FJsonValueNumber {
+        FValue():FJsonValueNumber(0.){}
+        void Assign(double D0){Value=D0;}
+    };
+    struct FGround final : FJsonValueString {
+        FGround():FJsonValueString(FString(TEXT("track"))){}
+        void Assign(int K){
+            static const TCHAR* Types[]={TEXT("track"),TEXT("paint"),TEXT("curb"),TEXT("concrete"),TEXT("apron"),TEXT("grass"),TEXT("gravel")};
+            if(K!=Last){Value=Types[FMath::Clamp(K,0,6)];Last=K;}
+        }
+        int Last=0;
+    };
+    struct FOpponentView {
+        static constexpr int Stride=82;
+        J Fields;
+        TSharedPtr<FValue> Values[Stride];
+        TSharedPtr<FGround> Roads[4];
+        void Allocate(){
+            Fields=MakeShared<FJsonObject>();
+            int K=0;
+            auto Scalar=[&](){auto N=MakeShared<FValue>();Values[K++]=N;return N;};
+            auto Vector=[&](int Count){
+                A Items;Items.Reserve(Count);
+                for(int i=0;i<Count;i++)Items.Add(Scalar());
+                return Items;
+            };
+            Fields->SetArrayField(TEXT("xyz"),Vector(3));
+            Fields->SetArrayField(TEXT("pose"),Vector(4));
+            for(const TCHAR* Name:{TEXT("aero"),TEXT("v"),TEXT("brake"),TEXT("angle"),TEXT("acc"),TEXT("lat"),TEXT("frontG")})Fields->SetField(Name,Scalar());
+            auto Damage=MakeShared<FJsonObject>();
+            for(const TCHAR* Name:{TEXT("front"),TEXT("nose"),TEXT("rear"),TEXT("body")})Damage->SetField(Name,Scalar());
+            Fields->SetObjectField(TEXT("damage"),Damage);
+            A Wheels;
+            for(int j=0;j<4;j++){
+                auto Row=Vector(16);
+                Roads[j]=MakeShared<FGround>();Row[5]=Roads[j];
+                Wheels.Add(MakeShared<FJsonValueArray>(Row));
+            }
+            Fields->SetArrayField(TEXT("wheels"),Wheels);
+            check(K==Stride);
+        }
+        bool Bind(J Target,const double* Src){
+            if(!Fields)Allocate();
+            for(int i=0;i<Stride;i++){
+                if(!FMath::IsFinite(Src[i]))return false;
+                Values[i]->Assign(Src[i]);
+            }
+            for(int i=0;i<4;i++){
+                const double Kind=Src[18+i*16+5];
+                if(Kind<0||Kind>6)return false;
+                Roads[i]->Assign(int(Kind));
+            }
+            for(const auto& Pair:Fields->Values)Target->SetField(Pair.Key,Pair.Value);
+            return true;
+        }
+    };
 J Parse(const FString& Text)
 {
     J Out;
@@ -85,7 +144,7 @@ bool AApexController::InputKey(const FInputKeyEventArgs& Params)
         Session->Handle(Params.Key,Params.Event);
         // Do not pass the dedicated hotkeys to UE's debug viewport bindings.
         const auto& K=Params.Key;
-        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6)return true;
+        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6||K==EKeys::F7)return true;
     }
     return Super::InputKey(Params);
 }
@@ -97,6 +156,7 @@ void AApexHUD::DrawHUD()
 }
 FApexSession::~FApexSession()
 {
+    if(ForegroundFrameLimit>=0.f&&GEngine)GEngine->SetMaxFPS(ForegroundFrameLimit);
     UGameViewportClient::OnScreenshotCaptured().RemoveAll(this);
     if(Display&&Display->IsRooted())Display->RemoveFromRoot();
     drive_destroy(VM);
@@ -135,10 +195,11 @@ void FApexSession::Begin(AApexController* Controller)
         Failure=Out?UTF8_TO_TCHAR(Out):TEXT("VM initialization failed");
         UE_LOG(LogTemp,Error,TEXT("APEX %s"),*Failure);return;
     }
+    bCompactField=!FParse::Param(FCommandLine::Get(),TEXT("ApexTextFrames"));
     LoadProfile();
-    for(int k=0;k<3;k++){
+    for(int k=0;k<UE_ARRAY_COUNT(Posters);k++){
         TArray<uint8> Data;
-        if(FFileHelper::LoadFileToArray(Data,*DataPath(FString::Printf(TEXT("circuit-%d.bin"),k)))&&Data.Num()==896*504*4){
+        if(FFileHelper::LoadFileToArray(Data,*DataPath(FString::Printf(TEXT("%s-%d.bin"),k<3?TEXT("circuit"):TEXT("moment"),k%3)))&&Data.Num()==896*504*4){
             Posters[k].Reset(UTexture2D::CreateTransient(896,504,PF_B8G8R8A8,NAME_None,TConstArrayView64<uint8>(Data.GetData(),Data.Num())));
             if(Posters[k].IsValid()){
                 Posters[k]->SRGB=true;Posters[k]->NeverStream=true;Posters[k]->Filter=TF_Bilinear;Posters[k]->UpdateResource();
@@ -183,7 +244,7 @@ void FApexSession::Dispatch(const FString& Key)
 }
 void FApexSession::Handle(const FKey& Key,EInputEvent Event)
 {
-    if(!F||(Test.Active&&Test.Name!="controls"))return;
+    if(!F||(Test.Active&&(!Test.Sequence.IsValidIndex(Test.Shot)||Test.Sequence[Test.Shot]!="controls")))return;
     const bool Gallery=Str(F,"ui")=="garage";
     if(Key==EKeys::LeftMouseButton||Key.IsTouch()){
         if(Event==IE_Released){Dragging=false;return;}
@@ -210,6 +271,7 @@ void FApexSession::Handle(const FKey& Key,EInputEvent Event)
         {EKeys::Gamepad_FaceButton_Left,"SpaceBar"},{EKeys::Gamepad_Special_Right,"P"},{EKeys::Gamepad_LeftShoulder,"R"},
         {EKeys::Gamepad_RightShoulder,"B"},{EKeys::Gamepad_Special_Left,"home"},{EKeys::F1,"quality"}
     };
+    if(Key==EKeys::Gamepad_RightShoulder&&(Str(F,"state")=="ready"||Obj(F,"moment"))){Dispatch("F7");return;}
     if(Str(F,"state")=="running"&&Yes(Obj(F,"rig"),"shift")&&Str(F,"ui").IsEmpty()){
         if(Key==EKeys::Gamepad_DPad_Right){Dispatch("E");return;}
         if(Key==EKeys::Gamepad_DPad_Left){Dispatch("Z");return;}
@@ -218,11 +280,26 @@ void FApexSession::Handle(const FKey& Key,EInputEvent Event)
     else if(Key.IsGamepadKey())return;
     else Dispatch(Key.ToString());
 }
+void FApexSession::SetApplicationActive(bool Active)
+{
+    if(Active==HasFocus)return;
+    if(!Active&&HasFocus)Pending.Add("blur");
+    HasFocus=Active;
+    // Avoid running an unfocused championship or car menu at the full cap.
+    // The previous value belongs to the current process and is never persisted.
+    if(!GEngine||(!Test.Active&&GIsEditor))return;
+    if(!Active){
+        ForegroundFrameLimit=GEngine->GetMaxFPS();
+        if(ForegroundFrameLimit<=0.f||ForegroundFrameLimit>18.f)GEngine->SetMaxFPS(18.f);
+    }else if(ForegroundFrameLimit>=0.f){
+        GEngine->SetMaxFPS(ForegroundFrameLimit);
+        ForegroundFrameLimit=-1.f;
+    }
+}
 void FApexSession::Sample()
 {
     const bool Active=Test.Active||FSlateApplication::Get().IsActive();
-    if(!Active&&HasFocus)Pending.Add("blur");
-    HasFocus=Active;
+    SetApplicationActive(Active);
     float X=0,Y=0;
     if(PC->GetMousePosition(X,Y))Pointer=FVector2D((X-Left)/Scale,(Y-Top)/Scale);
     else Pointer=FVector2D(-50,-50);
@@ -275,6 +352,7 @@ void FApexSession::Step(double Dt)
     if(!VM||!Failure.IsEmpty())return;
     auto Msg=MakeShared<FJsonObject>();
     Msg->SetNumberField(TEXT("dt"),Dt);
+    Msg->SetBoolField(TEXT("packed"),bCompactField);
     Msg->SetNumberField(TEXT("gas"),Gas);Msg->SetNumberField(TEXT("brake"),Brake);Msg->SetNumberField(TEXT("steer"),Steer);
     Msg->SetBoolField(TEXT("boost"),Boost);Msg->SetBoolField(TEXT("rewind"),Rewind);
     if(Profile){Msg->SetObjectField(TEXT("profile"),Profile);Profile.Reset();}
@@ -289,6 +367,24 @@ void FApexSession::Step(double Dt)
         Failure=UTF8_TO_TCHAR(Out);UE_LOG(LogTemp,Error,TEXT("APEX VM %s"),*Failure);return;
     }
     F=Parse(UTF8_TO_TCHAR(Out));
+    const auto& Field=Arr(F,"cars");
+    const int Stride=I(F,"opponentStride");
+    if(Field.Num()>1&&Stride){
+        constexpr int Size=FOpponentView::Stride;
+        double Pack[11*Size];
+        if(Stride!=Size||Field.Num()>12||!drive_read_rivals(VM,Pack,UE_ARRAY_COUNT(Pack))){
+            Failure=TEXT("Mismatched opponent state buffer");return;
+        }
+        for(int K=1;K<Field.Num();K++){
+            const auto Driver=At(Field,K);
+            if(!Yes(Driver,"visible"))continue;
+            auto& View=Opponents[K-1];
+            if(!View)View=MakeShared<FOpponentView>();
+            if(I(Driver,"block")!=K||!View->Bind(Driver,Pack+(K-1)*Size)){
+                Failure=TEXT("Invalid opponent state");return;
+            }
+        }
+    }
     Car=At(Arr(F,"cars"),0);Model=Vehicle(Str(Car,"vehicle"));
     if(!F||!Car||!Model){Failure=TEXT("Invalid race state");return;}
     if(!Venue||Str(Venue,"id")!=Str(F,"track"))
@@ -333,7 +429,7 @@ void FApexSession::Tick(float Dt)
     if(Moving||Pending.Num()||Test.Active||Yes(Obj(F,"summary"),"pending"))Step(Test.Active&&Test.Name!="perf"?Test.StepSeconds:Dt);
     if(!F||!Failure.IsEmpty())return;
     if(Str(F,"state")=="paused"||!Str(F,"ui").IsEmpty()||Str(F,"state")=="finished"||Str(F,"state")=="retired")HideUI=false;
-    if(!Test.Active&&Moving&&HasFocus&&Yes(Obj(Obj(F,"options"),"tuning"),"rumble")&&!Yes(F,"demo")&&!Yes(F,"rewind")){
+    if(!Test.Active&&Moving&&HasFocus&&(!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&Yes(Obj(Obj(F,"options"),"tuning"),"rumble")&&!Yes(F,"demo")&&!Yes(F,"rewind")){
         if(Elapsed>=NextPulse){
             NextPulse=Elapsed+.052;
             const auto Loud=Sat(Num(F,"impact")*1.45+(Yes(F,"curb")?.28:0)+Num(F,"skid")*.22+(Yes(F,"off")?.1:0));
@@ -348,4 +444,6 @@ void FApexSession::Tick(float Dt)
         Test.FrameScene=FPlatformTime::Seconds()-SceneStart;
     }
     Sound.Update(F,Car,Model,I(F,"cam")==1);
+    // A parked or paused car can reuse the frame until the next input.
+    if(Yes(F,"reset"))F->RemoveField(TEXT("reset"));
 }

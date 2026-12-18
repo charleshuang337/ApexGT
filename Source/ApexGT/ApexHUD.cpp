@@ -179,6 +179,7 @@ struct FBoard
     void DrawCoach();
     void DrawWelcome(bool Done);
     void DrawTrack();
+    void DrawMoments();
     void DrawSetup();
     void DrawGarage();
     void DrawRace();
@@ -226,6 +227,7 @@ void FBoard::DrawReady(){
     Insignia(63,55,.96);Box(260,41,1,29,Stroke);
     Label(TEXT("赛道极速"),282,54,21);
     DrawOptions();
+    Button(425,38,218,40,TEXT("实战演示"),"F7","F7");
     Box(62,104,1475,1,Stroke);
     Flag(T,63,156,42);
     Label(Str(T,"country")+TEXT("     /     ")+Str(T,"code"),125,168,20,Soft,3);

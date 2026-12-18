@@ -232,7 +232,10 @@ static bool Model(const FString& Dir,const FString& Key)
         Params.bUseHashAsGuid=true;
         if (!Mesh->BuildFromMeshDescriptions({&MD},Params)) return false;
         FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
-        if((Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
+        const FString Piece=Part->GetStringField(TEXT("role"));
+        const bool Rival=Key.StartsWith("car_")&&!Piece.StartsWith("crew")&&!Piece.StartsWith("arm")&&
+            Piece!="cockpit"&&Piece!="steeringWheel"&&Mesh->GetNumTriangles(0)>640;
+        if(Rival||(Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
             const bool Crowd=Key=="crowd",Small=Key=="woodland"&&PartIndex>=11;
             Mesh->SetNumSourceModels(3);
             Mesh->SetAutoComputeLODScreenSize(false);
@@ -243,6 +246,12 @@ static bool Model(const FString& Dir,const FString& Key)
                 Model.ReductionSettings.BaseLODModel=0;
                 Model.ReductionSettings.PercentTriangles=Level==1?(Crowd?.39f:.57f):(Crowd?.132f:.265f);
                 Model.ScreenSize.Default=Level==1?(Crowd?.062f:Small?.09f:.23f):(Crowd?.024f:Small?.043f:.12f);
+                if(Rival){
+                    const bool Wheel=Piece.StartsWith("wheel")||Piece.StartsWith("rotor")||Piece.StartsWith("brake");
+                    const bool Chassis=Piece=="body";
+                    Model.ReductionSettings.PercentTriangles=Level==1?(Wheel?.354f:.382f):(Wheel?.132f:.114f);
+                    Model.ScreenSize.Default=Level==1?(Wheel?.050f:Chassis?.172f:.092f):(Wheel?.0175f:Chassis?.067f:.036f);
+                }
             }
             Mesh->Build(true);
             FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});

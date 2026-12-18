@@ -95,8 +95,20 @@ void drive_destroy(DriveVM* vm) {
     free(vm);
 }
 
-// Access a copy of the current per-lane water field without serializing thousands
-// of numbers to JSON every 250 ms. This buffer is never exposed to the renderer.
+// Fixed-size rival samples are copied immediately while the VM owns the buffer.
+int drive_read_rivals(DriveVM *vm,double* dst,int capacity){
+    if(!vm||!dst||capacity!=11*82)return 0;
+    JSContext* ctx=vm->ctx;
+    JSValue global=JS_GetGlobalObject(ctx);
+    JSValue view=JS_GetPropertyStr(ctx,global,"apexRivals");
+    size_t length=0;
+    const void* data=JS_IsObject(view)?JS_GetArrayBuffer(ctx,&length,view):NULL;
+    const int ok=data&&length==sizeof(double)*(size_t)capacity;
+    if(ok)memcpy(dst,data,length);
+    JS_FreeValue(ctx,view);JS_FreeValue(ctx,global);
+    return ok;
+}
+// The water array stays in the VM. Only its byte representation enters UE.
 int drive_read_water(DriveVM *vm, unsigned char* dst, int capacity){
     if(!vm||!dst||capacity<=0)return 0;
     JSContext* ctx=vm->ctx;

@@ -194,6 +194,10 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
         if(!Asset){Failure=TEXT("Missing mesh ")+Path;UE_LOG(LogTemp,Error,TEXT("%s"),*Failure);return false;}
         auto* Mesh=Add<UStaticMeshComponent>(Rig.Root);
         Mesh->SetStaticMesh(Asset);
+        // Only rivals use distance LOD. The driver's own geometry and studio
+        // views stay at the authored detail even through a camera cut.
+        if(Id.StartsWith("car_")&&(!Other||FParse::Param(FCommandLine::Get(),TEXT("ApexFullMeshes"))))
+            Mesh->SetForcedLodModel(1);
         Mesh->bReceivesDecals=false;
         const FVector Pivot=Vec(Arr(Part,"pivot"));
         Mesh->SetRelativeLocation(Pivot);
@@ -288,6 +292,11 @@ void FApexSession::MakeScene()
     Fog->SetFogDensity(.012f);Fog->SetFogMaxOpacity(.83f);
     Fog->SetFogCutoffDistance(700000);
     Fog->RegisterComponent();
+#if WITH_EDITOR
+    // The first cockpit appearance can trigger on-demand compilation of the
+    // shared display material. Prime it at scene setup, never during a pass.
+    if(auto* Panel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Surface/MI_Panel_White")))Panel->EnsureIsComplete();
+#endif
     Rear=UKismetRenderingLibrary::CreateRenderTarget2D(PC,640,160,RTF_RGBA16f);
     Display=UKismetRenderingLibrary::CreateRenderTarget2D(PC,1024,320,RTF_RGBA8);
     Display->AddToRoot();
@@ -499,7 +508,7 @@ void FApexSession::SurfaceWater()
 void FApexSession::UpdateScene(float Dt)
 {
     const FString State=Str(F,"state"),Ui=Str(F,"ui"),Track=Str(F,"track");
-    const bool StudioView=Ui=="garage",Podium=State=="finished";
+    const bool StudioView=Ui=="garage",Podium=State=="finished"&&!Obj(F,"moment");
     const FString Scene=StudioView?"garage":Podium?"podium":"track";
     if(State!="finished")LastPanel.Empty();
     const auto Weather=Obj(F,"climate");
@@ -530,6 +539,7 @@ void FApexSession::UpdateScene(float Dt)
     if(StudioView||Podium){
         for(auto& C:Cars)C.Show(false);
         for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks})C->SetVisibility(false);
+        Cam->GetCameraComponent()->PostProcessSettings.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:.06f;
         if(StudioView)Showroom(Dt);else Finish(Dt);
         return;
     }
@@ -564,7 +574,9 @@ void FApexSession::UpdateScene(float Dt)
         }
     }
     const int Anchor=I(Obj(F,"trackCam"),"station",INDEX_NONE);
-    if(ShotAnchor!=Anchor)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+    const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0);
+    if(ShotAnchor!=Anchor||LastViewContext!=ViewContext)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+    LastViewContext=ViewContext;
     ShotAnchor=Anchor;
     const bool Seat=!Photo.Active&&LastCam==1&&!Obj(Car,"crash")&&!LookRear&&Anchor==INDEX_NONE;
     for(int k=0;k<Cars.Num();k++){
@@ -669,7 +681,9 @@ void FApexSession::Camera(float Dt)
     const double Jitter=Bump*(FMath::Sin(89*T)+.4*FMath::Cos(T*111))+5*Shake*FMath::Sin(92*T);
     const auto State=Str(F,"state");
     auto& Post=Cam->GetCameraComponent()->PostProcessSettings;
-    Post.MotionBlurAmount=State=="ready"?.06f:float(.13+.16*Speed);
+    // No valid shutter interval bridges two camera poses. With TSR and
+    // sharpening, requesting the blur input here can expose the old view.
+    Post.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:State=="ready"?.06f:float(.13+.16*Speed);
     if(auto Incident=Obj(Car,"crash")){
         const double Age=Num(Incident,"elapsed"),Progress=Sat(Age/4.8),Amount=Sat((Age-3.1)/1.7);
         auto& P=Arr(Car,"pose");

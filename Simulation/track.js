@@ -225,6 +225,11 @@ export function useCircuit(id='spa'){
   for(const fn of subscribers)fn();
 }
 useCircuit();
+// Scalar queries on either side of a car need no pose allocations.
+export function gradeAt(s){
+  const d=mod(s),i=Math.floor(d);
+  return lerp(route[i].grade,route[(i+1)%LEN].grade,d-i);
+}
 export function frame(s){
   const d=mod(s),i=Math.floor(d),f=d-i;
   const a=route[i],b=route[(i+1)%LEN];
@@ -284,7 +289,7 @@ export function vehicleFrame(c){
     return {...q,x:lerp(pos[0],q.x-q.dz*dx,f),z:lerp(pos[2],q.z+q.dx*dx,f),
       y:lerp(pos[1],q.y+.018,f),k:p.k,bank:p.bank*(1-f)};
   }
-  const pos=point(c.s,offset);
+  const [lateral,height]=crossSection(p,offset);
   if(circuit.id==='daytona'&&offset< -halfRoad)p.bank=0;
-  return {...p,x:pos[0],y:pos[1],z:pos[2]};
+  p.x-=p.dz*lateral;p.z+=p.dx*lateral;p.y+=height;return p;
 }

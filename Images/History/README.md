@@ -1,27 +1,43 @@
 # 赛道极速 · 画质演变
 
-共 7 个 Windows 版本，54 张 1920 × 1080 实机截图。下表每个版本都由对应的 EXE 单独启动，使用默认高清画质、相同分辨率和预设场景。首版对应本地最早的 Shipping 构建。
+共 8 个 Windows 版本，64 张 1920 × 1080 实机截图。下表每个版本都由对应的 EXE 单独启动，使用默认高清画质、相同分辨率和预设场景。首版对应本地最早的 Shipping 构建。
 
-[版本总览](ApexGT-Evolution.jpg) · [细节对照](ApexGT-Details.jpg) · [拍摄数据](captures.json) · [返回项目](../../README.md)
+[版本总览](ApexGT-Evolution.jpg) · [细节对照](ApexGT-Details.jpg) · [超车切镜](ApexGT-Camera-Cuts.jpg) · [拍摄数据](captures.json) · [返回项目](../../README.md)
 
 ![六组细节对照](ApexGT-Details.jpg)
+
+## 超过前车的第一帧
+
+两张图都取自斯帕 333.14 km/h、名次由第二变为第一的同一帧。左边是未发布的内部候选包，右边是 v1.5.1 发行版，均以极致画质在 960 × 540 运行。绿色走线应当保留，后轮两侧不应出现上一镜头的手套轮廓。切镜时停用一帧运动模糊，下一帧按实际车速恢复。[帧号和校验数据](cuts.json)
+
+![超车切镜的同帧检查](ApexGT-Camera-Cuts.jpg)
 
 ## 按场景查看实机画面
 
 点击版本号可以打开对应的完整画面。破折号表示该版本没有这一项对照拍摄。
 
-| 场景 | 首版 | 1.1.0 | 1.2.0 | 1.3.0 | 1.4.0 | 1.4.1 | 1.5.0 |
-|---|---|---|---|---|---|---|---|
-| 发车区 | [首版](v1.0.0-ready.jpg) | [1.1.0](v1.1.0-ready.jpg) | [1.2.0](v1.2.0-ready.jpg) | [1.3.0](v1.3.0-ready.jpg) | [1.4.0](v1.4.0-ready.jpg) | [1.4.1](v1.4.1-ready.jpg) | [1.5.0](v1.5.0-ready.jpg) |
-| 发车跟车 | [首版](v1.0.0-chase.jpg) | [1.1.0](v1.1.0-chase.jpg) | [1.2.0](v1.2.0-chase.jpg) | [1.3.0](v1.3.0-chase.jpg) | [1.4.0](v1.4.0-chase.jpg) | [1.4.1](v1.4.1-chase.jpg) | [1.5.0](v1.5.0-chase.jpg) |
-| 座舱 | [首版](v1.0.0-cockpit.jpg) | [1.1.0](v1.1.0-cockpit.jpg) | [1.2.0](v1.2.0-cockpit.jpg) | [1.3.0](v1.3.0-cockpit.jpg) | [1.4.0](v1.4.0-cockpit.jpg) | [1.4.1](v1.4.1-cockpit.jpg) | [1.5.0](v1.5.0-cockpit.jpg) |
-| 红河弯前 | [首版](v1.0.0-star.jpg) | [1.1.0](v1.1.0-star.jpg) | [1.2.0](v1.2.0-star.jpg) | [1.3.0](v1.3.0-star.jpg) | [1.4.0](v1.4.0-star.jpg) | [1.4.1](v1.4.1-star.jpg) | [1.5.0](v1.5.0-star.jpg) |
-| 499P 车库 | [首版](v1.0.0-garage.jpg) | [1.1.0](v1.1.0-garage.jpg) | [1.2.0](v1.2.0-garage.jpg) | [1.3.0](v1.3.0-garage.jpg) | [1.4.0](v1.4.0-garage.jpg) | [1.4.1](v1.4.1-garage.jpg) | [1.5.0](v1.5.0-garage.jpg) |
-| 阵雨 | — | — | [1.2.0](v1.2.0-storm.jpg) | [1.3.0](v1.3.0-storm.jpg) | [1.4.0](v1.4.0-storm.jpg) | [1.4.1](v1.4.1-storm.jpg) | [1.5.0](v1.5.0-storm.jpg) |
-| 轮侧 | — | — | — | [1.3.0](v1.3.0-wheel.jpg) | [1.4.0](v1.4.0-wheel.jpg) | [1.4.1](v1.4.1-wheel.jpg) | [1.5.0](v1.5.0-wheel.jpg) |
-| 一号弯 | — | — | — | [1.3.0](v1.3.0-guide62.jpg) | [1.4.0](v1.4.0-guide62.jpg) | [1.4.1](v1.4.1-guide62.jpg) | [1.5.0](v1.5.0-guide62.jpg) |
-| 湿地摄影 | — | — | — | — | [1.4.0](v1.4.0-photowet.jpg) | [1.4.1](v1.4.1-photowet.jpg) | [1.5.0](v1.5.0-photowet.jpg) |
-| 车轮摄影 | — | — | — | — | [1.4.0](v1.4.0-photowheelfocus.jpg) | [1.4.1](v1.4.1-photowheelfocus.jpg) | [1.5.0](v1.5.0-photowheelfocus.jpg) |
+| 场景 | 首版 | 1.1.0 | 1.2.0 | 1.3.0 | 1.4.0 | 1.4.1 | 1.5.0 | 1.5.1 |
+|---|---|---|---|---|---|---|---|---|
+| 发车区 | [首版](v1.0.0-ready.jpg) | [1.1.0](v1.1.0-ready.jpg) | [1.2.0](v1.2.0-ready.jpg) | [1.3.0](v1.3.0-ready.jpg) | [1.4.0](v1.4.0-ready.jpg) | [1.4.1](v1.4.1-ready.jpg) | [1.5.0](v1.5.0-ready.jpg) | [1.5.1](v1.5.1-ready.jpg) |
+| 发车跟车 | [首版](v1.0.0-chase.jpg) | [1.1.0](v1.1.0-chase.jpg) | [1.2.0](v1.2.0-chase.jpg) | [1.3.0](v1.3.0-chase.jpg) | [1.4.0](v1.4.0-chase.jpg) | [1.4.1](v1.4.1-chase.jpg) | [1.5.0](v1.5.0-chase.jpg) | [1.5.1](v1.5.1-chase.jpg) |
+| 座舱 | [首版](v1.0.0-cockpit.jpg) | [1.1.0](v1.1.0-cockpit.jpg) | [1.2.0](v1.2.0-cockpit.jpg) | [1.3.0](v1.3.0-cockpit.jpg) | [1.4.0](v1.4.0-cockpit.jpg) | [1.4.1](v1.4.1-cockpit.jpg) | [1.5.0](v1.5.0-cockpit.jpg) | [1.5.1](v1.5.1-cockpit.jpg) |
+| 红河弯前 | [首版](v1.0.0-star.jpg) | [1.1.0](v1.1.0-star.jpg) | [1.2.0](v1.2.0-star.jpg) | [1.3.0](v1.3.0-star.jpg) | [1.4.0](v1.4.0-star.jpg) | [1.4.1](v1.4.1-star.jpg) | [1.5.0](v1.5.0-star.jpg) | [1.5.1](v1.5.1-star.jpg) |
+| 499P 车库 | [首版](v1.0.0-garage.jpg) | [1.1.0](v1.1.0-garage.jpg) | [1.2.0](v1.2.0-garage.jpg) | [1.3.0](v1.3.0-garage.jpg) | [1.4.0](v1.4.0-garage.jpg) | [1.4.1](v1.4.1-garage.jpg) | [1.5.0](v1.5.0-garage.jpg) | [1.5.1](v1.5.1-garage.jpg) |
+| 阵雨 | — | — | [1.2.0](v1.2.0-storm.jpg) | [1.3.0](v1.3.0-storm.jpg) | [1.4.0](v1.4.0-storm.jpg) | [1.4.1](v1.4.1-storm.jpg) | [1.5.0](v1.5.0-storm.jpg) | [1.5.1](v1.5.1-storm.jpg) |
+| 轮侧 | — | — | — | [1.3.0](v1.3.0-wheel.jpg) | [1.4.0](v1.4.0-wheel.jpg) | [1.4.1](v1.4.1-wheel.jpg) | [1.5.0](v1.5.0-wheel.jpg) | [1.5.1](v1.5.1-wheel.jpg) |
+| 一号弯 | — | — | — | [1.3.0](v1.3.0-guide62.jpg) | [1.4.0](v1.4.0-guide62.jpg) | [1.4.1](v1.4.1-guide62.jpg) | [1.5.0](v1.5.0-guide62.jpg) | [1.5.1](v1.5.1-guide62.jpg) |
+| 湿地摄影 | — | — | — | — | [1.4.0](v1.4.0-photowet.jpg) | [1.4.1](v1.4.1-photowet.jpg) | [1.5.0](v1.5.0-photowet.jpg) | [1.5.1](v1.5.1-photowet.jpg) |
+| 车轮摄影 | — | — | — | — | [1.4.0](v1.4.0-photowheelfocus.jpg) | [1.4.1](v1.4.1-photowheelfocus.jpg) | [1.5.0](v1.5.0-photowheelfocus.jpg) | [1.5.1](v1.5.1-photowheelfocus.jpg) |
+
+## 开发者查看位置
+
+| 想检查的变化 | 建议对照 | 工程入口 |
+|---|---|---|
+| 车身稳定与超车切镜 | 首版与 1.1.0 的镜头误差，1.5.1 的切镜图 | [相机及镜头切换](../../Source/ApexGT/ApexScene.cpp) · [逐帧测试](../../Tools/trace.mjs) |
+| 路外地面和湿路 | 1.2.0 与最新版的阵雨、红河弯 | [积水演化](../../Simulation/conditions.js) · [逐轮接地](../../Simulation/ground.js) · [水雾](../../Source/ApexGT/ApexEffects.cpp) |
+| 看台、观众与树木 | 首版与最新版的发车直道，1.3.0 与最新版的一号弯 | [分级观众和植被](../../Source/ApexGT/ApexScene.cpp) · [资源生成](../../Source/ApexGT/ApexBakeCommandlet.cpp) |
+| 车漆、排水和高速轮侧 | 1.4.1 与 1.5.0 的湿地摄影和轮侧 | [车身反射](../../Source/ApexGT/ApexProbe.cpp) · [轮胎和悬挂](../../Source/ApexGT/ApexVehicle.cpp) · [轮辐](../../Tools/spokes.hlsl) |
+| 短赛接管与对手模型 | 1.5.0 与 1.5.1 的发车区和前方车阵 | [场景与输入](../../Simulation/moments.js) · [测试](../../Tools/moments-suite.js) · [版本差异](https://github.com/charleshuang337/ApexGT/compare/v1.5.0...v1.5.1) |
 
 ## 如何比较
 
@@ -38,9 +54,10 @@
 | 1.4.0 | 细化轮拱、玻璃和灯组。新增看台结构与摄影模式。 | 0.06% |
 | 1.4.1 | 离开摄影模式后正确恢复焦点。补充发车与换胎声源。 | 0.06% |
 | 1.5.0 | 逐轮接地与稳定轮侧动态。车损、进站与新手教学。 | 0.06% |
+| 1.5.1 | 远处对手按画面占比简化。近身并排与超车可接管驾驶。 | 0.06% |
 
 跟车镜头位移误差采用固定 90 Hz 时间步输入，在约 341 km/h 的直道上测量逐帧镜头速度和对应车速的相对差异，再取均方根。该指标用来检查高速抖动，与显示器刷新率、实际帧率及掉帧比例的含义不同。
 
 ![版本总览](ApexGT-Evolution.jpg)
 
-还可以在本地打开 [滑动对比页](index.html)。请一并下载该目录的图片。
+解压离线对比包后，打开 [滑动对比页](index.html)。先选场景和左右版本，再选局部按钮放大。十个场景共提供 20 处细节，白线两侧使用相同的放大位置和比例。

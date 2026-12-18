@@ -3,7 +3,7 @@ export {surfaces,surfaceAt};
 import {powertrain,patch} from '../Tools/dynamics.mjs';
 // All forces are divided by vehicle mass. Units are metres, seconds and radians.
 // Tuned for this game, not telemetry or manufacturer tyre coefficients.
-import {clamp,frame,mod,halfRoad,wall,isPit,hasCurb,lerp,ramp,gravelStart,t1Runoff,wallAt,pitMerge,circuit,onCircuit} from './track.js';
+import {clamp,frame,gradeAt,mod,halfRoad,wall,isPit,hasCurb,lerp,ramp,gravelStart,t1Runoff,wallAt,pitMerge,circuit,onCircuit} from './track.js';
 import {waterAt,wetStart} from './conditions.js';
 import {spec} from './vehicles.js';
 
@@ -110,8 +110,8 @@ export function direction(p){return Math.atan2(p.dx,-p.dz)}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // Used only by opponents and when the driver explicitly opts in to steering assistance.
-export function pursuit(c,aim){
-  const p=frame(c.s),look=clamp(4.7+.51*c.v,8.7,48),q=frame(c.s+look);
+export function pursuit(c,aim,p=frame(c.s)){
+  const look=clamp(4.7+.51*c.v,8.7,48),q=frame(c.s+look);
   const dx=q.x-aim*q.dz-(p.x-c.x*p.dz),dz=q.z+aim*q.dx-(p.z+c.x*p.dx);
   const yaw=direction(p)+c.yaw+.44*Math.atan2(c.lateral,Math.max(c.v,6));
   const curve=2*(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(20,dx*dx+dz*dz);
@@ -124,7 +124,7 @@ function contacts(c,p,throttle,braking,dt,field){
   const cos=Math.cos(c.yaw),sin=Math.sin(c.yaw),hubs=wheelHubs(model);
   // Dynamic axle loads include downforce, pitch and roll transfer.
   const aero=AERO*v2*model.aero*(1-(c.rig&&c.aero ? .18*c.aero:0)),pitch=clamp(-c.acc*.06,-1.35,2.25);
-  const verticalCurve=(frame(c.s+17).grade-frame(c.s-17).grade)/(34*(1+p.grade**2)**1.5);
+  const verticalCurve=(gradeAt(c.s+17)-gradeAt(c.s-17))/(34*(1+p.grade**2)**1.5);
   const bank=circuit.id==='daytona'&&c.x< -halfRoad?0:p.bank;
   // Project gravity and centripetal acceleration onto the cross slope.
   const normal=Math.max(3.25,9.81*Math.cos(bank)/Math.sqrt(1+p.grade**2)+
@@ -246,8 +246,8 @@ export function dragForce(model,v,tow){
   const packageDrag=circuit.id==='daytona'&&model.body==='stock'?.807:1;
   return drag*packageDrag*v*v*(1-.23*tow);
 }
-export function advanceVehicle(c,input,dt,autoAngle=null,field=null){
-  const p=frame(c.s),v=c.v,model=spec(c);
+export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)){
+  const v=c.v,model=spec(c);
   if(c.blocked){c.boost=false;c.brake=1;c.gas=0;c.skid=0;return 0}
   c.contact=Math.max(0,c.contact-dt);
   c.gas=input.brake?0:clamp(input.gas);c.brake=clamp(input.brake);
