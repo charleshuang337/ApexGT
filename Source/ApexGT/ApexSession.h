@@ -120,6 +120,10 @@ struct FRig
     AActor* Root=nullptr;
     TArray<FPart> Parts;
     TArray<FBinding> Materials;
+    struct FViewpoint { int Kind; double Distance; FVector Anchor; double Yaw; };
+    TArray<FViewpoint> Viewpoints;
+    UMaterialInstanceDynamic* People=nullptr;
+    int Count=0;
     FVector Eye=FVector::ZeroVector;
     int Number=0;
     struct FWheel
@@ -145,8 +149,18 @@ struct FRig
     void Clear();
     void Show(bool Visible);
 };
+struct FMusicDeck;
 struct FMix
 {
+    TSharedPtr<FMusicDeck> Deck;
+    TArray<float> MusicBed;
+    FString NextSong;
+    double MusicSeconds=0.,MusicGain=0.,Duck=1.;
+    float MusicMeter[5]={};
+    bool MusicReady() const;
+    void LoadMusic(const A& List);
+    bool ReadMusic(const J& Frame,int Count);
+    void PositionMusicForTest(int Index,int Tail);
     USoundWaveProcedural* Motor=nullptr;
     UAudioComponent* Speaker=nullptr;
     TArray<uint8> PCM,Library,OutputTap;
@@ -224,11 +238,13 @@ struct FApexSession
     struct FPhotoMode {
         bool Active=false,Hidden=false;
         int Preset=0,Aperture=0;
+        bool Scenery=false;
         double Yaw=32,Elev=12,Distance=690,Lens=36,Height=63,Exposure=0;
         FString Path,Notice;
         double NoticeUntil=0;
         int LastBytes=0;
     } Photo;
+    bool VenueCamera();
     void PhotoPreset(int Index);
     void PhotoCommand(const FString& Key);
     void SavePhoto(int32 W,int32 H,const TArray<FColor>& Pixels);
@@ -273,7 +289,12 @@ struct FApexSession
     UProceduralMeshComponent* Sparks=nullptr;
     UProceduralMeshComponent* Smoke=nullptr;
     TArray<Apex::FRig> Cars;
-    Apex::FRig Road,Stage,DisplayCar,PitShop;
+    Apex::FRig Road,Stage,DisplayCar,PitShop,EventSite;
+    int LastCautionPosts=0,LastBluePosts=0;
+    bool TestSeatsHidden=false;
+    int LockedWatchShot=INDEX_NONE;
+    Apex::FRig::FViewpoint TestStand{};
+    void RaceWeekend();
     void ServicePeople(Apex::FRig& Rig,const Apex::J& Pit,bool Open);
     AActor* Studio=nullptr;
     TArray<USceneComponent*> StudioLights;

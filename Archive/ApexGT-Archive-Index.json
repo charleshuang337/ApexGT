@@ -128,5 +128,15 @@
     "sha256": "5e7fdf7579bcf539d341a462b2830f02cbe516aa699629575a9e6dfeee07ed9a",
     "exe": "9b57585bdeaed4dd6ae3252add530aa97e2b62bdf951ec792ba36caab3a33ceb",
     "files": 58
+  },
+  {
+    "version": "v1.8.0",
+    "title": "雨战与轮下排水",
+    "tag": "archive-win64-02",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.8.0-Win64.zip",
+    "bytes": 1105175898,
+    "sha256": "daae549c8982dfb30ef89812d034b302e1f63cee3225f345603b68ae485790f3",
+    "exe": "b8a2a5d326088678e5c5ffebaf50e5dd913d67c320f457bf94fd2fe933e8cb54",
+    "files": 58
   }
 ]

@@ -1,0 +1,10 @@
+APEX GT PC    |    Spectators and track personnel
+
+Head, neck and hand geometry is derived from selected CC0 regions of the MakeHuman hm08 base mesh.
+Authors at release: Data Collection AB, Joel Palmius, Jonas Hauquier, 2020.
+Original asset: https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+Git blob SHA-1: d26635e9326e3cca30778fd7b9c00062b03cce09
+CC0 dedication: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation by APEX GT: extraction of the head, neck and left hand, retopology by reduction, proportions, new shading and vertex colours, face details, hair, headgear and instanced poses.
+The remaining clothing, seats, equipment and spectator movement are made for the PC game. No affiliation or endorsement is implied.

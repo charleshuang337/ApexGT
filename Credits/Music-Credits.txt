@@ -1,0 +1,18 @@
+APEX GT   /   原创音乐
+
+主菜单
+  晨雾发车  /  列阵时刻  /  最后一盏灯
+
+车载电台
+  霓虹线       弧光  /  沿海雷达
+  脉冲         隧道回声  /  燃点
+  极速频率     复合弯  /  零点信号
+  车库现场     锻造红线  /  云影公路
+
+These eleven instrumental pieces were composed, sequenced, synthesized and mixed for this project.
+All pitched and percussion sounds were generated mathematically. No recorded music, commercial radio streams,
+third-party instrument samples, artist performances or music from other games are included in these tracks.
+The game mixes these original tracks separately from engine, track and radio effects. See the other notices
+in the Credits directory for the licenses of those independent sound effects.
+
+Stereo Ogg Vorbis, 48 kHz. Track timing and SHA-256 checksums are kept in Drive/Music/program.json.

@@ -111,6 +111,7 @@ struct FBoard
     bool Rim() const {return S.RimMode();}
     FString WheelCap(const FString& Act,const FString& Normal,bool Focus) const {
         if(!Rim())return Normal;
+        if(Act=="musicClose")return "B";
         if(Act=="wheelClose"||Act=="back"||Act=="skip"||Act=="home"||Act=="F5")return "B";
         if(Act=="F9")return "VIEW";
         if(Act=="F7")return Menu=="momentend"?"Y":Obj(F,"moment")?"VIEW":"X";
@@ -119,7 +120,7 @@ struct FBoard
         if(Act=="N")return Obj(F,"moment")&&Menu!="momentend"?"LSB":"A";
         if(Act=="P")return "MENU";
         if(Act=="D"||Act=="rotate")return "X";
-        if(Act=="F3")return "VIEW";
+        if(Act=="F3")return S.Photo.Active?"MENU":"VIEW";
         if(Act=="H")return "_R";
         if(Act=="T")return "_U";
         if(Act=="V")return "_L";
@@ -241,6 +242,7 @@ struct FBoard
     void DrawFinish();
     void DrawDemo();
     void DrawOptions();
+    void DrawMusic();
     void DrawTelemetry();
     void DrawStatus();
     void DrawWheel();
@@ -250,87 +252,161 @@ struct FBoard
 };
 
 void FBoard::DrawOptions(){
-    if(Rim()){
-        Label("G920",958,57,18,White,1);
-        Disk({1030,57},4,S.G920.Armed?Green:Gold,12);
-        Label(S.G920.Armed?TEXT("已连接"):TEXT("松开踏板"),1043,57,16,S.G920.Armed?Green:Gold);
-        Button(1161,38,146,40,TEXT("视角"),"C");
-        Button(1316,38,219,40,TEXT("更多设置"),"rimMenu");
-        return;
+    const auto Music=Obj(F,"music");
+    const bool Enabled=Yes(Music,"on")&&!Yes(F,"muted");
+    if(Hit(844,31,196,54,"F10"))Box(844,31,196,54,Panel2);
+    const Col Tone=Enabled?Green:Soft;
+    for(int j=0;j<5;j++){
+        const double Amp=Enabled?5.+18.*S.Sound.MusicMeter[j]:6.+5.*(2-FMath::Abs(2-j));
+        Box(855+j*4.7,57-Amp*.5,2.8,Amp,Tone);
     }
-    double X=1535;
-    auto Tile=[&](FString Key,FString Name,double W){
-        X-=W;
-        bool Hover=Hit(X,38,W,40,Key);
-        Box(X,38,W,40,Hover?RGB(0x334356):Fade(Ink,.76));
-        Label(Name,X+W*.5,57,15,White,0,.5,W-12);
-        X-=6;
-    };
-    Tile("exit",TEXT("退出"),63);
-    Tile("F",TEXT("F   全屏"),87);
-    Tile("M",Yes(F,"muted")?TEXT("M   静音"):TEXT("M   声音"),88);
-    Tile("C",TEXT("C   视角"),89);
-    Tile("F4",TEXT("F4   高位 / 轮侧"),141);
-    Tile("F5",TEXT("F5   摄影"),91);
-    Tile("quality",I(F,"quality")==3?TEXT("F1  LUMEN"):I(F,"quality")==2?TEXT("F1   极致"):I(F,"quality")==1?TEXT("F1   高清"):TEXT("F1   流畅"),96);
+    Label(Enabled?Str(Music,"title"):Cn(TEXT("音乐与电台")),890,57,17,Enabled?Green:White,0,0,96);
+    if(!Rim())Keycap(990,57,"F10",42,Soft);
+    else RimGlyph(983,57,"RSB",48);
+    const double Right=1536;
+    if(Rim()){
+        Disk({1194,57},4,S.G920.Armed?Green:Gold);
+        Label(S.G920.Armed?Cn(TEXT("G920")):Cn(TEXT("松开踏板")),1209,57,17,S.G920.Armed?Green:Gold,3,0,98);
+        Button(1320,31,215,49,TEXT("更多设置"),"rimMenu");
+    }else{
+        const bool Quiet=Yes(F,"muted");
+        auto Tiny=[&](double X,const FString& Act,const FString& Key,const FString& Caption,double W){
+            const bool Hot=Hit(X,32,W,49,Act);
+            if(Hot)Box(X,32,W,49,Panel2);
+            Label(Caption,X+10,57,16,Hot?White:Soft,2,0,W-50);
+            Keycap(X+W-36,57,Key,31,Soft,23);
+        };
+        Tiny(1081,"quality","F1",I(F,"quality")==3?TEXT("LUMEN"):I(F,"quality")==2?TEXT("极致"):I(F,"quality")==1?TEXT("高清"):TEXT("流畅"),104);
+        Tiny(1192,"F5","F5",TEXT("摄影"),92);
+        Tiny(1289,"M","M",Quiet?TEXT("静音"):TEXT("声音"),89);
+        Tiny(1383,"F","F",TEXT("全屏"),91);
+        const bool Exit=Hit(1481,32,55,49,"exit");
+        Label(TEXT("退出"),Right-6,57,16,Exit?Red:Muted,0,1);
+    }
 }
 void FBoard::DrawReady(){
     const bool Race=Mode=="race",Dyn=Str(Opt,"weather")=="dynamic";
-    const auto Id=Str(T,"id");
+    const auto Id=Str(T,"id"),WeatherKey=Str(Opt,"weather");
     const auto Circuit=Id=="spa"?Cn(TEXT("斯帕")):Id=="sarthe"?Cn(TEXT("勒芒 · 萨尔特")):Cn(TEXT("戴通纳"));
-    const Col Shadow=RGB(0x070b12);
-    const int Focus=I(F,"homeIndex");
-    Gradient(Left,Top,Wide,168-Top,Fade(Shadow,.94),Fade(Shadow,0),true);
-    Gradient(Left,Top,268-Left,Tall,Fade(Shadow,.96),Fade(Shadow,.87));
-    Gradient(268,Top,483,Tall,Fade(Shadow,.87),Fade(Shadow,0));
-    Gradient(Left,526,Wide,252,Fade(Shadow,0),Fade(Shadow,.95),true);
-    Box(Left,778,Wide,122-Top,Fade(Shadow,.97));
-    Insignia(63,55,.96);Box(260,41,1,29,Stroke);
-    Label(TEXT("赛道极速"),282,54,21);
-    DrawOptions();
-    Button(425,38,218,40,TEXT("实战演示"),"F7","F7");
-    Button(654,38,167,40,TEXT("控制设置"),"F9","F9");
-    Box(62,104,1475,1,Stroke);
-    Flag(T,63,156,42);
-    Label(Str(T,"country")+TEXT("     /     ")+Str(T,"code"),125,168,20,Soft,3);
-    Label(Circuit,57,246,82,White,0,0,539);
-    Label(Str(T,"full"),60,317,32,White,1,0,585);
-    Box(64,363,84,5,Red,3);
-    Label(Km(Num(T,"length"))+TEXT("     /     ")+Dig(Arr(T,"corners").Num())+TEXT(" 个弯道"),63,407,23,White,0);
-    Label(Race?Dig(I(Opt,"laps"))+TEXT(" 圈     /     ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时   /   无对手"),63,445,20,Soft,2);
-    const double Best=Num(F,"best");
-    if(Best>0)Label(TEXT("个人最快     ")+Clock(Best),63,493,22,Green,3);
     const auto& Results=Arr(Obj(Data,"lapData"),Id+TEXT("/")+Str(C,"vehicle")+LapKey(Opt));
-    auto Action=[&](int Index,double X,double Width,FString Title,FString Note,FString Key,FString Control){
-        constexpr double Y=687,H=105;
-        const bool Hot=Hit(X,Y,Width,H,Control);
-        const bool Strong=Index==0;
-        const Col Fill=Strong?(Hot?RGB(0xff3b49):RGB(0xdd1534)):Hot?RGB(0x29394c):Focus==Index?RGB(0x213044):RGB(0x151e2b,.956f);
-        Box(X,Y,Width,H,Fill,Strong?10.:0.);
-        if(!Strong)Box(X,Y,Width,3,Focus==Index?Red:Hot?White:Stroke);
-        if(Index==Focus&&Index!=0)Frame(X,Y,Width,H,White,2.);
-        const double KeyW=!Rim()&&Key.Len()>1?62.:30.;
-        Label(Title,X+23,Y+35,Strong?30:23,White,0,0,Width-KeyW-53);
-        Label(Note,X+23,Y+75,Strong?19:18,Strong?White:Soft,2,0,Width-40);
-        if(Rim())RimGlyph(X+Width-KeyW-15,Y+36,Index==Focus?"A":"_+",KeyW,White);
-        else Keycap(X+Width-KeyW-15,Y+36,Key,KeyW,White);
+    const int Focus=I(F,"homeIndex");
+    const Col Back=RGB(0x080e17),Signal=RGB(0xff273f);
+    Gradient(Left,Top,Wide,181-Top,Fade(Back,.93),Fade(Back,0),true);
+    Gradient(Left,Top,327-Left,Tall,Fade(Back,.976),Fade(Back,.814));
+    Gradient(327,Top,405,Tall,Fade(Back,.814),Fade(Back,0));
+    Gradient(Left,499,Wide,242,Fade(Back,0),Fade(Back,.952),true);
+    Box(Left,741,Wide,159-Top,Fade(Back,.974));
+    Box(Left,Top,Wide,102-Top,RGB(0x0b111b,.638f));
+    Box(64,101,1472,1,Stroke);
+    Insignia(63,56,.98);Box(280,40,1,33,Stroke);
+    Label(TEXT("发车区"),305,57,20,White);
+    Box(304,98,65,4,Signal,2);
+    auto TopLink=[&](double X,double W,const FString& Title,const FString& Key,const FString& Hint){
+        const bool Over=Hit(X,29,W,54,Key);
+        if(Over){Box(X,29,W,54,Fade(White,.1),4);Box(X,98,W,3,White);}
+        Label(Title,X+17,57,18,White,0,0,W-68);
+        if(Rim())RimGlyph(X+W-63,57,Hint,52);
+        else Keycap(X+W-56,57,Key,40,Soft,24);
     };
-    const auto ModelName=Str(V,"name");
-    const FString Number=HashNum(I(C,"number"));
-    Box(63,548,5,89,Red,3);
-    Label(Str(V,"label")+TEXT("     /     ")+Number+TEXT("     /     ")+TyreName(Data,Str(C,"compound")),89,562,19,Soft);
-    Label(ModelName,86,611,38,White,0,0,498);
-    Action(0,62,326,Race?TEXT("开始比赛"):TEXT("开始计时"),Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向"),"ENTER","start");
-    Action(1,409,219,TEXT("选择赛车"),Str(V,"engine"),"J","J");
-    Action(2,638,202,TEXT("选择赛道"),Circuit,"K","K");
-    Action(3,850,232,TEXT("赛道天气"),(Dyn?Cn(TEXT("动态  ·  ")):FString())+ClimateName(Opt),"Y","weatherMenu");
-    Action(4,1092,210,TEXT("赛前设置"),Yes(Obj(Opt,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"G","G");
-    Action(5,1312,225,TEXT("比赛模式"),Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
+    TopLink(409,192,TEXT("实战演示"),"F7","X");
+    TopLink(623,190,TEXT("控制设置"),"F9","VIEW");
+    DrawOptions();
+
+    // Hero view. All setup details are live, including per-car tyre and weather.
+    Flag(T,66,163,40);
+    Label(Str(T,"country")+TEXT("    /    ")+Str(T,"code"),124,175,20,Soft,3);
+    Label(Circuit,59,250,Id=="sarthe"?64:84,White,0,0,566);
+    Label(Str(T,"full"),65,316,26,Soft,1,0,560);
+    Box(67,362,461,1,Stroke);
+    TrackMap(T,63,381,203,119,3.1,false,true);
+    Box(298,395,1,90,Stroke);
+    Label(Km(Num(T,"length")),324,402,23,White,3);
+    Label(Dig(Arr(T,"corners").Num())+TEXT(" 个弯道"),325,440,17,Soft);
+    Label(Race?Dig(I(Opt,"laps"))+TEXT(" 圈   ·   ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时"),325,479,17,Soft);
+    const auto Tyre=Str(C,"compound");
+    Box(66,538,5,74,Signal,3);
+    Label(Str(V,"label")+TEXT("    /    ")+HashNum(I(C,"number")),89,551,19,Soft,3);
+    Disk({271,550},11,TireColor(Tyre),26);Disk({271,550},8,Ink,26);
+    Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),271,550,12,TireColor(Tyre),1,.5);
+    Label(TyreName(Data,Tyre),290,551,17,Soft);
+    Label(Str(V,"name"),87,593,36,White,0,0,521);
+    if(Rim()){
+        if(Hit(1282,603,201,44,"C"))Box(1282,603,201,44,Panel);
+        RimGlyph(1316,624,"Y",29);Label(TEXT("切换视角"),1358,624,16,Soft);
+    }else{
+        auto View=[&](double X,const FString& Key,const FString& Name){
+            const bool Hot=Hit(X,608,143,40,Key);
+            Box(X,608,143,40,Hot?Panel2:Fade(Back,.63));
+            Keycap(X+7,628,Key,33,White,23);Label(Name,X+48,628,15,White);
+        };
+        View(1238,"C",TEXT("切换视角"));View(1389,"F4",TEXT("高位 / 轮侧"));
+    }
+
+    auto Glyph=[&](int Index,double X,double Y,Col Tone){
+        auto L=[&](double AX,double AY,double BX,double BY,double Weight=2.){Line({X+AX,Y+AY},{X+BX,Y+BY},Weight,Tone);};
+        auto Arc=[&](double U,double D0,double Radius,double a,double b){
+            for(int j=0;j<18;j++){
+                const double t=a+(b-a)*j/18.,z=a+(b-a)*(j+1)/18.;
+                L(U+Radius*FMath::Cos(t),D0+Radius*FMath::Sin(t),U+Radius*FMath::Cos(z),D0+Radius*FMath::Sin(z),2.);
+            }
+        };
+        if(Index==1){
+            L(-16,5,-14,-2);L(-14,-2,-7,-8);L(-7,-8,6,-8);
+            L(6,-8,11,-3);L(11,-3,16,-1);L(16,-1,16,5);L(-5,5,6,5);
+            L(-16,5,-13,5);L(13,5,16,5);L(-3,-7,-3,-3);L(-8,-2,8,-2);
+            for(const int U:{-9,10})Arc(U,5,3.5,0,UE_TWO_PI);
+        }else if(Index==2){
+            L(-10,-11,-10,12);for(int y=0;y<3;y++)for(int k=0;k<5;k++)if((k+y)%2==0)Box(X-9+k*4.7,Y-11+y*4.7,4.7,4.7,Tone);
+            L(-9,-11,14,-11,1.);L(-9,3,14,3,1.);
+        }else if(Index==3){
+            if(WeatherKey=="clear"){
+                Arc(0,0,5.8,0,UE_TWO_PI);
+                for(int j=0;j<8;j++){const double A1=j*UE_PI*.25;L(9*FMath::Cos(A1),9*FMath::Sin(A1),13*FMath::Cos(A1),13*FMath::Sin(A1));}
+            }else{
+                Arc(-8,-1,5.,1.57,4.7);Arc(-1,-4,7.,3.33,6.);Arc(7,-1,5.2,4.3,7.85);L(-8,4,7,4);
+                if(WeatherKey!="overcast")for(int i=0;i<(WeatherKey=="drizzle"?2:3);i++)L(-5+i*6,8,-7+i*6,12);
+            }
+        }else if(Index==4){
+            for(int j=0;j<3;j++){
+                const int Q=j==1?4:-6+j*2;
+                L(-12,-8+j*8,Q-4,-8+j*8);L(Q+4,-8+j*8,12,-8+j*8);
+                Arc(Q,-8+j*8,3.,0,UE_TWO_PI);
+            }
+        }else{
+            Arc(0,1,11.,0,UE_TWO_PI);L(0,1,5,-4);L(-3,-13,3,-13);L(0,-13,0,-10);L(-11,-7,-8,-6);
+        }
+    };
+    const double Y=676,H=108;
+    auto Tile=[&](int Index,double X,double W,const FString& Title,const FString& Note,const FString& Hint,const FString& Action){
+        const bool Hot=Hit(X,Y,W,H,Action),FocusOn=Focus==Index;
+        const auto Accent=Index==3&&(WeatherKey=="rain"||WeatherKey=="drizzle")?Blue:Index==3&&WeatherKey=="clear"?Gold:White;
+        Box(X,Y,W,H,Hot?RGB(0x354454):FocusOn?RGB(0x2c3a49):RGB(0x151f2b,.96f));
+        Box(X,Y,W,3,Hot?White:FocusOn?Signal:Fade(White,.16));
+        Glyph(Index,X+31,Y+37,Accent);
+        Label(Title,X+58,Y+36,20,White,0,0,W-116);
+        Label(Note,X+21,Y+78,17,Soft,2,0,W-40);
+        if(Rim()){
+            if(FocusOn)RimGlyph(X+W-45,Y+37,"A",29);
+        }else Keycap(X+W-44,Y+37,Hint,34,Soft,23);
+    };
+    const bool Hot=Hit(62,Y,331,H,"start");
+    Box(62,Y,323,H,Hot?RGB(0xff4958):RGB(0xed1733),12);
+    for(int k=0;k<3;k++)Box(69+k*7,Y+17,3,72,Fade(White,.16+.13*k),9);
+    Label(Race?TEXT("开始比赛"):TEXT("开始计时"),107,Y+38,30,White);
+    Label(Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向"),109,Y+80,17,White);
+    if(Rim()){if(Focus==0)RimGlyph(308,Y+54,"A",40,White,33);}
+    else Keycap(288,Y+53,"ENTER",74,White,30);
+    Tile(1,408,209,TEXT("选择赛车"),Str(V,"engine"),"J","J");
+    Tile(2,627,206,TEXT("选择赛道"),Circuit,"K","K");
+    Tile(3,843,224,TEXT("赛道天气"),(Dyn?Cn(TEXT("动态  ·  ")):FString())+ClimateName(Opt),"Y","weatherMenu");
+    Tile(4,1077,220,TEXT("赛前设置"),Yes(Obj(Opt,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"G","G");
+    Tile(5,1307,229,TEXT("比赛模式"),Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
+    Box(65,806,1470,1,Stroke);
     for(int j=0;j<3;j++){
         const double X=61+326*j,W=j==2?252.:307.;
-        const bool Hot=Hit(X,812,W,57,j==0?"L":j==1?"O":"U");
+        const bool Over=Hit(X,812,W,57,j==0?"L":j==1?"O":"U");
         const auto Tint=j==0?Green:j==1?Blue:Gold;
-        if(Hot||Focus==6+j){Box(X,812,W,57,Panel2);Box(X,866,W,3,Tint);}
+        if(Over||Focus==6+j){Box(X,812,W,57,Panel2);Box(X,866,W,3,Tint);}
         if(Rim())RimGlyph(X+10,841,Focus==6+j?"A":"_+",30,Tint);
         else Keycap(X+10,841,j==0?"L":j==1?"O":"U",30,Tint);
         Label(j==0?TEXT("神手示范"):j==1?TEXT("星辰一圈"):TEXT("新手教学"),X+55,840,19,White);
@@ -417,6 +493,7 @@ void FBoard::DrawCoach(){
     DrawWheel();DrawTelemetry();DrawStatus();
 }
 
+#include "ApexMusicPanel.inl"
 #include "ApexWheelPanel.inl"
 #include "ApexMenus.inl"
 #include "ApexRaceHUD.inl"
@@ -429,11 +506,13 @@ void FApexSession::Interface(UCanvas* Canvas)
     if(Photo.Active){
         if(!Photo.Path.IsEmpty()||Photo.Hidden)return;
         UI.Box(49,43,375,68,Panel);UI.Box(49,43,5,68,Red);
-        UI.Label(TEXT("摄影模式"),72,76,24);
-        const FString Caption=Photo.Preset==0?TEXT("前侧"):Photo.Preset==1?TEXT("后侧"):Photo.Preset==2?TEXT("车轮"):TEXT("高位");
+        UI.Label(Photo.Scenery?TEXT("参观赛场"):TEXT("摄影模式"),72,76,24);
+        const TCHAR* Views[]={TEXT("观众席"),TEXT("工作站"),TEXT("维修区"),TEXT("观赛平台"),TEXT("看台视角")};
+        const FString Caption=Photo.Scenery?Views[FMath::Clamp(Photo.Preset,0,4)]:Photo.Preset==0?TEXT("前侧"):Photo.Preset==1?TEXT("后侧"):Photo.Preset==2?TEXT("车轮"):TEXT("高位");
         UI.Label(Caption+TEXT("    /    ")+Dig(FMath::RoundToInt(Photo.Lens))+TEXT(" mm"),398,77,19,Soft,0,1,195);
         UI.Box(429,43,246,68,Panel);
         UI.Label(FString::Printf(TEXT("%s  曝光   %+.1f EV"),UI.Rim()?TEXT("LSB / RSB"):TEXT("Q / E"),Photo.Exposure),551,77,18,White,0,.5,222);
+        UI.Button(684,43,225,68,Photo.Scenery?TEXT("回到赛车"):TEXT("参观赛场"),"F3","F3",false,Photo.Scenery);
         UI.Box(49,796,674,58,Panel);
         UI.Label(UI.Rim()?TEXT("十字键环绕   /   拨片变焦   /   踏板移动   /   VIEW 隐藏界面"):TEXT("拖动或方向键环绕　 /　 滚轮变焦　 /　 W  S 移动　 /　 F2 隐藏界面"),72,825,18,White,0,0,629);
         UI.Button(735,796,194,58,Photo.Aperture==1?TEXT("f / 5.6"):Photo.Aperture==2?TEXT("f / 2.4"):TEXT("景深关闭"),"D","D");
@@ -448,6 +527,7 @@ void FApexSession::Interface(UCanvas* Canvas)
     }
     if(UI.State!="finished"&&UI.Menu.IsEmpty())UI.Visor();
     if(WheelPanel){UI.DrawWheelPanel(false);return;}
+    if(Yes(Obj(F,"music"),"open")){UI.DrawMusic();return;}
     if(RimOverlay()){UI.DrawRimMenu();return;}
     if(HideUI)return;
     UI.Draw();

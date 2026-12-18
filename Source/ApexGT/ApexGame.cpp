@@ -146,7 +146,7 @@ bool AApexController::InputKey(const FInputKeyEventArgs& Params)
         Session->Handle(Params.Key,Params.Event);
         // Do not pass the dedicated hotkeys to UE's debug viewport bindings.
         const auto& K=Params.Key;
-        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6||K==EKeys::F7||K==EKeys::F8||K==EKeys::F9)return true;
+        if(K==EKeys::F1||K==EKeys::F2||K==EKeys::F3||K==EKeys::F4||K==EKeys::F5||K==EKeys::F6||K==EKeys::F7||K==EKeys::F8||K==EKeys::F9||K==EKeys::F10)return true;
     }
     return Super::InputKey(Params);
 }
@@ -213,6 +213,8 @@ void FApexSession::Begin(AApexController* Controller)
     if(!F||!Failure.IsEmpty())return;
     UpdateScene(.016f);
     Sound.Setup(Host);
+    if(auto Levels=Read("Music/levels.json"))Catalog->SetObjectField(TEXT("musicLevels"),Levels);
+    Sound.LoadMusic(Arr(Catalog,"music"));
     UE_LOG(LogTemp,Display,TEXT("APEX SESSION READY %s"),*Str(F,"track"));
 }
 void FApexSession::LoadProfile()
@@ -241,7 +243,7 @@ bool FApexSession::RimMode() const
 }
 bool FApexSession::RimOverlay() const
 {
-    if(!RimMode()||Photo.Active||WheelPanel||!Str(F,"ui").IsEmpty())return false;
+    if(!RimMode()||Photo.Active||WheelPanel||Yes(Obj(F,"music"),"open")||!Str(F,"ui").IsEmpty())return false;
     return (WheelMenu&&Str(F,"state")=="ready")||
         (Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment"));
 }
@@ -251,6 +253,7 @@ TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
     TArray<FRimCommand> Out;
     Out.Add({Grid?TEXT("返回发车区"):TEXT("继续比赛"),"resume"});
     Out.Add({TEXT("控制设置"),"F9"});
+    Out.Add({TEXT("音乐与电台"),"F10"});
     if(!Grid){
         Out.Add({TEXT("车辆排名"),"Tab"});
         Out.Add({TEXT("座舱手部近景"),"F8"});
@@ -279,7 +282,7 @@ void FApexSession::SelectRimCommand(int Index)
     }else if(Key=="dock"){
         G920.Panel=!G920.Panel;
         HideUI=false;
-    }else if(Key=="F5"||Key=="F9"||Key=="quality"||Key=="M"||Key=="F"){
+    }else if(Key=="F10"||Key=="F5"||Key=="F9"||Key=="quality"||Key=="M"||Key=="F"){
         Dispatch(Key);
     }else{
         Dispatch(Key);WheelMenu=false;WheelChoice=0;
@@ -289,6 +292,10 @@ void FApexSession::SelectRimCommand(int Index)
 void FApexSession::Dispatch(const FString& Key)
 {
     if(Key.IsEmpty())return;
+    if(!WheelPanel&&!Photo.Active&&(Key=="F10"||Yes(Obj(F,"music"),"open"))){
+        if(Key=="F10"||Key=="musicClose"||Key=="Escape")ReleaseThrottle=Str(F,"state")=="ready";
+        HideUI=false;Pending.Add(Key);return;
+    }
     if(Key=="rimMenu"&&RimMode()){WheelMenu=true;ReleaseThrottle=true;WheelChoice=0;return;}
     if(Key.StartsWith("rim:")&&RimOverlay()){SelectRimCommand(FCString::Atoi(*Key.Mid(4)));return;}
     if(RimOverlay()&&(Key=="Up"||Key=="Down"||Key=="Left"||Key=="Right"||Key=="Enter"||Key=="Escape")){
@@ -416,6 +423,7 @@ void FApexSession::SampleWheel()
     if(!(Held&2))BlockWheelB=false;
     if(Pressed(1)&&(!Driving||Yes(F,"radio")||Photo.Active))BlockWheelB=true;
     if(Photo.Active){
+        if(Pressed(7)){Dispatch("F3");return;}
         if(Pressed(1)||System){Dispatch("Escape");return;}
         if(Pressed(0))Dispatch("F6");
         if(Pressed(2))Dispatch("D");
@@ -425,6 +433,14 @@ void FApexSession::SampleWheel()
         if(Pressed(6))Dispatch("F2");
         if(Pressed(8))Dispatch("Q");
         if(Pressed(9))Dispatch("E");
+        return;
+    }
+    if(Yes(Obj(F,"music"),"open")){
+        if(Pressed(1)||System||Pressed(6))Dispatch("musicClose");
+        else if(Pressed(0))Dispatch("Enter");
+        else if(Pressed(4))Dispatch("RightBracket");
+        else if(Pressed(5))Dispatch("LeftBracket");
+        else for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(Nav[K]);
         return;
     }
     if(WheelPanel){
@@ -471,6 +487,7 @@ void FApexSession::SampleWheel()
         if(Pressed(0))Dispatch("Enter");
         if(Pressed(2))Dispatch("F7");
         if(Pressed(3))Dispatch("C");
+        if(Pressed(9))Dispatch("F10");
     }else if(State=="retired"||State=="retiring"||State=="finished"){
         if(Pressed(0))Dispatch(State=="finished"?(Demo?"practice":"N"):"R");
         if(Pressed(1))Dispatch("home");
@@ -597,7 +614,7 @@ void FApexSession::Sample()
     }
     TouchMask=Now;
     if(!Active){Gas=Brake=Steer=0;Boost=Rewind=Dragging=false;}
-    if(WheelPanel||WheelMenu||ReleaseThrottle){
+    if(WheelPanel||WheelMenu||ReleaseThrottle||Yes(Obj(F,"music"),"open")){
         if(!WheelPanel&&!WheelMenu&&Gas<.045&&(!G920.Connected||G920.Gas<.045))ReleaseThrottle=false;
         Gas=Brake=Steer=0.;Boost=Rewind=LookRear=Dragging=false;
         return;
@@ -674,8 +691,8 @@ void FApexSession::Tick(float Dt)
             auto Hat=[&](int K){return int(G920.Connected&&(G920.Held&(1u<<(12+K))));};
             Photo.Yaw+=(Held(EKeys::Right)-Held(EKeys::Left)+Hat(1)-Hat(3))*Nudge*65.;
             Photo.Elev=FMath::Clamp(Photo.Elev+(Held(EKeys::Up)-Held(EKeys::Down)+Hat(0)-Hat(2))*Nudge*34.,-2.5,79.);
-            Photo.Distance=FMath::Clamp(Photo.Distance+(Held(EKeys::S)-Held(EKeys::W)+(RimMode()&&G920.Armed?G920.Brake-G920.Gas:0.))*Nudge*370.,Photo.Preset==2?112.:375.,1850.);
-            if(Photo.Preset==2)Photo.Yaw=FMath::Clamp(Photo.Yaw,-146.,-34.);
+            Photo.Distance=FMath::Clamp(Photo.Distance+(Held(EKeys::S)-Held(EKeys::W)+(RimMode()&&G920.Armed?G920.Brake-G920.Gas:0.))*Nudge*370.,Photo.Scenery?(Photo.Preset==1?182.:250.):Photo.Preset==2?112.:375.,Photo.Scenery?2800.:1850.);
+            if(!Photo.Scenery&&Photo.Preset==2)Photo.Yaw=FMath::Clamp(Photo.Yaw,-146.,-34.);
         }
         if(!Photo.Path.IsEmpty()&&!FScreenshotRequest::IsScreenshotRequested()){
             // A viewport may decline captures during a resolution change. Always leave photo mode escapable.
@@ -714,6 +731,9 @@ void FApexSession::Tick(float Dt)
         Test.FrameScene=FPlatformTime::Seconds()-SceneStart;
     }
     Sound.Update(F,Car,Model,I(F,"cam")==1);
+    if(!Sound.NextSong.IsEmpty()){
+        Pending.Add(Sound.NextSong);Sound.NextSong.Empty();
+    }
     // A parked or paused car can reuse the frame until the next input.
     if(Yes(F,"reset"))F->RemoveField(TEXT("reset"));
 }

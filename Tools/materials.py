@@ -45,7 +45,7 @@ def textures():
                     if o.get_name().endswith(('TrackN','RoadN','BarrierN','VergeN','BallastN','SparseN','ConcreteN')):
                         put(o, srgb=False, flip_green_channel=True,
                             compression_settings=ue.TextureCompressionSettings.TC_NORMALMAP)
-                    elif o.get_name() in ['T_TrackR','T_BarrierR','T_VergeR','T_BallastR','T_SurfaceNoise','T_Abrasion']:
+                    elif o.get_name() in ['T_TrackR','T_BarrierR','T_VergeR','T_BallastR','T_SurfaceNoise','T_TrackWeather','T_Abrasion']:
                         put(o,srgb=False,compression_settings=ue.TextureCompressionSettings.TC_MASKS)
                     else:
                         put(o, srgb=True, compression_settings=ue.TextureCompressionSettings.TC_DEFAULT)
@@ -93,7 +93,7 @@ def graph(kind):
     def tex(t,name,x,y):
         sample=ue.MaterialSamplerType.SAMPLERTYPE_COLOR
         if t.endswith(('TrackN','RoadN','BarrierN','VergeN','BallastN','SparseN','ConcreteN')):sample=ue.MaterialSamplerType.SAMPLERTYPE_NORMAL
-        elif t.endswith(('TrackR','BarrierR','VergeR','BallastR','SparseR','ConcreteR','SurfaceNoise','Abrasion')):sample=ue.MaterialSamplerType.SAMPLERTYPE_MASKS
+        elif t.endswith(('TrackR','BarrierR','VergeR','BallastR','SparseR','ConcreteR','SurfaceNoise','TrackWeather','Abrasion')):sample=ue.MaterialSamplerType.SAMPLERTYPE_MASKS
         return node('TextureSampleParameter2D',x,y,parameter_name=name,texture=load(t),sampler_type=sample)
     def mix(a,b,r,x,y):
         n=node('LinearInterpolate',x,y)
@@ -148,7 +148,8 @@ def graph(kind):
         cubemap=node('TextureSampleParameterCube',-980,-120,texture=load('T_Horizon'),parameter_name='Sky',
             sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         direction=node('CameraVectorWS',-1500,-100)
-        rays=hlsl('sky-direction',{'ViewToEye':direction,'ProbeFloor':scalar('ProbeFloor',.47,-1521,223)},-1253,202)
+        rays=hlsl('sky-direction',{'ViewToEye':direction,'ProbeFloor':scalar('ProbeFloor',.47,-1521,223),
+            'RaceSeconds':scalar('SkySeconds',0.,-1573,461),'CloudAmount':scalar('Cloud',0.,-1562,678)},-1253,202)
         link(rays,cubemap,'UVs')
         sky=mul(cubemap,tint,-430,-150)
         cloudy=node('TextureSampleParameterCube',-980,-705,texture=load('T_Cloud'),parameter_name='Storm',sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -156,7 +157,8 @@ def graph(kind):
         shadow=mul(cloudy,node('VectorParameter',-730,-920,parameter_name='Haze',default_value=ue.LinearColor(.54,.59,.66,1)),-516,-696)
         clouds=scalar('Cloud',0,-447,-476)
         radiance=hlsl('sky-radiance',{'ViewToEye':direction,'CloudMap':mix(sky,shadow,clouds,-164,-447),
-            'Dusk':scalar('Dusk',0,-383,723),'Overcast':clouds,'SunVector':vector('SunVector',[.54,-.62,.56,1],-690,942)},274,-160)
+            'Dusk':scalar('Dusk',0,-383,723),'Overcast':clouds,'RaceSeconds':scalar('SkySeconds',0.,-265,1059),
+            'RainLevel':scalar('RainLevel',0.,-539,1390),'SunVector':vector('SunVector',[.54,-.62,.56,1],-690,942)},274,-160)
         end(radiance,'EMISSIVE_COLOR')
     else:
         base=tex('T_Spray' if kind=='Wake' else 'T_White','Base',-1100,-250)
@@ -235,11 +237,11 @@ def graph(kind):
             end(mul(rgb,val(.115,-702,-612),-356,-600),'EMISSIVE_COLOR')
         if kind=='Fan':
             phase=node('PerInstanceRandom',-1440,790)
-            drift=mul(node('Time',-1450,975),add(mul(phase,val(.43,-1420,1170),-1160,1020),val(.34,-1090,1210),-887,1060),-655,996)
-            osc=node('Sine',-328,1055)
-            link(add(drift,mul(phase,val(19,-1070,1360),-770,1360),-533,1111),osc,'')
-            amp=mul((color,'A'),osc,-190,1215)
-            end(mul(amp,v3(3.9,4.8,6.5,-174,1365),32,1125),'WORLD_POSITION_OFFSET')
+            reaction=hlsl('supporters',{'Seed':phase,'PositionWS':node('WorldPosition',-1543,1014),
+                'RaceTime':scalar('RaceTime',0.,-1630,1216),
+                'Excitement':scalar('Excitement',0.,-1592,1405),
+                'FlexWeight':(color,'A'),'PassingCar':vector('PassingCar',(0.,0.,0.,1.),-1620,1623)},-962,1144)
+            end(reaction,'WORLD_POSITION_OFFSET')
             variation=add(val(.76,-1285,-1543),mul(phase,val(.49,-1154,-1228),-934,-1467),-624,-1326)
             rgb=mul(rgb,variation,-410,-964)
             end(mul(rgb,val(.157,-661,-606),-244,-585),'EMISSIVE_COLOR')
@@ -264,7 +266,7 @@ def graph(kind):
                 link(add(mul(grid,scale,-2886,2739),addend,-2690,2964),field,'UVs')
                 wet=mix(wet,(field,'R'),scalar('LiveWater',0,-2101,3027),-1770,2367)
                 uv=node('TextureCoordinate',-2330,-815,u_tiling=.185,v_tiling=.084)
-                patch=tex('T_SurfaceNoise','Patches',-2042,-720)
+                patch=tex('T_TrackWeather','Patches',-2042,-720)
                 link(uv,patch,'UVs')
                 puddle=add(mul((patch,'R'),val(.82,-1822,-1000),-1515,-1004),val(.15,-1520,-1200),-1155,-969)
                 gloss=add(val(.045,-951,1630),mul(puddle,val(.24,-1180,1805),-920,1780),-682,1502)
@@ -301,7 +303,7 @@ def graph(kind):
                 gloss=val(.47,-839,1502)
                 rgb=mul(dry_tint,mix(val(1,-564,-830),val(.62,-535,-976),wet,-310,-880),-52,-541)
             if kind=='Verge':
-                variation=tex('T_SurfaceNoise','Mowing',-2042,-720)
+                variation=tex('T_TrackWeather','Mowing',-2042,-720)
                 link(node('TextureCoordinate',-2400,-720,u_tiling=.091,v_tiling=.088),variation,'UVs')
                 dye=mix(v3(.62,.78,.731,-1504,-1216),v3(1.11,1.15,.91,-1504,-1431),(variation,'G'),-984,-1144)
                 detail=tex('T_Sparse','DetailGround',-2457,-2477)

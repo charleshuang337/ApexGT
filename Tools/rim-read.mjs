@@ -15,7 +15,7 @@ for(const line of log.split(/\r?\n/)){
 }
 const rows=Object.entries(data),counts=Object.fromEntries(rows.map(([key,line])=>[key,line.length]));
 writeFileSync(dir+'rim-ui-'+version+'.json',JSON.stringify(data,null,2));
-const forbidden=/回车|空格|数字键|可直接输入|Z ?\/ ?E|鼠标|滚轮|按住?\s*[CGHITRVWMF]|\b(ENTER|TAB|ESC|F[2-9]|SPACE|SHIFT)\b|^([CGHITRVZJQKOLPN]|E \/ Z)$/;
+const forbidden=/回车|空格|数字键|可直接输入|Z ?\/ ?E|鼠标|滚轮|按住?\s*[CGHITRVWMF]|\b(ENTER|TAB|ESC|F[2-9]|F10|SPACE|SHIFT)\b|^([CGHITRVZJQKOLPN]|E \/ Z)$/;
 // The position marker, tyre codes and F2 garage series are vehicle labels.
 const nonKeys=(id,t)=>t==='P'&&['rimrace','rimtr','rimorders','rimdemo'].includes(id)||t==='I'&&id==='rimsetup'||t==='F2'&&id==='rimgarage';
 const issues=rows.flatMap(([name,line])=>line.filter(txt=>!nonKeys(name,txt)&&forbidden.test(txt)).map(txt=>[name,txt]));

@@ -1,0 +1,33 @@
+(()=>{
+const r=apex.race;
+const tick=(...a)=>JSON.parse(apexFrame(JSON.stringify({actions:a})));
+const ok=(v,msg)=>{if(!v)throw Error(msg)};
+apex.init({introVersion:1});
+let m=tick().music;ok(m&&!m.on&&m.channel==='menu'&&!m.open&&m.total===11,'opt-in');
+m=tick('F10').music;ok(m.open&&m.cursor===1&&m.key==='dawn','lobby');
+const choice=tick('Enter','Down','Right','Right','Down','Right');
+ok(choice.music.volume===58&&choice.music.on&&choice.music.key==='parade'&&choice.profile.music.menu.on,'save menu choice');
+m=tick('audioTab:race').music;ok(m.channel==='race'&&!m.on&&m.volume===24,'independent race radio');
+const playlist=tick('audioSetting:1:1','audioSetting:3:1');ok(playlist.music.on&&playlist.music.filter==='霓虹线','first station');
+let a=tick('audioSetting:4:1').music,b=tick('audioEnd:'+a.key).music;
+ok(a.key!==b.key&&a.station===b.station,'cycle within station');
+ok(tick('audioEnd:'+a.key).music.key===b.key,'stale playback event');
+m=tick('audioPick:cloud').music;ok(m.station==='车库现场'&&m.key==='cloud'&&m.filter===m.station,'direct selection');
+const p=tick('audioSetting:2:-1').profile;
+ok(p.music.menu.volume===58&&p.music.race.volume===19,'volume crosstalk');
+apex.init(p);
+ok(tick().music.on&&tick().music.key==='parade','restored menu tune');
+r.state='running';r.count=0;r.time=35;
+m=tick().music;ok(m.channel==='race'&&m.key==='cloud'&&m.volume===19,'restored in-car station');
+tick('F10');ok(r.state==='paused'&&tick().music.open,'open in race');
+tick('Escape');ok(r.state==='running'&&!tick().music.open,'resume');
+tick('P','F10','Escape');ok(r.state==='paused'&&tick().music.paused,'respect manual pause');
+tick('P');ok(tick('RightBracket').music.key==='forge','next');
+const off=tick('M');ok(off.muted&&off.music.on,'master independent');
+tick('M');ok(!tick('Backslash').music.on,'in-car off');
+ok(tick('home').music.on,'lobby still enabled');
+apex.init({music:{menu:{volume:-20,on:'yes',song:'../bad'},race:{volume:1e4,station:'unknown',song:'dawn'}}});
+ok(tick().music.volume===0&&!tick().music.on&&tick().music.key==='dawn','invalid menu settings');
+m=tick('F10','audioTab:race').music;ok(m.volume===100&&m.key==='arc','invalid race settings');
+return 'music channels, stations, selection, volume, profile, pause, completion and mute OK';
+})()

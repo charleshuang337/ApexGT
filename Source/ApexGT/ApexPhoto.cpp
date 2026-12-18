@@ -12,6 +12,15 @@ using namespace Apex;
 
 void FApexSession::PhotoPreset(int Index)
 {
+    if(Photo.Scenery){
+        Photo.Preset=(Index+5)%5;
+        constexpr double Settings[][4]={{-12,9,635,37},{5,4,245,16},{16,6,793,32},{-11,23,1330,40},{18,1,740,25}};
+        const auto& Defaults=Settings[Photo.Preset];
+        Photo.Yaw=Defaults[0];Photo.Elev=Defaults[1];Photo.Distance=Defaults[2];Photo.Lens=Defaults[3];
+        if(Photo.Preset==1&&Str(F,"track")=="daytona")Photo.Distance=276.;
+        if(PC->PlayerCameraManager)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+        return;
+    }
     Photo.Preset=(Index+4)%4;
     const bool Open=Yes(Model,"open");
     switch(Photo.Preset){
@@ -27,7 +36,7 @@ void FApexSession::PhotoCommand(const FString& Key)
     if(!Photo.Path.IsEmpty())return;
     if(Key=="F5"||Key=="Escape"){
         if(Photo.Active){
-            Photo.Active=false;
+            Photo.Active=Photo.Scenery=false;
             // The garage and podium have independent camera paths and can be
             // reached without rendering a chase frame between menu events.
             auto& PP=Cam->GetCameraComponent()->PostProcessSettings;
@@ -39,7 +48,7 @@ void FApexSession::PhotoCommand(const FString& Key)
             const auto State=Str(F,"state");
             if(Key!="F5"||!Str(F,"ui").IsEmpty()||Obj(Car,"crash")||Cars.IsEmpty()||
                (State!="ready"&&State!="running"&&State!="paused"))return;
-            Photo.Active=true;Photo.Hidden=false;Photo.LastBytes=0;Photo.Aperture=0;Photo.Exposure=0;Photo.Notice.Empty();
+            Photo.Active=true;Photo.Scenery=false;Photo.Hidden=false;Photo.LastBytes=0;Photo.Aperture=0;Photo.Exposure=0;Photo.Notice.Empty();
             PhotoPreset(0);
             if(Sound.Speaker)Sound.Speaker->SetPaused(true);
         }
@@ -47,6 +56,7 @@ void FApexSession::PhotoCommand(const FString& Key)
         return;
     }
     if(Key=="F2")Photo.Hidden=!Photo.Hidden;
+    if(Key=="F3"){Photo.Scenery=!Photo.Scenery;PhotoPreset(0);Photo.Hidden=false;return;}
     if(Key=="C")PhotoPreset(Photo.Preset+1);
     if(Key=="Home"){PhotoPreset(0);Photo.Exposure=0;PrevWeather=-1;}
     if(Key=="E"||Key=="Q"){

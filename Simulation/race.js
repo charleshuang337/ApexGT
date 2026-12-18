@@ -281,7 +281,14 @@ export class Race {
     }
     const p=this.me,warning=this.hint;
     this.brakingFor=warning.slow?warning.c[1]:0;
+    const priorRank=this.rank;
     this.rank=1+this.cars.slice(1).filter(c=>!c.retired&&(c.finish?(!p.finish||c.finish<p.finish):c.s>p.s)).length;
+    // A close, clean pass prompts a short reaction. Keep the impulse in the
+    // car snapshot so rolling back the manoeuvre also unwinds the sound.
+    p.cheer=Math.max(0,(p.cheer||0)-dt*.41);
+    if(this.rank<priorRank&&this.time>1.15&&p.v>12&&!p.pit.stage&&this.cars.some(o=>
+       o.id&&!o.retired&&!o.pit.stage&&p.s>=o.s&&p.s-o.s<3.1&&Math.abs(o.x-p.x)<8.7))
+      p.cheer=this.rank===1?1:.84;
     this.max=Math.max(this.max,p.v*3.6);
     if(p.s>=this.laps.length*LEN+splits[this.sectors.length]){
       const end=p.finish||this.time;

@@ -1,3 +1,4 @@
+import {initDeck,saveDeck,deckAction,deckView} from '../Simulation/music.js';
 import {controllerSettings,setControl,axisSample} from '../Simulation/control-profiles.js';
 import {grip,wheelButton,driverTick} from '../Simulation/driver-gestures.js';
 import viewpoints from '../Simulation/cameras.json' with {type:'json'};
@@ -32,7 +33,7 @@ const groups=Object.keys(series),tracks=Object.keys(circuits);
 const rot=(a,k,d)=>a[(a.indexOf(k)+a.length+d)%a.length];
 const cycle=(a,k,d)=>a[(k+d+a.length)%a.length];
 const race=new Race();
-let controls,firstWheel=true,rim=false;
+let deck,controls,firstWheel=true,rim=false;
 let table=false,engineer,order=[],standingsAt=-1;
 let mode='race',ui='',menu=0,draft={},record={},cam=0,muted=false,quality=1,tele=false,radio=false;
 let rate=1,acc=0,save=false,ready=false;
@@ -48,7 +49,7 @@ function init(p={},startup=false){
   mode=p.mode==='time'?'time':'race';
   cam=[0,1,2,3,4,5].includes(p.cam)?p.cam:0;
   quality=[0,1,2,3].includes(p.quality)?p.quality:1;
-  muted=!!p.muted;
+  muted=!!p.muted;deck=initDeck(p.music);
   record=p.records&&typeof p.records==='object'?p.records:{};
   const options={...optionsFor(p.options||{}),light:p.options?.light,tuning:tuneOptions(p.options?.tuning)};
   controls=controllerSettings(p.controls,options);firstWheel=true;rim=false;
@@ -178,6 +179,8 @@ function act(a){
   if(key==='control'){changeControl(val,+param);return}
   if(key==='blur'){if(['running','countdown'].includes(race.state))race.pause();return}
   if(key==='M'){muted=!muted;save=true;return}
+  const playback=deckAction(deck,race,key,val,Number(param));
+  if(playback){if(playback===2)save=true;return}
   if(key==='quality'){quality=(quality+1)%4;save=true;return}
   if(!ui&&race.state!=='ready'){
     if(key==='F8'){handsView=!handsView;return}
@@ -443,6 +446,18 @@ function wiperTurns(weather,t,count){
   return lead*hz(rainfall(pattern,0))+duration*(table[j]+(q-j)*(table[j+1]-table[j]))+
     Math.max(0,t-duration)*hz(rainfall(pattern,1));
 }
+function raceWeekend(r,time){
+  const c=r.me;
+  const caution=[];
+  let racing=0;
+  for(const o of r.cars){
+    if(o.retired&&o.retired.elapsed<4.8)caution.push(mod(o.s));
+    if(!o.id||o.pit.stage||o.retired||o.finish||c.pit.stage)continue;
+    if(c.v>18&&Math.abs(o.s-c.s)<6&&Math.abs(o.x-c.x)<7)racing=.29;
+  }
+  const intensity=Math.max(c.cheer||0,racing,r.state==='finished'?1:0);
+  return {time:time+2.6-r.count,reaction:intensity,blue:!!c.blue,caution};
+}
 function tick(msg){
   const data=JSON.parse(msg);
   if(!ready)init(data.profile,true);
@@ -490,7 +505,7 @@ function tick(msg){
   globalThis.apexWater=race.climate.grid?.buffer??null;
   const renderTime=Math.max(0,race.time-(viewed[0]!==c?STEP-acc:0));
   const forecast=ui==='setup'?Array.from({length:61},(_,i)=>draft.weather==='dynamic'?rainfall(draft.pattern,i/60):fixedRain(draft)):null;
-  const info={state:race.state,feedback:steeringFeel(race,controls,rim&&!ui&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
+  const info={state:race.state,music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
     trackCam:handsView?null:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),screen:c.screen||0,spray:c.spray||0,streak:c.streak||0,sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
     manualBox:c.box||null,rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
@@ -503,7 +518,7 @@ function tick(msg){
     ahead:[Math.atan2(p.dx,-p.dz),p.grade,p.bank],demo:race.demo,star:race.star,
     rewind:race.history.active,available:race.history.frames.length*.05,
     twilight:race.options.light==='sunset'?1:race.options.light==='day'?0:model.category==='lemans'?clamp(c.s/race.length*1.46-.25):0};
-  if(save)info.profile={mode,controls,cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
+  if(save)info.profile={mode,controls,music:saveDeck(deck),cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
   return JSON.stringify(info);
 }
 globalThis.apexFrame=tick;

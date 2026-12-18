@@ -85,6 +85,12 @@ namespace
 {
 void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality,bool Broadcast=false)
 {
+    if(H->ComponentHasTag("TrackCrew")){
+        const int Limit=Broadcast?(Quality==0?23700:32900):(Quality==0?10400:Quality==1?16100:22300);
+        H->SetCullDistances(Limit*3/4,Limit);
+        H->SetCastShadow(Quality>=2);
+        return;
+    }
     if(H->ComponentHasTag("Audience")){
         // The telephoto view may fill the frame with seats 300 m away.
         // Reserve that extra draw distance only for trackside coverage.
@@ -129,6 +135,45 @@ void Vegetation(FRig& Road,const J& Manifest,int Quality)
     }
     UE_LOG(LogTemp,Display,TEXT("APEX VEGETATION %s %d instances"),*Road.Id,Rows.Num());
 }
+bool PlaceStaff(FRig& Circuit,const J& Data,int Quality,bool Broadcast)
+{
+    const auto& People=Arr(Data,"people");
+    if(!People.Num())return false;
+    TArray<FTransform> Jobs[26];
+    for(const auto& Row:People){
+        const auto& C=Row->AsArray();
+        const int Job=int(D(C,0));
+        if(C.Num()!=6||Job<0||Job>=26)return false;
+        Jobs[Job].Emplace(FRotator(0,D(C,4),0),Vec(C,1),FVector(D(C,5)));
+    }
+    for(int j=0;j<26;j++){
+        if(!Jobs[j].Num())continue;
+        auto* Asset=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/trackcrew/SM_trackcrew_%03d"),j));
+        if(!Asset)return false;
+        auto* H=Add<UHierarchicalInstancedStaticMeshComponent>(Circuit.Root);
+        H->SetStaticMesh(Asset);
+        if(!Circuit.People)Circuit.People=H->CreateDynamicMaterialInstance(0);
+        if(!Circuit.People)return false;
+        H->SetMaterial(0,Circuit.People);
+        H->SetCollisionProfileName("NoCollision");
+        H->SetAffectDistanceFieldLighting(false);H->bReceivesDecals=false;
+        H->ComponentTags.Add("TrackCrew");
+        H->InstancingRandomSeed=119+j*347;
+        SetRange(H,Quality,Broadcast);
+        H->bAutoRebuildTreeOnInstanceChanges=false;
+        H->AddInstances(Jobs[j],false,false,false);
+        H->RegisterComponent();H->bAutoRebuildTreeOnInstanceChanges=true;
+        H->BuildTreeIfOutdated(true,true);
+    }
+    for(const auto& Row:Arr(Data,"views")){
+        const auto& V=Row->AsArray();
+        if(V.Num()!=6)return false;
+        Circuit.Viewpoints.Add({int(D(V,0)),D(V,1),Vec(V,2),D(V,5)});
+    }
+    Circuit.Count=People.Num();
+    UE_LOG(LogTemp,Display,TEXT("APEX MARSHALS %s %d at %d posts"),*Circuit.Id,People.Num(),Arr(Data,"locations").Num());
+    return true;
+}
 void SeatAudience(FRig& Road,const J& Manifest,int Quality,bool Broadcast)
 {
     const auto& Rows=Arr(Manifest,"terraces");
@@ -143,9 +188,25 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality,bool Broadcast)
         const FVector Across=Orientation.RotateVector(FVector(0,1,D(Cells,4)));
         const FVector Back=Orientation.RotateVector(FVector(-D(Cells,8)*100,0,D(Cells,9)*100));
         const int Width=int(D(Cells,5)),Depth=int(D(Cells,7));
+        if(Width>=6&&Depth>1)
+            Road.Viewpoints.Add({0,0.,Origin+100*D(Cells,6)*((Width-1)*.5)*Across,Orientation.Yaw});
         const double Vacancy=RNG.FRandRange(.025f,.19f);
+        TArray<int> Neighbours;
+        Neighbours.Init(0,Width*Depth);
         for(int j=0;j<Depth;j++)for(int i=0;i<Width;i++){
-            const int Shape=RNG.FRand()<Vacancy?0:RNG.RandRange(1,32);
+            int Shape=RNG.FRand()<Vacancy?0:RNG.RandRange(1,32);
+            // Avoid clusters of the same person and gesture in visible rows.
+            if(Shape){
+                for(int n=0;n<32;n++){
+                    bool Twin=false;
+                    for(int k=FMath::Max(0,j-2);k<=j&&!Twin;++k)
+                        for(int x=FMath::Max(0,i-3);x<FMath::Min(Width,i+4);++x)
+                            if(Neighbours[k*Width+x]==Shape){Twin=true;break;}
+                    if(!Twin)break;
+                    Shape=1+(Shape+10)%32;
+                }
+                Neighbours[j*Width+i]=Shape;
+            }
             const FVector Where=Origin+100*D(Cells,6)*i*Across+j*Back;
             const FRotator Facing(0,Orientation.Yaw+RNG.FRandRange(-8.f,8.f),0);
             Instances[Shape].Emplace(Facing,Where,FVector(RNG.FRandRange(.94f,1.056f),RNG.FRandRange(.921f,1.056f),RNG.FRandRange(.924f,1.068f)));
@@ -160,6 +221,8 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality,bool Broadcast)
         H->SetStaticMesh(Mesh);
         H->SetCastShadow(false);H->SetAffectDistanceFieldLighting(false);
         H->SetCollisionProfileName("NoCollision");
+        if(!Road.People)Road.People=H->CreateDynamicMaterialInstance(0);
+        if(Road.People)H->SetMaterial(0,Road.People);
         H->ComponentTags.Add("Audience");SetRange(H,Quality,Broadcast);
         H->InstancingRandomSeed=j*314+87;
         H->bAutoRebuildTreeOnInstanceChanges=false;
@@ -168,6 +231,7 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality,bool Broadcast)
         H->bAutoRebuildTreeOnInstanceChanges=true;
         H->BuildTreeIfOutdated(true,true);
     }
+    Road.Count=People;
     UE_LOG(LogTemp,Display,TEXT("APEX TRIBUNE %s: seated %d / %d"),*Road.Id,People,Seats);
 }
 }
@@ -181,7 +245,10 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
     Rig.Id=Id;
     Rig.Eye=Vec(Arr(Data,"eye"));
     int Index=0;
-    const bool Track=Id.StartsWith("track_");
+    const bool Track=Id.StartsWith("track_"),Site=Id.StartsWith("event_");
+    if(Site&&!PlaceStaff(Rig,Data,LastQuality,Obj(F,"trackCam").IsValid())){
+        Failure=TEXT("Missing track personnel in ")+Id;return false;
+    }
     if(Track){
         LastBoardTick=INDEX_NONE;
         SeatAudience(Rig,Data,LastQuality,Obj(F,"trackCam").IsValid());
@@ -218,6 +285,10 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
             Mesh->SetCullDistance(Role.StartsWith("far")?450000:Role.StartsWith("wide")?195000:126000);
             Mesh->SetCastShadow(!Role.StartsWith("far"));
         }
+        if(Site){
+            Mesh->SetCullDistance(Role.StartsWith("venue")&&Index<=Arr(Data,"locations").Num()?36700:60600);
+            Mesh->SetCastShadow(true);
+        }
         if(Role.StartsWith("wheel")&&Wheel>=0&&Wheel<4){Rig.WheelState[Wheel].Radius=Pivot.Z;Rig.WheelState[Wheel].Mount=Pivot;}
         if(Role.StartsWith("blur"))Mesh->SetCastShadow(false);
         Mesh->RegisterComponent();
@@ -242,7 +313,12 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
                 auto* MID=Mesh->CreateDynamicMaterialInstance(MaterialSlot);
                 if(MID){
                     if(Batch&&Source)Shared.Add(Source,MID);
-                    Rig.Materials.Add({Fx,MID,Fx=="link"?FCString::Atoi(*Role.Right(1)):Wheel});
+                    int Channel=Fx=="link"?FCString::Atoi(*Role.Right(1)):Wheel;
+                    if(Fx=="beacon"&&Site){
+                        const auto& Stations=Arr(Data,"locations");
+                        if(Stations.IsValidIndex(Index-1))Channel=int(D(Stations[Index-1]->AsArray(),0));
+                    }
+                    Rig.Materials.Add({Fx,MID,Channel});
                     if(Fx=="clearcoat"){
                         const bool StudioCar=&Rig==&DisplayCar;
                         MID->SetTextureParameterValue("Environment",StudioCar?StudioHDR.Get():DayHDR.Get());
@@ -421,7 +497,10 @@ void FApexSession::MakeScene()
 void FApexSession::SetQuality(int Q)
 {
     LastQuality=Q;
-    if(Road.Root){TArray<UHierarchicalInstancedStaticMeshComponent*> Fans;Road.Root->GetComponents(Fans);for(auto* C:Fans)SetRange(C,Q,Obj(F,"trackCam").IsValid());}
+    for(auto* Root:{Road.Root,EventSite.Root})if(Root){
+        TArray<UHierarchicalInstancedStaticMeshComponent*> Fans;
+        Root->GetComponents(Fans);for(auto* C:Fans)SetRange(C,Q,Obj(F,"trackCam").IsValid());
+    }
     auto Set=[](const TCHAR* Key,int Value){
         if(auto* C=IConsoleManager::Get().FindConsoleVariable(Key))C->Set(Value,ECVF_SetByCode);
     };
@@ -454,25 +533,33 @@ void FApexSession::UpdateLighting(float E)
     const float Cloud=Parked?0.f:float(Num(Climate,"cloud"));
     const float Rain=Parked?0.f:float(Num(Climate,"rain"));
     const bool Storm=Str(Obj(F,"options"),"weather")=="rain";
+    if(Firmament&&!Parked){
+        const double Clock=Str(F,"state")=="ready"?Elapsed:Num(Obj(F,"venue"),"time");
+        Firmament->SetScalarParameterValue("SkySeconds",Clock);
+    }
     const auto Environment=Gallery?StudioHDR.Get():Speedway?DayHDR.Get():ArdennesHDR.Get();
     const auto SkyOvercast=Storm?MistHDR.Get():CloudHDR.Get();
     const bool BehindWheel=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].Contains("knuckle");
     const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather")+(BehindWheel?TEXT("-finger"):TEXT(""));
     if(ClimateId==Id&&FMath::Abs(E-PrevWeather)<.002f&&FMath::Abs(Cloud-PrevCloud)<.003f&&FMath::Abs(Rain-PrevRain)<.003f)return;
     ClimateId=Id;PrevWeather=E;PrevCloud=Cloud;PrevRain=Rain;
-    Sun->SetWorldRotation(FRotator(-37+E*28,127-17*E,0));
-    Sun->SetLightColor(Blend(FLinearColor(1,.881f,.738f),FLinearColor(1,.402f,.159f),E*(1-Cloud*.74f)));
-    Sun->SetIntensity((4.15f-1.72f*E)*(1-.82f*Cloud)*(1-.48f*Rain));
-    Sun->SetLightSourceAngle(1.2f+Cloud*3.9f);
+    Sun->SetWorldRotation(FRotator((Speedway?-42.:-36.)+E*(Speedway?33.:28.),127-17*E,0));
+    Sun->SetLightColor(Blend(FLinearColor(1,.911f,.82f),FLinearColor(1,.441f,.224f),E*(1-Cloud*.74f)));
+    Sun->SetIntensity((4.32f-1.87f*E)*(1-.866f*Cloud)*(1-.41f*Rain));
+    Sun->SetLightSourceAngle(.93f+Cloud*4.16f+E*.41f);
     Sky->SetCubemapBlend(Environment,SkyOvercast,Cloud);
-    Sky->SetIntensity(Gallery?.83f:((Speedway?1.24f:1.29f)-.52f*E+.20f*Cloud*E)*(1-.209f*Cloud-.16f*Rain));
+    Sky->SetIntensity(Gallery?.83f:((Speedway?1.29f:1.37f)-.49f*E+.166f*Cloud*E)*(1-.209f*Cloud-.16f*Rain));
     Fog->SetFogInscatteringColor(Blend(Blend(FLinearColor(.56f,.68f,.84f),FLinearColor(.71f,.345f,.276f),E),FLinearColor(.452f,.539f,.64f),Cloud));
-    Fog->SetFogDensity(.009f+.008f*Cloud+.052f*Rain);
+    Fog->SetFogDensity(.0076f+.0087f*Cloud+.063f*Rain+.003f*E);
+    Fog->SetDirectionalInscatteringExponent(9.6f-3.5f*Cloud);
+    Fog->SetDirectionalInscatteringStartDistance(4200-1700*Rain);
+    Fog->SetDirectionalInscatteringColor(Blend(FLinearColor(.92f,.82f,.735f),FLinearColor(1.f,.424f,.159f),E)*(.119f+.27f*E)*(1-.88f*Cloud));
     Fog->SetStartDistance(3400-2175*Rain);
     if(Firmament){
         Firmament->SetTextureParameterValue("Sky",Environment);
         Firmament->SetTextureParameterValue("Storm",SkyOvercast);
         Firmament->SetScalarParameterValue("Cloud",Cloud);
+        Firmament->SetScalarParameterValue("RainLevel",Rain);
         Firmament->SetScalarParameterValue("Dusk",E);
         Firmament->SetScalarParameterValue("ProbeFloor",Speedway?.634f:.369f);
         const auto ToSun=-Sun->GetForwardVector();
@@ -486,7 +573,18 @@ void FApexSession::UpdateLighting(float E)
     PP.ScreenSpaceReflectionIntensity=83+Rain*17;
     PP.bOverride_ScreenSpaceReflectionQuality=true;PP.ScreenSpaceReflectionQuality=LastQuality>=2?91:68;
     PP.bOverride_ScreenSpaceReflectionMaxRoughness=true;PP.ScreenSpaceReflectionMaxRoughness=.61f;
-    PP.ColorSaturation=FVector4(1,1,1,.96-.12*Cloud);
+    PP.bOverride_ColorSaturation=true;
+    PP.bOverride_ColorContrast=true;
+    PP.bOverride_ColorGainShadows=true;
+    PP.bOverride_ColorGainHighlights=true;
+    PP.bOverride_FilmToe=true;PP.FilmToe=.496f;
+    PP.bOverride_FilmShoulder=true;PP.FilmShoulder=.299f;
+    PP.ColorSaturation=FVector4(1,1,1,Gallery?1.:.966-.127*Cloud+.056*E);
+    PP.ColorContrast=FVector4(1,1,1,Gallery?1.:1.014-.018*Cloud);
+    PP.ColorGainShadows=FVector4(.981,.996,1.024+E*.031,1.);
+    PP.ColorGainHighlights=FVector4(1.008+.011*E,1.,.985-.022*E,1.);
+    PP.BloomIntensity=.286f+.073f*Cloud+.088f*E;
+    PP.VignetteIntensity=Gallery?.18f:.239f;
     PP.AutoExposureBias=BehindWheel?1.21f:Gallery?.25f:float(.075+.19*Rain+.115*E+.74*E*Cloud+(Photo.Active?.18+Photo.Exposure:0.));
 }
 void FApexSession::SurfaceWater()
@@ -540,6 +638,54 @@ void FApexSession::SurfaceWater()
         B.MID->SetScalarParameterValue("Polish",.138f-.053f*Wet);
     }
 }
+void FApexSession::RaceWeekend()
+{
+    // All cues come from the time and position of the same rendered vehicle.
+    // No Tick accumulation: changing camera, pausing and rewinding leave the
+    // animation at the same point of the event.
+    const auto Figures=Obj(F,"venue");
+    const float Clock=float(Num(Figures,"time"));
+    const auto Pos=Vec(Arr(Car,"xyz"));
+    const float Rain=float(Num(Obj(F,"climate"),"rain"));
+    const bool CameraTest=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].StartsWith("stands");
+    const float Response=CameraTest&&Test.Sequence[Test.Shot].EndsWith("cheer")?1.f:float(Num(Figures,"reaction"));
+    for(auto* Group:{Road.People,EventSite.People})if(Group){
+        const bool IsCrew=Group==EventSite.People;
+        Group->SetScalarParameterValue("RaceTime",Clock);
+        Group->SetScalarParameterValue("Excitement",IsCrew?.09f:Response);
+        Group->SetVectorParameterValue("PassingCar",FLinearColor(Pos.X,Pos.Y,Pos.Z,1));
+        Group->SetVectorParameterValue("Tint",FLinearColor(1.f-.136f*Rain,1.f-.099f*Rain,1.f-.043f*Rain,1.f));
+    }
+    if(CameraTest&&Test.Sequence[Test.Shot].EndsWith("empty")){
+        TArray<UHierarchicalInstancedStaticMeshComponent*> Seats;
+        Road.Root->GetComponents(Seats);
+        for(auto* H:Seats)if(H->ComponentHasTag("Audience"))H->SetVisibility(false);
+        TestSeatsHidden=true;
+    }else if(TestSeatsHidden){
+        TArray<UHierarchicalInstancedStaticMeshComponent*> Seats;
+        Road.Root->GetComponents(Seats);
+        for(auto* H:Seats)if(H->ComponentHasTag("Audience"))H->SetVisibility(true);
+        TestSeatsHidden=false;
+    }
+    const double Length=Num(Venue,"length");
+    const bool Blue=Yes(Figures,"blue");
+    const auto& Flags=Arr(Figures,"caution");
+    const float Pulse=.76f+.24f*FMath::Cos(12.56637f*Clock);
+    const auto State=Str(F,"state");
+    int Warn=0,Wave=0;
+    for(auto& Binding:EventSite.Materials)if(Binding.Fx=="beacon"){
+        const double Ahead=Wrap(Binding.Wheel-Num(Car,"s"),Length);
+        bool Caution=false;
+        for(const auto& Event:Flags)if(Wrap(Event->AsNumber()-Binding.Wheel,Length)<526.){Caution=true;break;}
+        const bool Passing=Blue&&(Ahead<470.||Ahead>Length-45.);
+        Warn+=int(Caution);Wave+=int(Passing&&!Caution);
+        Binding.Color(Caution?FLinearColor(6.f*Pulse,2.76f*Pulse,.01f):
+            Passing?FLinearColor(.018f,.87f*Pulse,7.5f*Pulse):
+            State=="running"&&Clock<6.2f?FLinearColor(.024f,3.46f,.37f):RGB(0x1b222b));
+    }
+    LastBluePosts=Wave;LastCautionPosts=Warn;
+}
+
 void FApexSession::UpdateScene(float Dt)
 {
     const FString State=Str(F,"state"),Ui=Str(F,"ui"),Track=Str(F,"track");
@@ -570,7 +716,8 @@ void FApexSession::UpdateScene(float Dt)
     Studio->SetActorHiddenInGame(!StudioView);
     for(auto* L:StudioLights)L->SetVisibility(StudioView);
     if(!LoadRig(Road,TEXT("track_")+Track))return;
-    if(!LoadRig(PitShop,TEXT("pitshop")))return;
+    if(!LoadRig(PitShop,TEXT("pitshop"))||!LoadRig(EventSite,TEXT("event_")+Track))return;
+    EventSite.Show(!Podium&&!StudioView);
     if(Podium||StudioView||Str(Car,"stage")!="box")PitShop.Show(false);
     Road.Show(!Podium&&!StudioView);LightCircuit();
     Stage.Show(Podium);DisplayCar.Show(StudioView);
@@ -597,6 +744,7 @@ void FApexSession::UpdateScene(float Dt)
         Label(Road,Car);
         LastGrid=Grid;WaterRevision=-1;
     }
+    RaceWeekend();
     UpdateTimingDisplay();
     SurfaceWater();
     for(auto& Bind:Road.Materials){
@@ -617,9 +765,10 @@ void FApexSession::UpdateScene(float Dt)
     if(ShotAnchor!=Anchor||LastViewContext!=ViewContext)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     LastViewContext=ViewContext;
     if((ShotAnchor==INDEX_NONE)!=(Anchor==INDEX_NONE)){
-        TArray<UHierarchicalInstancedStaticMeshComponent*> Seating;
-        Road.Root->GetComponents(Seating);
-        for(auto* H:Seating)if(H->ComponentHasTag("Audience"))SetRange(H,LastQuality,Anchor!=INDEX_NONE);
+        for(auto* Root:{Road.Root,EventSite.Root}){
+            TArray<UHierarchicalInstancedStaticMeshComponent*> Seating;Root->GetComponents(Seating);
+            for(auto* H:Seating)if(H->ComponentHasTag("Audience")||H->ComponentHasTag("TrackCrew"))SetRange(H,LastQuality,Anchor!=INDEX_NONE);
+        }
     }
     ShotAnchor=Anchor;
     const bool Seat=!Photo.Active&&LastCam==1&&!Obj(Car,"crash")&&!LookRear&&Anchor==INDEX_NONE;
@@ -687,9 +836,58 @@ void FApexSession::Finish(float Dt)
     SetMatrix(Cam,PodiumOrigin+FVector(-970,186,215),PodiumOrigin+FVector(0,186,197),FVector::UpVector,HFOV(World,33));
 }
 
+bool FApexSession::VenueCamera()
+{
+    const bool Footage=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].StartsWith("filmvenue");
+    if(!Footage&&(!Photo.Active||!Photo.Scenery))return false;
+    const FString Name=Footage?Test.Sequence[Test.Shot]:FString();
+    const int Mode=Footage?(Name.Contains("post")?1:Name.Contains("shop")?2:Name.Contains("club")?3:Name.Contains("pass")?4:0):Photo.Preset;
+
+    const auto& Entries=Mode==0||Mode==4?Road.Viewpoints:EventSite.Viewpoints;
+    const FVector Player=Vec(Arr(Car,"xyz"));
+    const FRig::FViewpoint* Nearest=nullptr;
+    double Best=DBL_MAX;
+    for(const auto& V:Entries){
+        if(V.Kind!=(Mode==4?0:Mode))continue;
+        double Score=FVector::DistSquared(Player,V.Anchor);
+        if((Mode==2||Mode==3)&&FMath::Abs(V.Distance-32)<.5)Score=0.;
+        if(Score<Best){Best=Score;Nearest=&V;}
+    }
+    if(!Nearest)return false;
+    if(Footage&&LockedWatchShot!=Test.Shot){
+        LockedWatchShot=Test.Shot;TestStand=*Nearest;
+        Photo.Scenery=true;PhotoPreset(Mode);Photo.Scenery=false;
+    }
+    const auto& Focus=Footage?TestStand:*Nearest;
+    const FVector Up=FVector::UpVector;
+    const FRotator Base(0,Focus.Yaw,0.);
+    const FVector Front=Base.Vector();
+    const FVector Pivot=Focus.Anchor+(Mode==0?Up*154:Mode==4?Front*54+Up*157:FVector::ZeroVector);
+    const double Range=Photo.Distance;
+    const auto Fov=float(2.*Deg(FMath::Atan(18./Photo.Lens)));
+    auto& Lens=Cam->GetCameraComponent()->PostProcessSettings;
+    Lens.MotionBlurAmount=0;
+    Lens.bOverride_DepthOfFieldFocalDistance=true;
+    Lens.bOverride_DepthOfFieldFstop=Photo.Aperture>0;
+    Lens.bOverride_DepthOfFieldSensorWidth=Photo.Aperture>0;
+    Lens.DepthOfFieldSensorWidth=36.f;
+    Lens.DepthOfFieldFstop=Photo.Aperture==1?5.6f:2.4f;
+    Lens.DepthOfFieldFocalDistance=Photo.Aperture?float(Range):0;
+    const double Pan=Footage&&Mode!=4?FMath::Clamp((Test.Hold-125)*.032,-3.,3.):0.;
+    const FVector Orbit=FRotator(Photo.Elev,Focus.Yaw+Photo.Yaw+Pan,0).Vector();
+    if(Mode==4){
+        const FVector Eye=Pivot+Up*(Str(F,"track")=="daytona"?355.:81.)+Front*FMath::Clamp((Range-740.)*.27,-44.,148.);
+        SetMatrix(Cam,Eye,Eye+Orbit*Range-Up*(Str(F,"track")=="daytona"?422.:108.),Up,Fov);
+    }else{
+        SetMatrix(Cam,Pivot+Orbit*Range,Pivot,Up,Fov);
+    }
+    return true;
+}
+
 void FApexSession::Camera(float Dt)
 {
     if(Cars.IsEmpty()||!Cars[0].Root)return;
+    if(VenueCamera())return;
     const FVector Base=Cars[0].Root->GetActorLocation();
     const FQuat Q=Cars[0].Root->GetActorQuat();
     const FVector FW=Q.GetForwardVector(),Side=Q.GetRightVector(),Up=Q.GetUpVector(),WorldUp=FVector::UpVector;

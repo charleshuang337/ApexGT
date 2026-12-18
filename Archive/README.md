@@ -6,6 +6,7 @@
 
 | 游戏版本 | 版本内容 | 下载 |
 |---|---|---:|
+| v1.8.0 | 雨战与轮下排水 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.8.0-Win64.zip) |
 | v1.7.3 | 方向盘设置与手动挡 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip) |
 | v1.7.2-G920 | G920 专版 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.2-G920-Win64.zip) |
 | v1.7.1 | 手套与电能仪表 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.1-Win64.zip) |

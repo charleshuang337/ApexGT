@@ -52,3 +52,11 @@
 320 个赛道位置各采集六个世界方向。运行时按车身位置取前后两组采样，并根据观察方向、云量和积水混合。停车摄影仍可使用局部反射探头。移动时不做逐帧的六面渲染。路边观众使用 32 种形体和姿势，每种模型具备三级几何细节，另有空座。蕨类、灌木、草地和混凝土贴图来自 [Poly Haven](https://polyhaven.com/license)，条目见游戏的 Credits 目录。
 
 [挡风玻璃](https://bigsoundbank.com/rain-on-car-windshield-s1295.html)、[车顶](https://bigsoundbank.com/big-rain-on-car-roof-s1294.html)、[轮胎打滑](https://bigsoundbank.com/screeching-tires-4-s2371.html)、[碎石滚动](https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html)、[草地](https://bigsoundbank.com/wind-in-tall-grass-s0908.html)和[积水声](https://bigsoundbank.com/rain-on-puddle-s1290.html)是独立的 CC0 音频层。碎石来自自行车轮录音，草地来自风吹高草。游戏按速度、轮下地面和视角混音。
+
+## 2.0 的环境和声音
+
+新一版将晴天和低云的环境采样与缓慢变化的薄云合成。不同太阳高度下调整雾气、天空颜色和车漆明暗。雨战里曾经能看见横跨路面的反光接缝。排除轮迹和屏幕空间反射后，定位到积水起伏纹理没有按每层网格自身的周期重复。现在在两个轴上单独闭合，路面相邻分块也共享同一套表面法线。具体图例见[湿路对照](Images/ApexGT-Wet-Road-200.jpg)。
+
+看台和车组的人物头颈、手部取自 [MakeHuman hm08 的 CC0 网格](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj)。只保留需要的区域，调整比例、顶点色、衣装和动作。[资产许可](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md)和[制作说明](Credits/Crowd-Credits.txt)随版本保留。赛道工作站的位置经过行车路线和转播视线核对。赛道建筑、来宾和赛事呈现经过再设计。
+
+[音乐生成程序](Tools/Radio/compose.py)使用确定性音符合成和程序打击乐。以 48 kHz 立体声写出母带后压制成 Ogg Vorbis。播放速度以音频样本计数，独立于示范圈倍速。音乐使用独立的音量和包络控制，TR 开始讲话时短暂压低伴奏。主菜单和车载电台可分别关闭。详见[音乐署名](Credits/Music-Credits.txt)。

@@ -117,7 +117,7 @@ struct FRawVertex
 };
 static_assert(sizeof(FRawVertex)==44);
 
-static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
+static bool Model(const FString& Dir,const FString& Key,bool CabinOnly,bool RoadOnly)
 {
     TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Dir/(Key+TEXT(".apx")))));
     if (!File) return false;
@@ -135,9 +135,12 @@ static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
     {
         const auto& Part=PV->AsObject();
         const FString Name=FString::Printf(TEXT("SM_%s_%03d"),*Key,PartIndex++);
-        if(CabinOnly){
+        const bool RoadPart=Key.StartsWith("track_")&&Part->GetArrayField(TEXT("list")).ContainsByPredicate(
+            [](const auto& Value){return Value->AsObject()->GetStringField(TEXT("type"))=="Road";});
+        if(CabinOnly||RoadOnly){
             const FString Piece=Part->GetStringField(TEXT("role"));
-            if(!Piece.StartsWith("arm")&&!Piece.StartsWith("hand")&&Piece!="cockpit"&&Piece!="steeringWheel"){
+            const bool Cabin=Piece.StartsWith("arm")||Piece.StartsWith("hand")||Piece=="cockpit"||Piece=="steeringWheel";
+            if(RoadOnly?!RoadPart:!Cabin){
                 for(const auto& SV:Part->GetArrayField(TEXT("list"))){
                     const auto& Layer=SV->AsObject();
                     const int64 Next=File->Tell()+44LL*Layer->GetIntegerField(TEXT("vc"))+4LL*Layer->GetIntegerField(TEXT("ic"));
@@ -156,7 +159,7 @@ static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
         Src.BuildSettings.bBuildReversedIndexBuffer=false;
         Src.BuildSettings.bRemoveDegenerates=true;
         Src.BuildSettings.bUseFullPrecisionUVs=true;
-        Src.BuildSettings.bUseHighPrecisionTangentBasis=Key.StartsWith(TEXT("car_"));
+        Src.BuildSettings.bUseHighPrecisionTangentBasis=RoadPart||Key.StartsWith(TEXT("car_"));
         // Distance fields for distant alpha cards introduce opaque slabs into the
         // Lumen scene. Keep them on architecture and nearby opaque geometry only.
         if(Key.StartsWith("track_")){
@@ -249,15 +252,18 @@ static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
             !Piece.StartsWith("hand")&&Piece!="cockpit"&&Piece!="steeringWheel"&&Mesh->GetNumTriangles(0)>640;
         if(Rival||Key=="trackcrew"||(Key=="crowd"&&PartIndex>1)||(Key=="woodland"&&PartIndex>=6)){
             const bool Crowd=Key=="crowd"||Key=="trackcrew",Small=Key=="woodland"&&PartIndex>=11;
-            Mesh->SetNumSourceModels(3);
+            const int Levels=Crowd?4:3;
+            Mesh->SetNumSourceModels(Levels);
             Mesh->SetAutoComputeLODScreenSize(false);
             Mesh->GetSourceModel(0).ScreenSize.Default=1.f;
-            for(int Level=1;Level<=2;Level++){
+            for(int Level=1;Level<Levels;Level++){
                 auto& Model=Mesh->GetSourceModel(Level);
                 Model.BuildSettings=Mesh->GetSourceModel(0).BuildSettings;
                 Model.ReductionSettings.BaseLODModel=0;
-                Model.ReductionSettings.PercentTriangles=Level==1?(Crowd?.39f:.57f):(Crowd?.132f:.265f);
-                Model.ScreenSize.Default=Level==1?(Crowd?.062f:Small?.09f:.23f):(Crowd?.024f:Small?.043f:.12f);
+                // A row filling under 1.35% of the frame needs the silhouette
+                // and clothing colours. Preserve full detail in the near view.
+                Model.ReductionSettings.PercentTriangles=Level==3?.021f:Level==1?(Crowd?.228f:.57f):(Crowd?.057f:.265f);
+                Model.ScreenSize.Default=Level==3?.0135f:Level==1?(Crowd?.064f:Small?.09f:.23f):(Crowd?.026f:Small?.043f:.12f);
                 if(Rival){
                     const bool Wheel=Piece.StartsWith("wheel")||Piece.StartsWith("rotor")||Piece.StartsWith("brake");
                     const bool Chassis=Piece=="body";
@@ -267,9 +273,10 @@ static bool Model(const FString& Dir,const FString& Key,bool CabinOnly)
             }
             Mesh->Build(true);
             FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
-            if(Mesh->GetNumLODs()<3||Mesh->GetNumTriangles(2)<4||Mesh->GetNumTriangles(2)>=Mesh->GetNumTriangles(0)){
+            if(Mesh->GetNumLODs()<Levels||Mesh->GetNumTriangles(Levels-1)<4||Mesh->GetNumTriangles(Levels-1)>=Mesh->GetNumTriangles(Levels-2)){
                 UE_LOG(LogTemp,Error,TEXT("APEX LOD failure %s"),*Name);return false;
             }
+            if(Crowd)UE_LOG(LogTemp,Display,TEXT("APEX FAR %s %d %d %d"),*Name,Mesh->GetNumTriangles(0),Mesh->GetNumTriangles(2),Mesh->GetNumTriangles(3));
             UE_LOG(LogTemp,Display,TEXT("APEX LODS %s %d %d %d"),*Name,Mesh->GetNumTriangles(0),Mesh->GetNumTriangles(1),Mesh->GetNumTriangles(2));
         }
         if (!Write(Mesh)) return false;
@@ -296,6 +303,7 @@ int32 UApexBakeCommandlet::Main(const FString& Params)
     FParse::Value(*Params,TEXT("Subset="),Subset);
     if(Subset==TEXT("publictextures"))return ApexBake::PlayerTextures();
     const bool CabinOnly=Subset.RemoveFromStart(TEXT("cabin."));
+    const bool RoadOnly=Subset.RemoveFromStart(TEXT("pavement."));
     TArray<FString> Terms;
     Subset.ParseIntoArray(Terms,TEXT("+"),true);
     TArray<FString> Files;
@@ -307,7 +315,7 @@ int32 UApexBakeCommandlet::Main(const FString& Params)
         const auto Key=FPaths::GetBaseFilename(F);
         if (Terms.Num()&&Subset!=TEXT("tour")&&Subset!=TEXT("all")&&
             !Terms.ContainsByPredicate([&](const FString& Term){return Key.Contains(Term);})) continue;
-        if (!ApexBake::Model(Dir,Key,CabinOnly))
+        if (!ApexBake::Model(Dir,Key,CabinOnly,RoadOnly))
         {
             UE_LOG(LogTemp,Error,TEXT("APEX FAILED %s"),*Key);
             return 4;

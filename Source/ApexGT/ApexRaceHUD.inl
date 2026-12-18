@@ -424,6 +424,18 @@ void FBoard::DrawRace(){
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>.86||Yes(F,"off")&&Num(C,"v")<5)
             Button(681,785,224,53,TEXT("回到赛道"),"X","X");
     }
+    const auto Tunes=Obj(F,"music");
+    if(Yes(Tunes,"on")&&!Yes(F,"muted")&&!Yes(F,"radio")&&!Yes(F,"tele")&&!Arr(F,"order").Num()&&!S.WheelDock()&&!Demo){
+        const double Bar=Yes(F,"rolling")&&State=="countdown"?231:183;
+        Box(38,Bar,286,46,Fade(Ink,.83),4);
+        const bool Hot=Hit(38,Bar,286,46,"F10");
+        for(int j=0;j<5;j++){
+            const double Peak=5.+18.*S.Sound.MusicMeter[j];
+            Box(56+5*j,Bar+23-Peak*.5,3.,Peak,Hot?White:Green);
+        }
+        Label(Str(Tunes,"station"),97,Bar+23,15,Green,0,0,84);
+        Label(Str(Tunes,"title"),299,Bar+23,16,White,0,1,115);
+    }
     const auto Sky=Obj(F,"climate");
     if(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01){
         const double W=261,X1=1299,Y1=I(F,"cam")==1?426:267;

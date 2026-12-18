@@ -6,7 +6,7 @@ public class ApexGT : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[]{"Core","CoreUObject","Engine","InputCore","ProceduralMeshComponent"});
-        PrivateDependencyModuleNames.AddRange(new[]{"Json","Slate","SlateCore","ApplicationCore","RenderCore","RHI","ImageWrapper","ImageCore","AudioMixer"});
+        PrivateDependencyModuleNames.AddRange(new[]{"Json","Slate","SlateCore","ApplicationCore","RenderCore","RHI","ImageWrapper","ImageCore","AudioMixer","VorbisAudioDecoder"});
         if (Target.bBuildEditor)
             PrivateDependencyModuleNames.AddRange(new[]{"UnrealEd","MeshDescription","StaticMeshDescription","AssetRegistry","MaterialEditor"});
         string thirdParty = Path.GetFullPath(Path.Combine(ModuleDirectory, "../../ThirdParty"));

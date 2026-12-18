@@ -37,7 +37,8 @@ for(const item of Object.values(circuits)){
   const map=Array.from({length:360},(_,i)=>norm(Math.round(i*LEN/360)%LEN));
   tracks.push({...item,layout:map,w:dx/Math.max(dx,dz),h:dz/Math.max(dx,dz)});
 }
-const catalog={tracks,series,groups:Object.keys(series),drivers,vehicles,arrays:Object.fromEntries(Object.entries(entries).map(([name,cars])=>[name,cars.map(c=>c.key)])),lapData,tyres,surfaces};
+const music=JSON.parse(readFileSync(dir+'Music/program.json','utf8'));
+const catalog={music,tracks,series,groups:Object.keys(series),drivers,vehicles,arrays:Object.fromEntries(Object.entries(entries).map(([name,cars])=>[name,cars.map(c=>c.key)])),lapData,tyres,surfaces};
 writeFileSync(dir+'catalog.json',JSON.stringify(catalog));
 const spoken=readFileSync(dir+'voice.pcm'),inherited=spoken.subarray(0,5369420),extra=existsSync('Simulation/extra-voice.pcm')?readFileSync('Simulation/extra-voice.pcm'):spoken.subarray(5369420);
 const clips=JSON.parse(readFileSync(dir+'voice.json','utf8'));

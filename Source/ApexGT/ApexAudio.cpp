@@ -156,7 +156,9 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         Stands=FMath::Max(Stands,Sat(1.-FMath::Abs(Distance-Mark)/147));
     if(Venue=="sarthe")for(double Mark:{512.,1189.,7664.,9710.,10054.,13201.})
         Stands=FMath::Max(Stands,Sat(1.-FMath::Abs(Distance-Mark)/180));
-    const double CrowdTarget=Finish?.69:Stands*(State=="countdown"?.4:.145)*(Cockpit?.48:1.);
+    const double Reaction=Sat(Num(Obj(F,"venue"),"reaction"));
+    const double WeatherGate=1.-.23*Sat(Num(Obj(F,"climate"),"rain"));
+    const double CrowdTarget=Finish?.69:Stands*(State=="countdown"?.4:.145+.29*Reaction)*(Cockpit?.48:1.)*WeatherGate;
     const int Side=Venue=="daytona"?1:-1;
     const bool Open=Yes(Model,"open"),Boost=Yes(Car,"boost");
     const double Slip=Num(F,"skid"),Brake=Num(Car,"brake");
@@ -222,6 +224,7 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const double PackTarget=Modern&&Active&&!Finish?Near*Near*(State=="countdown"?.46:.225)*(Cockpit?.65:1.):0.;
     TArray<int16> Output;
     Output.SetNumUninitialized(Count*2);
+    const bool WithMusic=ReadMusic(F,Count);
     constexpr double Step=2.*UE_PI/48000.;
     auto Sin=[](double V){return double(FMath::Sin(float(V)));};
     for(int i=0;i<Count;++i){
@@ -316,7 +319,7 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
             (.16+.72*Speed)*Play(18,.73+.0039*OppSpeed)):0.;
         const double Rival=Surround+FarEngine*(.037*(Sin(OppPhase*Fire)+.55*Sin(OppPhase*2))+
             .26*Play(14,.29+OppSpeed*.0043));
-        double RoarCrowd=(Play(11,1)*.75+Play(16,.916)*.62)*Stand;
+        double RoarCrowd=(Play(11,1)*.75+Play(16,.916)*.62)*Stand*(VoiceIndex<Speech.Num()?.46:1.);
         const double Tx=VoiceIndex<Speech.Num()?FMath::Tanh(Speech[VoiceIndex]/12800.)*.41:0.;
         if(VoiceIndex<Speech.Num()&&++VoicePhase==3){++VoiceIndex;VoicePhase=0;}
         const double Radio=Tx+.109*Pulse*Sin(Tick*SignalHz);
@@ -344,9 +347,15 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         if(Workshop)++ServiceHead;
         const double SurfaceGate=Finish?0.:VoiceIndex<Speech.Num()?.38:1.;
         const double Mid=Dry+Radio;
+        // Lower the music only, ahead of the spoken radio samples. Track
+        // speed is clocked at 48 kHz even in accelerated lap playback.
+        const bool Talk=VoiceIndex<Speech.Num();
+        Duck+=((Talk?.17:1.)-Duck)*(Talk?.0027:.000072);
+        const double MusicL=WithMusic?Duck*MusicBed[2*i]:0.;
+        const double MusicR=WithMusic?Duck*MusicBed[2*i+1]:0.;
         const double LSide=SurfaceGate*(Surface[0]+Surface[1]*.21),RSide=SurfaceGate*(Surface[1]+Surface[0]*.21);
-        Output[2*i]=int16(FMath::Tanh(Level*(Mid+LSide+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
-        Output[2*i+1]=int16(FMath::Tanh(Level*(Mid+RSide+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
+        Output[2*i]=int16(FMath::Tanh(MusicL+Level*(Mid+LSide+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
+        Output[2*i+1]=int16(FMath::Tanh(MusicR+Level*(Mid+RSide+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
         Pulse*=SignalHz>1010?.99979:.99957;
         Shift*=.99948;Crash*=.99975;
     }
