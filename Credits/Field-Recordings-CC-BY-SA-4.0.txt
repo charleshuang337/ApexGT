@@ -1,0 +1,21 @@
+Apex GT / Race ambience and pneumatic tool sounds
+
+Separate edits from Wikimedia Commons recordings, downmixed, trimmed, equalized,
+denoised and gain adjusted by Apex GT contributors. Engine loops use crossfades
+and the harmonic layer also uses pitch stabilization. Only audio is included.
+Each of these sound edits is available under CC BY-SA 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+2021 Russian Grand Prix - start for warm-up.webm — rubin16
+https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  grid.wav   0.11 – 4.69 s   pack at low speed
+  pack.wav   9.18 – 12.54 s   accelerating traffic
+  hybrid.wav   12.64 – 15.414 s   engine harmonic layer
+
+Red Bull Racing Pit Stop Practice.webm — ProtoplasmaKid
+https://commons.wikimedia.org/wiki/File:Red_Bull_Racing_Pit_Stop_Practice.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  remove.wav   20.942 – 21.684 s   release and spin out
+  fasten.wav   21.746 – 22.644 s   second wheel-tool transient
+  snap.wav   29.69 – 29.984 s   short impact

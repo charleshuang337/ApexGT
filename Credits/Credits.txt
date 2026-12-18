@@ -1,0 +1,36 @@
+APEX GT • 赛道极速 • Windows v1.4.1
+Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.
+Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States and elsewhere.
+Unofficial simulation. Manufacturer and team names identify vehicle configurations. No endorsement is implied.
+The engine, tracks and car settings are for entertainment. No real telemetry or laser scan is claimed.
+
+Supplementary textures, adapted plant geometry & HDRI environments, Poly Haven CC0 1.0
+https://polyhaven.com/license
+https://polyhaven.com/a/asphalt_track
+https://polyhaven.com/a/concrete
+https://polyhaven.com/a/grass_ground
+https://polyhaven.com/a/gravel
+https://polyhaven.com/a/tree_small_02
+https://polyhaven.com/a/fir_sapling
+https://polyhaven.com/a/pine_tree_01
+https://polyhaven.com/a/grass_medium_01
+https://polyhaven.com/a/grass_medium_02
+https://polyhaven.com/a/studio_small_06
+https://polyhaven.com/a/suburban_field_01
+https://polyhaven.com/a/misty_farm_road
+https://polyhaven.com/a/zwartkops_curve_afternoon
+https://polyhaven.com/a/rural_asphalt_road
+https://polyhaven.com/a/asphalt_04
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/a/fir_tree_01
+Rubber001, ambientCG, CC0 — https://ambientcg.com/view?id=Rubber001
+Graphics are adapted into new Unreal Engine materials, collision-aligned road meshes, procedural vegetation and car components.
+
+QuickJS-ng 0.11.0 — https://github.com/quickjs-ng/quickjs (see QuickJS-ng-MIT.txt)
+Source geometry and inherited data licenses are in Web-project-notices.txt and roads.json.
+Three.js is used at authoring time to tessellate the original parametric surfaces.
+UE Slate fonts include Roboto and Droid Sans Fallback. See ROBOTO_License.txt and AndroidOpenSourceProject_License.txt.
+https://github.com/googlefonts/roboto • https://android.googlesource.com/platform/frameworks/base/
+Engine audio, track ambience and derivative clip licenses are listed in Audio-Credits.txt.
+The separately licensed Ferrari F60 loop adaptations are supplied in the CC-BY-SA-3.0 folder.
+Six independent track and pit sound excerpts by rubin16 and ProtoplasmaKid are provided in ApexGT/Content/FieldRecordings under CC BY-SA 4.0. See Field-Recordings-CC-BY-SA-4.0.txt.

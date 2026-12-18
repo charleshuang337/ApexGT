@@ -1,0 +1,359 @@
+#include "ApexSession.h"
+#include "Engine/Canvas.h"
+#include "CanvasItem.h"
+#include "Rendering/MotionVectorSimulation.h"
+#include "Kismet/KismetRenderingLibrary.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+
+using namespace Apex;
+namespace
+{
+void Fill(UCanvas* C,float X,float Y,float W,float H,FLinearColor Color)
+{
+    FCanvasTileItem Rect(FVector2D(X,Y),FVector2D(W,H),Color);
+    Rect.BlendMode=SE_BLEND_Opaque;
+    C->DrawItem(Rect);
+}
+void Damped(double& Pos,double& Speed,double Target,double Dt,double Omega)
+{
+    // Critically damped suspension. Closed form also stays stable at a long frame.
+    const double Offset=Pos-Target,B=Speed+Omega*Offset,A=FMath::Exp(-Dt*Omega);
+    Pos=Target+(Offset+B*Dt)*A;
+    Speed=(Speed-Omega*B*Dt)*A;
+}
+}
+void FApexSession::Label(FRig& Rig,const J& Driver)
+{
+    Rig.Number=I(Driver,"number");
+    const auto& Field=Arr(F,"cars");
+    const auto& Places=Arr(Obj(F,"summary"),"podium");
+    TSet<int> Taken;
+    for(auto& R:Field)Taken.Add(I(R->AsObject(),"number"));
+    int Empty=1;
+    TMap<int,int> Boxes;
+    for(int j=0;j<12;j++){
+        while(Taken.Contains(Empty))++Empty;
+        Boxes.Add(j,j<Field.Num()?I(At(Field,j),"number"):Empty++);
+    }
+    for(auto& B:Rig.Materials){
+        const FString Tag=B.Fx;
+        if(Tag=="mirror"||Tag=="dash"||Tag=="aux"){
+            B.MID->SetTextureParameterValue("Base",Tag=="mirror"?Rear:Display);
+            B.Color(Tag!="mirror"?FLinearColor(1.58f,1.67f,1.8f):FLinearColor(.83f,.86f,.88f));continue;
+        }
+        bool Box=Tag.StartsWith("box"),Pod=Tag.StartsWith("podplace"),Bib=Tag.StartsWith("bib"),Suit=Tag.StartsWith("overall");
+        if(Tag!="chassisnumber"&&Tag!="door"&&Tag!="license"&&!Box&&!Pod&&!Bib&&!Suit)continue;
+        const int Index=Box?FCString::Atoi(*Tag.Mid(3)):FCString::Atoi(*Tag.Right(1));
+        J Person=Pod||Bib||Suit?At(Places,Index):Driver;
+        if(!Person)continue;
+        const auto V=Vehicle(Str(Person,"vehicle"));
+        const int Number=Box?Boxes.FindRef(Index):I(Person,"number");
+        const FLinearColor Team=RGB(I(V,"color"));
+        if(Suit){B.Color(Team);continue;}
+        const FLinearColor White=RGB(0xf6f7f7),Black=RGB(0x101421);
+        const bool License=Tag=="license";
+        FLinearColor BG=License?White:Box?(Index?RGB(0x26374b):RGB(0xda0d25)):FLinearColor::Black;
+        const int H=Box||Bib||Pod?256:License||Tag=="door"?172:512;
+        if(Tag=="door"&&Str(V,"category")=="lemans")BG=White;
+        auto* RT=UKismetRenderingLibrary::CreateRenderTarget2D(PC,512,H,RTF_RGBA8,BG);
+        UKismetRenderingLibrary::ClearRenderTarget2D(PC,RT,BG);
+        FDrawToRenderTargetContext Ctx;FVector2D Size;UCanvas* C=nullptr;
+        UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(PC,RT,C,Size,Ctx);
+        if(C){
+            if(Pod){
+                Text(C,Dig(Index+1),256,90,175,Index==0?RGB(0xffd256):White,1,.5,476);
+                Text(C,Str(V,"mark")+TEXT("    #")+Two(Number),256,209,42,White,1,.5,490);
+            }else if(Box)Text(C,TEXT("BOX  ")+Two(Number),256,124,113,White,1,.5,485);
+            else if(License)Text(C,Str(V,"key").ToUpper()+TEXT("   ")+Two(Number),256,83,77,Black,1,.5,474);
+            else{
+                const bool Dark=(Team.GetLuminance()>.44f||BG==White)&&!Bib;
+                if(Dark&&BG!=White)B.Color(RGB(0x0d1821));
+                Text(C,Dig(Number),256,H*(Tag=="chassisnumber"?.417:.5),H*.84,BG==White?Black:White,1,.5,474);
+                if(Tag=="chassisnumber")Fill(C,48,414,416,36,RGB(I(V,"accent")));
+            }
+        }
+        UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(PC,Ctx);
+        B.MID->SetTextureParameterValue("Base",RT);
+    }
+}
+void FApexSession::Dashboard()
+{
+    if(Elapsed-LastDash<.031)return;
+    LastDash=Elapsed;
+    const auto V=Vehicle(Str(Car,"vehicle")),Compound=Obj(Obj(Catalog,"tyres"),Str(Car,"compound"));
+    const bool ERS=Yes(V,"manualERS"),BrakeOn=Num(Car,"brake")>.01;
+    const double Meter=ERS?Num(F,"power"):BrakeOn?Num(Car,"brake"):Num(F,"gas");
+    const int Rpm=I(F,"rpm"),Kph=FMath::RoundToInt(Num(Car,"v")*3.6);
+    const float Rev=float(Rpm)/FMath::Max(1,I(V,"redline"));
+    const auto White=RGB(0xfafcff),Ice=RGB(0x9fb9cf),Green=RGB(0x32f3b7),Red=RGB(0xff3043);
+    FDrawToRenderTargetContext Ctx;FVector2D Size;UCanvas* C=nullptr;
+    UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(PC,Display,C,Size,Ctx);
+    if(C){
+        Fill(C,0,0,512,320,RGB(0x080b10));
+        for(int i=0;i<15;i++)Fill(C,18.f+32*i,16,26,15,(i+1)/15.f>Rev?RGB(0x202832):i<5?Green:i<10?Red:RGB(0x3e8eff));
+        Fill(C,174,48,164,184,RGB(0x21303a));
+        Text(C,GearName(F),256,133,174,White,0,.5);
+        Text(C,Dig(Kph),85,116,69,White,0,.5,155);Text(C,"KM/H",85,177,30,Ice,0,.5);
+        Text(C,"LAP",424,96,32,Ice,0,.5);
+        Text(C,Dig(I(F,"lap"))+TEXT("/")+Dig(I(F,"laps")),424,161,54,White,0,.5,154);
+        Text(C,Str(Compound,"letter"),40,264,44,FLinearColor::FromSRGBColor(FColor::FromHex(Str(Compound,"color"))),0,.5);
+        Text(C,ERS?TEXT("ERS ")+Pct(Meter):TEXT("#")+Two(I(Car,"number")),155,267,35,Green,0,.5,182);
+        Text(C,Dig(Rpm/10*10)+TEXT(" RPM"),385,265,37,Rev>.86?RGB(0xffcf51):White,0,.5,228);
+        Fill(C,13,298,486,9,RGB(0x223440));Fill(C,13,298,float(486*Meter),9,BrakeOn&&!ERS?Red:Green);
+        // Adjacent halves of one texture keep both displays synchronized without an extra scene capture.
+        if(!Yes(V,"open")){
+            const FString Body=Str(V,"body"),Id=Str(V,"key");
+            const bool Sport=Body=="prototype"||Body=="stock";
+            const bool Analogue=Body=="jdm"||Id=="cgt"||Id=="f40"||Id=="mcf1";
+            const auto Accent=Sport?RGB(0x67f2d6):Analogue?RGB(0xfba845):RGB(0x83cff9);
+            Fill(C,512,0,512,320,RGB(0x070d16));
+            Fill(C,512,0,512,53,RGB(0x14212c));
+            Text(C,Str(V,"mark").ToUpper(),533,25,31,White,1,0,213);
+            Text(C,Sport?"TYRE TEMP":Analogue?"ENGINE":"SPORT",994,25,29,Accent,0,1,196);
+            Fill(C,532,51,471,3,Accent);
+            if(Sport){
+                const auto& W=Arr(Car,"wheels");
+                for(int k=0;k<4&&k<W.Num();k++){
+                    const auto& Values=W[k]->AsArray();
+                    const double Temp=D(Values,3),Wear=D(Values,1);
+                    const int X=536+235*(k%2),Y=70+97*(k/2);
+                    const auto Color=Wear>.8||Temp>119||D(Values,8)>.5?Red:Temp<68?RGB(0x63b1ff):Green;
+                    Fill(C,X,Y,219,86,RGB(0x14202c));Fill(C,X,Y,6,86,Color);
+                    Text(C,k==0?"FL":k==1?"FR":k==2?"RL":"RR",X+20,Y+36,33,Ice,0);
+                    Text(C,Dig(FMath::RoundToInt(Temp))+TEXT("°"),X+195,Y+36,55,White,0,1,116);
+                    Fill(C,X+15,Y+69,184,7,RGB(0x384454));Fill(C,X+15,Y+69,float(184*(1.-Sat(Wear))),7,Color);
+                }
+                Text(C,"P"+Dig(I(F,"rank")),534,287,36,White,0);
+                Text(C,Clock(Num(F,"lapTime"),2),1000,287,39,Accent,0,1);
+            }else{
+                auto Stroke=[&](FVector2D A,FVector2D B,float Width,FLinearColor Color){
+                    FCanvasLineItem Item(A,B);
+                    Item.SetColor(Color);Item.LineThickness=Width;C->DrawItem(Item);
+                };
+                const int Ceiling=FMath::Max(250,((I(V,"max")+49)/50)*50);
+                for(int k=0;k<2;k++){
+                    const FVector2D Center(647+k*240,174);
+                    const auto Direction=[](double Ratio){
+                        const double Theta=UE_PI*(.75+1.5*Ratio);
+                        return FVector2D(FMath::Cos(Theta),FMath::Sin(Theta));
+                    };
+                    const double Ratio=Sat(k?Rev:double(Kph)/Ceiling);
+                    const int N=Analogue?44:54;
+                    for(int j=0;j<=N;j++){
+                        const double T=double(j)/N;
+                        const FVector2D Radial=Direction(T);
+                        auto Color=T>.83&&k?Red:T<=Ratio?Accent:RGB(0x4c5e6b);
+                        Stroke(Center+Radial*double(j%(Analogue?4:6)?89:79),Center+Radial*98.,j%4?4:6,Color);
+                    }
+                    if(Analogue)Stroke(Center-Direction(Ratio)*15.,Center+Direction(Ratio)*74.,5,Red);
+                    Fill(C,Center.X-4,Center.Y-4,8,8,White);
+                    Text(C,Dig(k?Rpm/10*10:Kph),Center.X,217,k?34:44,White,0,.5,126);
+                    Text(C,k?"RPM":"KM/H",Center.X,265,25,Ice,0,.5,118);
+                }
+                Fill(C,535,301,465,6,RGB(0x243443));Fill(C,535,301,float(Meter*465),6,BrakeOn?Red:Accent);
+            }
+        }
+    }
+    UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(PC,Ctx);
+}
+void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
+{
+    const auto& Pose=Arr(C,"pose");const FVector Position=Vec(Arr(C,"xyz"));
+    const FQuat Q=FRotator(Deg(D(Pose,1)),Deg(D(Pose,0)),-Deg(D(Pose,2))).Quaternion()*FQuat(FVector::UpVector,D(Pose,3));
+    Rig.Root->SetActorLocationAndRotation(Position,Q);
+    const J Pit=Obj(C,"pit"),Loss=Obj(C,"damage"),Crash=Obj(C,"crash");
+    const auto V=Vehicle(Str(C,"vehicle"));
+    const bool Open=Yes(V,"open"),Box=Str(C,"stage")=="box";
+    const double Progress=Box?2.6-Num(Pit,"remain"):0;
+    const double Pull=Box?Sat((.82-FMath::Abs(Progress-1.31))*2):0;
+    const bool Swap=Progress>1.31;
+    const double Lift=Box?8*Sat(FMath::Min(Num(Pit,"duration")-Num(Pit,"remain"),Num(Pit,"remain"))*4):0;
+    const double Age=Num(Crash,"elapsed"),Settle=1-FMath::Exp(-Age*4);
+    const double Front=(Box&&Yes(Pit,"replacingWing")&&Progress>0)?0.:Num(Loss,"front");
+    const double RearDamage=Num(Loss,"rear"),Angle=Num(C,"angle");
+    const bool Jump=FMath::Abs(Rig.LastS-Num(C,"s"))>40||Yes(F,"reset")||Yes(F,"rewind");
+    Rig.LastS=Num(C,"s");
+    const double Speed=Sat(Num(C,"v")/96),PitchTarget=Num(C,"acc")*(Open?.026:.065);
+    const double RollTarget=Num(C,"lat")*(Open?-.023:-.082);
+    if(Jump){Rig.Pitch=PitchTarget;Rig.Roll=RollTarget;Rig.RollRate=Rig.PitchRate=0;}
+    else if(Str(F,"state")!="paused"){
+        Damped(Rig.Pitch,Rig.PitchRate,PitchTarget,Dt,Open?27:14);
+        Damped(Rig.Roll,Rig.RollRate,RollTarget,Dt,Open?24:12);
+    }
+    const double Jounce=Speed*(I(C,"id")==0&&Yes(F,"curb")?1.48:.08)*FMath::Sin(Num(F,"renderTime")*97);
+    const auto& Wheels=Arr(C,"wheels");
+    double Sag=0,Lean=0,Dive=0,BodyTravel=0;
+    const bool Physical=I(C,"id")==0&&Obj(F,"rig").IsValid();
+    const double Cycle=Num(F,"renderTime"),Tick=Str(F,"state")=="paused"?0:FMath::Min(double(Dt),.04);
+    const int NumWheels=FMath::Min(4,Wheels.Num());
+    for(int k=0;k<NumWheels;k++){
+        auto& Spring=Rig.WheelState[k];const auto& Value=Wheels[k]->AsArray();
+        const double Normal=D(Value,6),Slip=D(Value,7);
+        const bool Locked=D(Value,10)>.5;
+        const double AngularSpeed=Locked?0.:Num(C,"v")/(Spring.Radius*.01)*(1.+(k>=2?Slip*.24:-Slip*.42));
+        Spring.Angular=Photo.Active?0.:Sat((AngularSpeed-19)*.011);
+        const auto Surface=Value[5]->AsString();
+        const double Offset=FMath::Abs(Num(C,"x")+(k%2?.82:-.82))-Num(Venue,"half");
+        const double Curb=Surface=="curb"?6.2*Sat(FMath::Min(Offset/.82,(1.04-Offset)/.22)):0.;
+        const double Roughness=Surface=="gravel"?2.4:Surface=="grass"?1.4:Surface=="curb"?.82:.09;
+        const double Target=(Box?0.:Curb+Roughness*Speed*(.67*FMath::Sin(Cycle*77+k)+.33*FMath::Cos(Cycle*109+k*4)));
+        const double Load=Box?0.:FMath::Clamp(.53+Normal*.12+.14*Slip,.46,1.89);
+        if(Jump){
+            Spring.Rise=Target;Spring.Compression=Load;Spring.Velocity=Spring.Spring=0;
+        }else if(Tick>0){
+            Damped(Spring.Compression,Spring.Velocity,Load,Tick,38);
+            Damped(Spring.Rise,Spring.Spring,Target,Tick,84);
+        }
+        BodyTravel+=Spring.Rise*.164;
+        if(Physical)Spring.Temp=D(Arr(Obj(F,"rig"),"disc"),k);
+        else{
+            const double Work=Num(C,"brake")*Num(C,"v")*(k<2?3.8:2.5);
+            const double Dissipation=(Spring.Temp-46)*(.042+Speed*.151+Num(C,"water")*.097);
+            Spring.Temp=Jump?74.:FMath::Clamp(Spring.Temp+Tick*(Work-Dissipation),39.,1090.);
+        }
+    }
+    for(int k=0;k<Wheels.Num();k++)if(!Swap&&D(Wheels[k]->AsArray(),8)){
+        Sag+=2.4;Lean+=k%2?1.78:-1.78;Dive+=k<2?-1.03:1.03;
+    }
+    const double Heave=Lift+BodyTravel-Sag-Settle*4+Jounce-Speed*Speed*(Open?1.3:.75);
+    const double Pitch=Rig.Pitch+Dive+1.92*FMath::Sin(Age*20)*FMath::Exp(-Age*3);
+    const double Roll=Rig.Roll+Lean+Num(Crash,"side")*Settle*2.1;
+    const FQuat BodyR=FRotator(Pitch,0,Roll).Quaternion();
+    const FQuat Yoke(FVector(.987227,0,-.159318),-FMath::Clamp(Angle*6.8,-1.31,1.31));
+    const auto Compound=Swap?Str(Pit,"next"):Str(C,"compound");
+    const auto Rubber=FLinearColor::FromSRGBColor(FColor::FromHex(Str(Obj(Obj(Catalog,"tyres"),Compound),"color")));
+    const FVector UP=FVector::UpVector;
+    FVector Hub=FVector::ZeroVector;
+    if(Seat)for(auto& P:Rig.Parts)if(P.Role=="steeringWheel")Hub=P.Pivot;
+    for(auto& P:Rig.Parts){
+        const int Wheel=P.Wheel;
+        if(Wheel>=0){
+            const auto& W=Wheels[Wheel]->AsArray();
+            auto& Spring=Rig.WheelState[Wheel];
+            const bool BrakeAssembly=P.Role.StartsWith("brake"),SpinCover=P.Role.StartsWith("blur");
+            const double Phase=D(W,0)*(Physical?1.:36.9/Spring.Radius);
+            const double Spin=Wrap(Phase,2*UE_PI),Damage=D(W,2),Side=Wheel%2?1.:-1.;
+            const bool Flat=D(W,8)>0&&!Swap;
+            const bool Selected=BrakeAssembly||(SpinCover?(!Flat&&Spring.Angular>.015&&!Box):P.Role.StartsWith("flat")==Flat);
+            P.Show(Selected);if(!Selected)continue;
+            const double Struck=Crash&&I(Crash,"wheel")==Wheel?Settle:0;
+            const double Toe=(Wheel<2?Angle:0)+.024*Damage*FMath::Sin(Spin)-.32*Struck;
+            const double Camber=Side*(Damage*.12+.54*Struck+(Open?.029:.013)+Spring.Rise*.003);
+            FVector Pivot=P.Pivot+FVector((Swap?1:-1)*62*Sat((Pull-.68)*3.1),Side*Pull*53,Lift);
+            if(Flat)Pivot.Z-=P.Pivot.Z*(.27-.018*FMath::Sin(5*Spin));
+            else Pivot.Z+=Spring.Rise-Spring.Compression;
+            if(BrakeAssembly){Pivot.X=P.Pivot.X;Pivot.Y=P.Pivot.Y;}
+            const FQuat Steered=FQuat(UP,Toe)*FQuat(FVector::ForwardVector,Camber);
+            if(!SpinCover&&!BrakeAssembly){
+                // A vertex on a rotating tyre can traverse more than a semicircle
+                // per frame. A straight screen-space velocity across that chord
+                // smears the entire silhouette. Preserve translation, steering and
+                // suspension, and integrate fast rotation in the tread and rim shaders.
+                const double Delta=Phase-Spring.LastSpin;
+                const bool Continuous=Spring.HasTransform&&!Jump&&Spring.WasFlat==Flat&&!Box;
+                if(Continuous&&FMath::Abs(Delta)>.088&&FMotionVectorSimulation::IsEnabled()){
+                    const double Arc=FMath::Sign(Delta)*(.088+.034*FMath::Tanh((FMath::Abs(Delta)-.088)*3.1));
+                    const auto Before=Spring.LastUpright*FQuat(FVector::RightVector,Spin-Arc);
+                    FMotionVectorSimulation::Get().SetPreviousTransform(P.Mesh,FTransform(Before,Spring.Hub));
+                }
+                Spring.LastUpright=Q*Steered;
+                Spring.LastSpin=Phase;
+                Spring.WasFlat=Flat;
+                Spring.HasTransform=!Box;
+                Spring.Hub=Position+Q.RotateVector(Pivot);
+                Spring.Axle=Q.RotateVector(Steered.GetRightVector());
+            }
+            const FQuat Rotation=BrakeAssembly||SpinCover?Steered:Steered*FQuat(FVector::RightVector,Spin);
+            P.Mesh->SetRelativeLocationAndRotation(Pivot,Rotation);
+        }else if(P.Role.StartsWith("crew")){
+            P.Show(Box);
+            if(Box){
+                const double Side=FMath::Sign(P.Pivot.Y),Reach=Sat(FMath::Min(Progress,2.6-Progress)*3.8);
+                P.Mesh->SetRelativeLocationAndRotation(P.Pivot+FVector(0,Side*(-42*Reach+30*Pull),0),FRotator(0,0,-Side*(5*Reach-5.7*Pull)));
+            }
+        }else if(P.Role=="wiper"){
+            const auto Climate=Obj(F,"climate");
+            const double Rain=Num(Climate,"rain");
+            P.Show(Seat&&Rain>.01);
+            if(Seat){
+                const double Angle0=-.944+1.102*(1.-FMath::Cos(UE_TWO_PI*BladeCycle));
+                P.Mesh->SetRelativeRotation(FQuat(FVector(.938,0,.345),Angle0));
+            }
+        }else if(P.Role=="cockpit")P.Show(Seat);
+        else if(P.Role=="steeringWheel"){
+            P.Show(Seat);if(Seat)P.Mesh->SetRelativeRotation(Yoke);
+        }else if(P.Role.StartsWith("arm")){
+            P.Show(Seat);
+            if(Seat){
+                const double Side=P.Role=="arm0"?-1:1;
+                const FVector Cuff=Hub+Yoke.RotateVector(FVector(-7.37,19.2*Side,-10.21));
+                const FVector Elbow=Rig.Eye+FVector(11.9,34.9*Side,-41);
+                const FVector Axis=Elbow-Cuff;
+                P.Mesh->SetRelativeLocationAndRotation((Cuff+Elbow)*.5,FRotationMatrix::MakeFromZX(Axis,FVector::UpVector).Rotator());
+                P.Mesh->SetRelativeScale3D(FVector(1,1,(Axis.Size()+3.3)*.01));
+            }
+        }else{
+            FVector Displace(0,0,Heave);
+            FQuat Rotation=BodyR;
+            if(P.Role=="driver")P.Show(!Seat);
+            const bool FrontPlane=P.Role.StartsWith("aeroFront");
+            const bool RearPlane=P.Role.StartsWith("aeroRear")||P.Role=="aeroBoard";
+            if(P.Role=="tail"||RearPlane){
+                P.Show(RearDamage<.94);Displace.Z-=RearDamage*18.5;
+                Rotation*=FQuat(FVector::ForwardVector,RearDamage*.32);
+            }
+            if(P.Role=="nose"||FrontPlane){
+                P.Show(Front<.92);Displace.Z-=Front*4.5;
+                if(Box&&Yes(Pit,"replacingWing")&&Progress>0)Displace.X+=55*Sat(1-Progress/.77);
+                Rotation*=FQuat(FVector::ForwardVector,-Front*.11);
+            }
+            const auto Attachment=Rotation.RotateVector(P.Pivot);
+            if(FrontPlane||RearPlane){
+                const double MaxTravel=P.Role=="aeroBoard"?-.87:P.Role=="aeroFront3"?-.245:FrontPlane?-.191:P.Role=="aeroRear2"?-.22:-.156;
+                Rotation*=FQuat(FVector::RightVector,Num(C,"aero")*MaxTravel);
+            }
+            P.Mesh->SetRelativeLocationAndRotation(Attachment+Displace,Rotation);
+        }
+    }
+    for(auto& M:Rig.Materials){
+        if(M.Fx=="ring")M.Color(Open||Str(V,"category")=="lemans"||Compound=="wet"||Compound=="inter"?Rubber:RGB(0x5c6067));
+        if(M.Wheel>=0&&M.Wheel<NumWheels){
+            const auto& WL=Rig.WheelState[M.Wheel];
+            if(M.Fx=="spin")M.MID->SetScalarParameterValue("Spin",WL.Angular*.87);
+            if(M.Fx=="disc"){
+                M.Color(RGB(0x625d55));
+                const float Embers=Sat((WL.Temp-355.)/431.);
+                M.MID->SetVectorParameterValue("Heat",FLinearColor(4.9f*Embers*Embers,.33f*Embers*Embers*Embers,.011f*Embers));
+            }
+            if(M.Fx=="inscription")M.Color(FLinearColor::White*float(1.-.82*WL.Angular));
+        }
+        if(M.Fx=="stop"){
+            const float Wet=Num(C,"water");
+            bool Lit=Crash?FMath::Fmod(Age,.57)<.29:Num(C,"brake")>.05;
+            const float Beacon=Wet>.18f?float(1.4+8.3*FMath::Pow(.5+.5*FMath::Cos(UE_TWO_PI*(1.45*Cycle+.14*I(C,"id"))),3.)):0;
+            M.Color(Lit?FLinearColor(8.2f,.063f,.008f):FLinearColor(Wet>.18?Beacon:Yes(C,"boost")?2.1f:.61f,.004f,.008f));
+        }
+        if(M.Fx=="head")M.Color(FLinearColor(1.7f,1.93f,2.4f)*(1+float(Num(F,"twilight"))));
+        if(M.Fx=="wear"&&Wheels.IsValidIndex(M.Wheel)){
+            const int GrooveKind=Compound=="wet"?2:Compound=="inter"?1:0;
+            if(M.Tread!=GrooveKind){
+                if(GrooveKind)M.MID->SetTextureParameterValue("Base",GrooveKind==1?InterTread.Get():WetTread.Get());
+                else if(M.Tread>=0)M.MID->ClearParameterValues();
+                M.Tread=GrooveKind;M.Wear=-1;
+            }
+            const auto& WL=Rig.WheelState[M.Wheel];
+            const auto& W=Wheels[M.Wheel]->AsArray();
+            auto Color3=[](const FVector& A0){return FLinearColor(float(A0.X),float(A0.Y),float(A0.Z),1.f);};
+            M.MID->SetVectorParameterValue("Centre",Color3(WL.Hub));
+            M.MID->SetVectorParameterValue("Vertical",Color3(Q.GetUpVector()));
+            M.MID->SetVectorParameterValue("Axle",Color3(WL.Axle));
+            M.MID->SetScalarParameterValue("Radius",WL.Radius);
+            M.MID->SetScalarParameterValue("Sink",D(W,8)>0?0.:WL.Compression);
+            M.MID->SetScalarParameterValue("Lateral",FMath::Clamp(Num(C,"lat")*-.012,-.72,.72));
+            M.MID->SetTextureParameterValue("Swept",Swept[GrooveKind].Get());
+            M.MID->SetScalarParameterValue("Angular",WL.Angular*(GrooveKind?.85:.61));
+            const float Wear=Swap?0:D(W,8)>0?1:float(Sat(D(W,1)*1.4+D(W,2)*.73));
+            if(FMath::Abs(M.Wear-Wear)>.012f){M.MID->SetScalarParameterValue("Wear",Wear*(GrooveKind?.52f:1.f));M.Wear=Wear;}
+        }
+    }
+}

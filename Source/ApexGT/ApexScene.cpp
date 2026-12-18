@@ -1,0 +1,819 @@
+#include "ApexSession.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Components/RectLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/TextureCube.h"
+#include "Engine/TextureRenderTargetCube.h"
+#include "Components/SceneCaptureComponentCube.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/GameViewportClient.h"
+#include "Kismet/KismetRenderingLibrary.h"
+#include "ProceduralMeshComponent.h"
+#include "Materials/Material.h"
+
+using namespace Apex;
+namespace
+{
+const FVector StudioOrigin(0,0,160000);
+const FVector PodiumOrigin(0,0,182000);
+AActor* MakeHost(UWorld* W)
+{
+    auto* A0=W->SpawnActor<AActor>();
+    USceneComponent* Root=NewObject<USceneComponent>(A0);
+    A0->SetRootComponent(Root);
+    Root->SetMobility(EComponentMobility::Movable);
+    Root->RegisterComponent();
+    return A0;
+}
+template<class T> T* Add(AActor* Owner)
+{
+    T* C=NewObject<T>(Owner);
+    C->SetupAttachment(Owner->GetRootComponent());
+    C->SetMobility(EComponentMobility::Movable);
+    Owner->AddInstanceComponent(C);
+    if constexpr(std::is_base_of_v<UPrimitiveComponent,T>){
+        auto* P=C;
+        P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        P->SetGenerateOverlapEvents(false);
+        P->SetCanEverAffectNavigation(false);
+    }
+    return C;
+}
+UMaterialInstanceDynamic* Instance(const FString& Name,UObject* Owner)
+{
+    auto* Parent=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Surface/")+Name));
+    if(!Parent)UE_LOG(LogTemp,Error,TEXT("Missing surface %s"),*Name);
+    return Parent?UMaterialInstanceDynamic::Create(Parent,Owner):nullptr;
+}
+void SetMatrix(ACameraActor* Camera,FVector Pos,FVector Aim,FVector Up,float HFov)
+{
+    Camera->SetActorLocationAndRotation(Pos,FRotationMatrix::MakeFromXZ(Aim-Pos,Up).Rotator());
+    Camera->GetCameraComponent()->SetFieldOfView(HFov);
+}
+float HFOV(UWorld* W,float Vertical)
+{
+    FVector2D Size(1600,900);
+    if(W->GetGameViewport())W->GetGameViewport()->GetViewportSize(Size);
+    const float Aspect=Size.Y>0?Size.X/Size.Y:16.f/9;
+    return FMath::Clamp(2.f*FMath::RadiansToDegrees(FMath::Atan(FMath::Max(1.46f,Aspect)*FMath::Tan(FMath::DegreesToRadians(Vertical*.5f)))),47.f,127.f);
+}
+}
+void FPart::Show(bool Visible) const
+{
+    if(Mesh&&Mesh->IsVisible()!=Visible)Mesh->SetVisibility(Visible);
+}
+void FBinding::Color(FLinearColor C)
+{
+    if(!C.Equals(Last,.001f)){MID->SetVectorParameterValue("Tint",C);Last=C;}
+}
+void FRig::Clear()
+{
+    if(Root)Root->Destroy();
+    *this=FRig();
+}
+void FRig::Show(bool Visible)
+{
+    if(Root&&Root->IsHidden()==Visible)Root->SetActorHiddenInGame(!Visible);
+}
+namespace
+{
+void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality)
+{
+    bool Tree=H->ComponentHasTag("Canopy"),Meadow=H->ComponentHasTag("Meadow");
+    const int Limit=Meadow?(Quality==0?3200:Quality==1?5200:7500):Tree?
+        (Quality==0?11600:Quality==1?20300:28300):(Quality==0?8750:Quality==1?16400:25500);
+    H->SetCullDistances(Limit*3/4,Limit);
+    H->SetCastShadow(Tree&&Quality>0);
+}
+void Vegetation(FRig& Road,const J& Manifest,int Quality)
+{
+    const auto& Rows=Arr(Manifest,"growth");
+    TArray<FTransform> Points[10];
+    for(const auto& R:Rows){
+        const auto& Plant=R->AsArray();
+        if(Plant.Num()!=7)continue;
+        const int Group=int(D(Plant,0));
+        if(Group<0||Group>=10)continue;
+        const double Width=D(Plant,4);
+        Points[Group].Emplace(FRotator(0,D(Plant,6),0),Vec(Plant,1),FVector(Width,Width,D(Plant,5)));
+    }
+    for(int K=0;K<10;++K){
+        if(!Points[K].Num())continue;
+        auto* Asset=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/woodland/SM_woodland_%03d"),K));
+        if(!Asset)continue;
+        auto* Greenery=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
+        Greenery->SetStaticMesh(Asset);
+        Greenery->ComponentTags.Add(K<5?FName(TEXT("Meadow")):FName(TEXT("Canopy")));
+        SetRange(Greenery,Quality);
+        Greenery->InstancingRandomSeed=9713+K*107;
+        Greenery->bAutoRebuildTreeOnInstanceChanges=false;
+        Greenery->SetCollisionProfileName("NoCollision");
+        Greenery->AddInstances(Points[K],false,false,false);
+        Greenery->RegisterComponent();
+        Greenery->bAutoRebuildTreeOnInstanceChanges=true;
+        Greenery->BuildTreeIfOutdated(true,true);
+    }
+    UE_LOG(LogTemp,Display,TEXT("APEX VEGETATION %s %d instances"),*Road.Id,Rows.Num());
+}
+void SeatAudience(FRig& Road,const J& Manifest,int Quality)
+{
+    const auto& Rows=Arr(Manifest,"terraces");
+    if(!Rows.Num())return;
+    FRandomStream RNG(2548);
+    TArray<FTransform> Instances[25];
+    int Seats=0,People=0;
+    for(const auto& R:Rows){
+        const auto& Cells=R->AsArray();
+        const FVector Origin=Vec(Cells);
+        const auto Orientation=FRotator(0,D(Cells,3),0);
+        const FVector Across=Orientation.RotateVector(FVector(0,1,D(Cells,4)));
+        const FVector Back=Orientation.RotateVector(FVector(-D(Cells,8)*100,0,D(Cells,9)*100));
+        const int Width=int(D(Cells,5)),Depth=int(D(Cells,7));
+        const double Vacancy=RNG.FRandRange(.025f,.19f);
+        for(int j=0;j<Depth;j++)for(int i=0;i<Width;i++){
+            const int Shape=RNG.FRand()<Vacancy?0:RNG.RandRange(1,24);
+            const FVector Where=Origin+100*D(Cells,6)*i*Across+j*Back;
+            const FRotator Facing(0,Orientation.Yaw+RNG.FRandRange(-5.f,5.f),0);
+            Instances[Shape].Emplace(Facing,Where,FVector(1,1,RNG.FRandRange(.941f,1.064f)));
+            Seats++;People+=int(Shape>0);
+        }
+    }
+    for(int j=0;j<25;j++){
+        if(!Instances[j].Num())continue;
+        auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/crowd/SM_crowd_%03d"),j));
+        if(!Mesh)continue;
+        auto* H=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
+        H->SetStaticMesh(Mesh);
+        H->SetCastShadow(false);H->SetAffectDistanceFieldLighting(false);
+        H->SetCollisionProfileName("NoCollision");
+        H->SetCullDistances(Quality==0?6000:12400,Quality==0?8750:Quality==1?16400:25500);
+        H->InstancingRandomSeed=j*314+87;
+        H->bAutoRebuildTreeOnInstanceChanges=false;
+        H->AddInstances(Instances[j],false,false,false);
+        H->RegisterComponent();
+        H->bAutoRebuildTreeOnInstanceChanges=true;
+        H->BuildTreeIfOutdated(true,true);
+    }
+    UE_LOG(LogTemp,Display,TEXT("APEX TRIBUNE %s: seated %d / %d"),*Road.Id,People,Seats);
+}
+}
+bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
+{
+    if(Rig.Id==Id)return true;
+    Rig.Clear();
+    auto Data=Read(Id+TEXT(".json"));
+    if(!Data){Failure=TEXT("Rig manifest missing: ")+Id;return false;}
+    Rig.Root=MakeHost(World);
+    Rig.Id=Id;
+    Rig.Eye=Vec(Arr(Data,"eye"));
+    int Index=0;
+    const bool Track=Id.StartsWith("track_");
+    if(Track){
+        SeatAudience(Rig,Data,LastQuality);
+        Vegetation(Rig,Data,LastQuality);
+        Masts.Reset();
+        for(const auto& R:Arr(Data,"lights")){
+            const auto& L=R->AsArray();
+            if(L.Num()!=7)continue;
+            const auto P=Vec(L,1);
+            Masts.Add({D(L,0),P,(Vec(L,4)-P).Rotation()});
+        }
+    }
+    for(const auto& PV:Arr(Data,"parts")){
+        const auto& Part=PV->AsObject();
+        const FString Role=Str(Part,"role");
+        const FString Path=FString::Printf(TEXT("/Game/Models/%s/SM_%s_%03d"),*Id,*Id,Index++);
+        if(Other&&(Role=="cockpit"||Role=="steeringWheel"||Role.StartsWith("arm")))continue;
+        UStaticMesh* Asset=LoadObject<UStaticMesh>(nullptr,*Path);
+        if(!Asset){Failure=TEXT("Missing mesh ")+Path;UE_LOG(LogTemp,Error,TEXT("%s"),*Failure);return false;}
+        auto* Mesh=Add<UStaticMeshComponent>(Rig.Root);
+        Mesh->SetStaticMesh(Asset);
+        Mesh->bReceivesDecals=false;
+        const FVector Pivot=Vec(Arr(Part,"pivot"));
+        Mesh->SetRelativeLocation(Pivot);
+        const int Wheel=(Role.StartsWith("wheel")||Role.StartsWith("flat")||Role.StartsWith("blur")||Role.StartsWith("brake"))?FCString::Atoi(*Role.Right(1)):-1;
+        if(Track){
+            Mesh->SetCullDistance(Role.StartsWith("far")?450000:Role.StartsWith("wide")?195000:126000);
+            Mesh->SetCastShadow(!Role.StartsWith("far"));
+        }
+        if(Role.StartsWith("wheel")&&Wheel>=0&&Wheel<4)Rig.WheelState[Wheel].Radius=Pivot.Z;
+        if(Role.StartsWith("blur"))Mesh->SetCastShadow(false);
+        Mesh->RegisterComponent();
+        Rig.Parts.Add({Role,Pivot,Mesh,Wheel});
+        int Slot=0;
+        for(const auto& S:Arr(Part,"list")){
+            FString Fx=Str(S->AsObject(),"fx");
+            const auto Type=Str(S->AsObject(),"type");
+            if(Fx.IsEmpty()&&Type=="Paint")Fx="clearcoat";
+            if(Fx.IsEmpty()&&Type=="Road")Fx="road";
+            if(Fx.IsEmpty()&&(Type=="Ballast"||Type=="Verge"||Type=="Barrier"))Fx="porous";
+            if(!Fx.IsEmpty()){
+                const int Actual=Mesh->GetMaterialIndex(FName(*FString::Printf(TEXT("Surface_%02d"),Slot)));
+                auto* MID=Mesh->CreateDynamicMaterialInstance(Actual<0?Slot:Actual);
+                if(MID){
+                    Rig.Materials.Add({Fx,MID,Wheel});
+                    if(Fx=="clearcoat"){
+                        const bool StudioCar=&Rig==&DisplayCar;
+                        MID->SetTextureParameterValue("Environment",StudioCar?StudioHDR.Get():DayHDR.Get());
+                        MID->SetScalarParameterValue("Reflection",StudioCar?.48f:Track?.67f:.365f);
+                        MID->SetScalarParameterValue("Polish",StudioCar?.085f:.138f);
+                    }
+                }
+            }
+            ++Slot;
+        }
+    }
+    return true;
+}
+void FApexSession::MakeScene()
+{
+    Host=MakeHost(World);
+    Cam=World->SpawnActor<ACameraActor>();
+    auto* Sensor=Cam->GetCameraComponent();
+    Sensor->SetConstraintAspectRatio(false);
+    Sensor->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+    Sensor->bOverrideAspectRatioAxisConstraint=true;
+    PC->SetViewTarget(Cam);
+    auto& PP=Sensor->PostProcessSettings;
+    PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;
+    PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;
+    PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=0;
+    PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.27f;
+    PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.34f;
+    PP.bOverride_MotionBlurAmount=true;PP.MotionBlurAmount=.21f;
+    PP.bOverride_MotionBlurMax=true;PP.MotionBlurMax=3.5f;
+    PP.bOverride_MotionBlurTargetFPS=true;PP.MotionBlurTargetFPS=60;
+    PP.bOverride_AmbientOcclusionIntensity=true;PP.AmbientOcclusionIntensity=1.12f;
+    PP.bOverride_AmbientOcclusionRadius=true;PP.AmbientOcclusionRadius=78;
+    PP.bOverride_ColorContrast=true;PP.ColorContrast=FVector4(1.035,1.03,1.02,1);
+    PP.bOverride_ColorSaturation=true;PP.ColorSaturation=FVector4(1,1,1,.94);
+    PP.bOverride_SceneFringeIntensity=true;PP.SceneFringeIntensity=.14f;
+
+    Sun=Add<UDirectionalLightComponent>(Host);
+    Sun->SetCastShadows(true);Sun->SetDynamicShadowDistanceMovableLight(17800);
+    Sun->SetDynamicShadowCascades(4);Sun->SetCascadeDistributionExponent(3.7f);
+    Sun->SetCascadeTransitionFraction(.18f);Sun->SetShadowBias(.37f);
+    Sun->SetShadowSlopeBias(.46f);Sun->SetLightSourceAngle(1.2f);
+    Sun->RegisterComponent();
+    Sky=Add<USkyLightComponent>(Host);
+    Sky->SourceType=SLS_SpecifiedCubemap;
+    Sky->bLowerHemisphereIsBlack=true;
+    Sky->SetLowerHemisphereColor(FLinearColor(.055f,.048f,.046f));
+    auto Cube=[](const FString& Name){return LoadObject<UTextureCube>(nullptr,*(TEXT("/Game/Surface/T_")+Name));};
+    DayHDR.Reset(Cube("Clear"));CloudHDR.Reset(Cube("Cloud"));MistHDR.Reset(Cube("Mist"));
+    StudioHDR.Reset(Cube("Studio"));ArdennesHDR.Reset(Cube("Horizon"));
+    InterTread.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Surface/T_Inter.T_Inter")));
+    WetTread.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Surface/T_Wet.T_Wet")));
+    for(int k=0;k<3;k++)Swept[k].Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surface/T_Rapid%d"),k)));
+    VisorGlass=Instance("M_Visor",Sensor);
+    Sensor->PostProcessSettings.AddBlendable(VisorGlass,1.f);
+    if(VisorGlass)VisorGlass->SetScalarParameterValue("RainStrength",0.f);
+    Sky->SetCubemap(ArdennesHDR.Get());
+    Sky->SetCastShadows(false);
+    Sky->RegisterComponent();
+    Dome=Add<UStaticMeshComponent>(Host);
+    Dome->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+    Dome->SetAffectDistanceFieldLighting(false);Dome->SetCastShadow(false);Dome->SetWorldScale3D(FVector(12400));
+    Firmament=Instance("M_Sky",Dome);
+    Dome->SetMaterial(0,Firmament);
+    Dome->RegisterComponent();
+    Fog=Add<UExponentialHeightFogComponent>(Host);
+    Fog->SetFogHeightFalloff(.15f);Fog->SetStartDistance(3300);
+    Fog->SetFogDensity(.012f);Fog->SetFogMaxOpacity(.83f);
+    Fog->SetFogCutoffDistance(700000);
+    Fog->RegisterComponent();
+    Rear=UKismetRenderingLibrary::CreateRenderTarget2D(PC,640,160,RTF_RGBA16f);
+    Display=UKismetRenderingLibrary::CreateRenderTarget2D(PC,1024,320,RTF_RGBA8);
+    Display->AddToRoot();
+    Mirror=Add<USceneCaptureComponent2D>(Host);
+    Mirror->TextureTarget=Rear;Mirror->FOVAngle=84;
+    Mirror->bCaptureEveryFrame=false;Mirror->bCaptureOnMovement=false;
+    Mirror->CaptureSource=SCS_SceneColorHDR;
+    Mirror->MaxViewDistanceOverride=43000;
+    Mirror->ShowFlags.SetDynamicShadows(false);
+    Mirror->ShowFlags.SetMotionBlur(false);
+    Mirror->ShowFlags.SetScreenSpaceReflections(false);
+    Mirror->ShowFlags.SetAmbientOcclusion(false);
+    Mirror->ShowFlags.SetTemporalAA(false);
+    Mirror->RegisterComponent();
+    EnamelProbe=Add<USceneCaptureComponentCube>(Host);
+    auto* EnvironmentRT=NewObject<UTextureRenderTargetCube>(EnamelProbe);
+    EnvironmentRT->bAutoGenerateMips=true;
+    EnvironmentRT->Init(256,PF_FloatRGBA);
+    EnamelProbe->TextureTarget=EnvironmentRT;
+    EnamelProbe->bCaptureEveryFrame=false;
+    EnamelProbe->bCaptureOnMovement=false;
+    EnamelProbe->MaxViewDistanceOverride=750000;
+    EnamelProbe->ShowFlags.SetMotionBlur(false);
+    EnamelProbe->ShowFlags.SetScreenSpaceReflections(false);
+    EnamelProbe->ShowFlags.SetTemporalAA(false);
+    EnamelProbe->ShowFlags.SetAmbientOcclusion(false);
+    EnamelProbe->RegisterComponent();
+    Line=Add<UProceduralMeshComponent>(Host);
+    Sparks=Add<UProceduralMeshComponent>(Host);
+    Smoke=Add<UProceduralMeshComponent>(Host);
+    Tracks=Add<UProceduralMeshComponent>(Host);
+    Shower=Add<UProceduralMeshComponent>(Host);
+    Spray=Add<UProceduralMeshComponent>(Host);
+    Glints=Add<UProceduralMeshComponent>(Host);
+    for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks}){
+        C->SetCastShadow(false);C->SetAffectDistanceFieldLighting(false);
+        C->SetCanEverAffectNavigation(false);
+        auto* Material=Instance(C==Line||C==Sparks?"M_Light":C==Spray?"M_Wake":"M_Smoke",C);
+        if(C==Glints&&Material){
+            auto* Strip=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Surface/T_ReflectedLamp.T_ReflectedLamp"));
+            if(Strip)Material->SetTextureParameterValue("Base",Strip);
+        }
+        C->SetMaterial(0,Material);C->RegisterComponent();
+    }
+    for(int i=0;i<4;i++){
+        auto* Light=Add<USpotLightComponent>(Host);
+        Light->SetVisibility(false);
+        Light->SetCastShadows(false);Light->SetAttenuationRadius(5100);
+        Light->SetInnerConeAngle(18);Light->SetOuterConeAngle(58);
+        Light->SetIntensityUnits(ELightUnits::Candelas);
+        Light->SetSourceRadius(18);Light->SetSoftSourceRadius(48);
+        Light->SetLightColor(FLinearColor(.81f,.91f,1));
+        Light->RegisterComponent();Floods.Add(Light);
+    }
+    Studio=MakeHost(World);Studio->SetActorLocation(StudioOrigin);
+    auto Decor=[this](const TCHAR* Shape,FVector Pos,FVector Scale3,FLinearColor Tint,bool Glow=false){
+        auto* O=Add<UStaticMeshComponent>(Studio);
+        O->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Shape));O->SetRelativeLocation(Pos);
+        O->SetRelativeScale3D(Scale3);
+        auto* MI=Instance(Glow?"M_Light":"M_Finish",O);
+        MI->SetVectorParameterValue("Tint",Tint);O->SetMaterial(0,MI);O->RegisterComponent();
+        return O;
+    };
+    const TCHAR* Disc=TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+    const TCHAR* Box=TEXT("/Engine/BasicShapes/Cube.Cube");
+    Decor(Disc,FVector(0,0,-19),FVector(9.6,9.6,.36),RGB(0x4b5560));
+    Decor(Disc,FVector(0,0,-24),FVector(9.76,9.76,.406),FLinearColor(1.65f,.078f,.045f),true);
+    Decor(Box,FVector(0,0,-68),FVector(70,70,.5),RGB(0x181e24));
+    for(int i=0;i<24;++i){
+        const float A0=i*UE_PI/12;
+        FVector Rad(FMath::Cos(A0),FMath::Sin(A0),0);
+        auto* Wall=Decor(Box,Rad*1220+FVector(0,0,285),FVector(.4,3.4,7),RGB(0x20242a));
+        Wall->SetRelativeRotation(Rad.Rotation());
+        auto* Bar=Decor(Box,Rad*1196+FVector(0,0,76),FVector(.05,3.25,.055),RGB(i%6<2?0xff2030:0xd5eaff)*2.7f,true);
+        Bar->SetRelativeRotation(Rad.Rotation());
+        if(i%3==0)Decor(Box,Rad*1182+FVector(0,0,303),FVector(.14,.14,3.81),FLinearColor(3,3.2f,3.4f),true);
+    }
+    Decor(Box,FVector(0,0,635),FVector(36,36,.4),RGB(0x32373a));
+    for(int i=0;i<3;++i){
+        FVector P(i==0?150:-340,i==0?-310:i==1?290:-165,i==2?210:415);
+        auto* Light=Add<URectLightComponent>(Studio);
+        Light->SetRelativeLocation(P);Light->SetRelativeRotation((-P).Rotation());
+        Light->SetSourceWidth(420);Light->SetSourceHeight(115);
+        Light->SetIntensity(i==2?520:820);
+        Light->SetLightColor(i==0?FLinearColor(1,.91f,.84f):i==1?FLinearColor(.64f,.8f,1):FLinearColor(1,.29f,.2f));
+        Light->SetCastShadows(i==0);Light->RegisterComponent();
+        StudioLights.Add(Light);
+    }
+    Studio->SetActorHiddenInGame(true);
+}
+void FApexSession::SetQuality(int Q)
+{
+    LastQuality=Q;
+    if(Road.Root){TArray<UHierarchicalInstancedStaticMeshComponent*> Fans;Road.Root->GetComponents(Fans);for(auto* C:Fans)SetRange(C,Q);}
+    auto Set=[](const TCHAR* Key,int Value){
+        if(auto* C=IConsoleManager::Get().FindConsoleVariable(Key))C->Set(Value,ECVF_SetByCode);
+    };
+    Set(TEXT("r.ScreenPercentage"),Q==0?78:Q==3?86:100);
+    Set(TEXT("r.AntiAliasingMethod"),Q>=2?4:2);
+    Set(TEXT("r.TSR.History.ScreenPercentage"),Q>=2?125:100);
+    Set(TEXT("r.TSR.ShadingRejection.Flickering"),1);
+    Set(TEXT("r.DynamicGlobalIlluminationMethod"),Q==3?1:0);
+    Set(TEXT("r.ReflectionMethod"),Q==3?1:2);
+    auto& PP=Cam->GetCameraComponent()->PostProcessSettings;
+    PP.bOverride_DynamicGlobalIlluminationMethod=true;
+    PP.DynamicGlobalIlluminationMethod=Q==3?EDynamicGlobalIlluminationMethod::Lumen:EDynamicGlobalIlluminationMethod::None;
+    PP.bOverride_ReflectionMethod=true;
+    PP.ReflectionMethod=Q==3?EReflectionMethod::Lumen:EReflectionMethod::ScreenSpace;
+    PrevWeather=-1.f;
+    ProbeKey.Empty();
+    Set(TEXT("r.Shadow.MaxCSMResolution"),Q>=2?4096:Q==1?2048:1024);
+    Set(TEXT("r.SSR.Quality"),Q==0?0:Q>=2?3:2);
+    Set(TEXT("r.AmbientOcclusionLevels"),Q==0?1:2);
+    Set(TEXT("r.MaxAnisotropy"),Q==0?4:16);
+    Set(TEXT("r.MotionBlurQuality"),Q==0?1:3);
+    Sun->SetDynamicShadowCascades(Q==0?2:4);
+    Sun->SetDynamicShadowDistanceMovableLight(Q==0?9500:Q==1?17800:22800);
+}
+void FApexSession::UpdateLighting(float E)
+{
+    const auto Climate=Obj(F,"climate");
+    const bool Gallery=LastScene=="garage",Ceremony=LastScene=="podium",Parked=Gallery||Ceremony;
+    const bool Speedway=Str(F,"track")=="daytona";
+    const float Cloud=Parked?0.f:float(Num(Climate,"cloud"));
+    const float Rain=Parked?0.f:float(Num(Climate,"rain"));
+    const bool Storm=Str(Obj(F,"options"),"weather")=="rain";
+    const auto Environment=Gallery?StudioHDR.Get():Speedway?DayHDR.Get():ArdennesHDR.Get();
+    const auto SkyOvercast=Storm?MistHDR.Get():CloudHDR.Get();
+    const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather");
+    if(ClimateId==Id&&FMath::Abs(E-PrevWeather)<.002f&&FMath::Abs(Cloud-PrevCloud)<.003f&&FMath::Abs(Rain-PrevRain)<.003f)return;
+    ClimateId=Id;PrevWeather=E;PrevCloud=Cloud;PrevRain=Rain;
+    Sun->SetWorldRotation(FRotator(-37+E*28,127-17*E,0));
+    Sun->SetLightColor(Blend(FLinearColor(1,.881f,.738f),FLinearColor(1,.402f,.159f),E*(1-Cloud*.74f)));
+    Sun->SetIntensity((4.15f-1.72f*E)*(1-.82f*Cloud)*(1-.48f*Rain));
+    Sun->SetLightSourceAngle(1.2f+Cloud*3.9f);
+    Sky->SetCubemapBlend(Environment,SkyOvercast,Cloud);
+    Sky->SetIntensity(Gallery?.83f:((Speedway?1.24f:1.29f)-.52f*E+.20f*Cloud*E)*(1-.209f*Cloud-.16f*Rain));
+    Fog->SetFogInscatteringColor(Blend(Blend(FLinearColor(.56f,.68f,.84f),FLinearColor(.71f,.345f,.276f),E),FLinearColor(.452f,.539f,.64f),Cloud));
+    Fog->SetFogDensity(.009f+.008f*Cloud+.052f*Rain);
+    Fog->SetStartDistance(3400-2175*Rain);
+    if(Firmament){
+        Firmament->SetTextureParameterValue("Sky",Environment);
+        Firmament->SetTextureParameterValue("Storm",SkyOvercast);
+        Firmament->SetScalarParameterValue("Cloud",Cloud);
+        Firmament->SetScalarParameterValue("Dusk",E);
+        Firmament->SetScalarParameterValue("ProbeFloor",Speedway?.634f:.369f);
+        const auto ToSun=-Sun->GetForwardVector();
+        Firmament->SetVectorParameterValue("SunVector",FLinearColor(ToSun.X,ToSun.Y,ToSun.Z,1.f));
+        const FLinearColor Clear=Speedway?FLinearColor(2.41f,2.48f,2.64f):FLinearColor(1.26f,1.39f,1.56f);
+        Firmament->SetVectorParameterValue("Tint",Blend(Clear,FLinearColor(1.11f,.566f,.418f),E));
+        Firmament->SetVectorParameterValue("Haze",FLinearColor(.52f,.603f,.69f)*(1-Rain*.26f));
+    }
+    auto& PP=Cam->GetCameraComponent()->PostProcessSettings;
+    PP.bOverride_ScreenSpaceReflectionIntensity=true;
+    PP.ScreenSpaceReflectionIntensity=83+Rain*17;
+    PP.bOverride_ScreenSpaceReflectionQuality=true;PP.ScreenSpaceReflectionQuality=LastQuality>=2?91:68;
+    PP.bOverride_ScreenSpaceReflectionMaxRoughness=true;PP.ScreenSpaceReflectionMaxRoughness=.61f;
+    PP.ColorSaturation=FVector4(1,1,1,.96-.12*Cloud);
+    PP.AutoExposureBias=Gallery?.25f:float(.075+.19*Rain+.115*E+.74*E*Cloud+(Photo.Active?.18+Photo.Exposure:0.));
+}
+void FApexSession::SurfaceWater()
+{
+    const auto Climate=Obj(F,"climate");
+    const float Drop=Test.SkipRoadWater?0.f:Num(Climate,"rain");
+    if(Drop>.008f){
+        const float Rolling=Str(F,"state")=="ready"?float(Elapsed):float(Num(F,"renderTime"));
+        for(auto& B:Road.Materials)if(B.Fx=="road"){
+            B.MID->SetScalarParameterValue("TimeSeconds",Rolling);
+            B.MID->SetScalarParameterValue("RainAmount",Drop);
+        }
+    }
+    const int Rows=Test.SkipRoadWater?0:I(Climate,"rows"),Revision=I(Climate,"tick");
+    const float Wet=Test.SkipRoadWater?0.f:float(Num(Climate,"mean")),Cloud=float(Num(Climate,"cloud"));
+    const bool Live=Rows>0&&Rows<1800;
+    if(FMath::IsNearlyEqual(PrevFilm,Wet,.0001f)&&WaterRevision==Revision&&PrevRows==Rows)return;
+    PrevFilm=Wet;WaterRevision=Revision;PrevRows=Rows;
+    if(Live){
+        if(!WaterTexture.IsValid()||WaterTexture->GetSizeY()!=Rows){
+            WaterTexture.Reset(UTexture2D::CreateTransient(15,Rows,PF_G8));
+            WaterTexture->SRGB=false;WaterTexture->NeverStream=true;
+            WaterTexture->Filter=TF_Bilinear;WaterTexture->AddressX=TA_Clamp;WaterTexture->AddressY=TA_Wrap;
+            WaterTexture->UpdateResource();
+        }
+        auto* Bytes=static_cast<uint8*>(FMemory::Malloc(15*Rows));
+        if(drive_read_water(VM,Bytes,15*Rows)==15*Rows){
+            auto* Region=new FUpdateTextureRegion2D(0,0,0,0,15,Rows);
+            WaterTexture->UpdateTextureRegions(0,1,Region,15,1,Bytes,
+              [](uint8* Pixels,const FUpdateTextureRegion2D* Regions){FMemory::Free(Pixels);delete Regions;});
+        }else FMemory::Free(Bytes);
+    }
+    for(auto& B:Road.Materials){
+        if(B.Fx=="road"){
+            B.MID->SetScalarParameterValue("Wet",Wet);
+            B.MID->SetScalarParameterValue("RainAmount",Drop);
+            B.MID->SetScalarParameterValue("LiveWater",Live?1.f:0.f);
+            if(Live){
+                B.MID->SetTextureParameterValue("Film",WaterTexture.Get());
+                const float V=-2.f/float(Num(Venue,"length",7004));
+                B.MID->SetVectorParameterValue("WaterUV",FLinearColor(14.f/107.25f,V,.5f/15.f,.5f/Rows-V));
+            }
+        }else if(B.Fx=="porous")B.MID->SetScalarParameterValue("Wet",Wet);
+    }
+    for(auto& R:Cars)for(auto& B:R.Materials)if(B.Fx=="clearcoat"){
+        B.MID->SetTextureParameterValue("Environment",Cloud>.63f?CloudHDR.Get():DayHDR.Get());
+        B.MID->SetScalarParameterValue("Reflection",.31f-.15f*Cloud+.052f*Wet);
+        B.MID->SetScalarParameterValue("Polish",.138f-.053f*Wet);
+    }
+}
+void FApexSession::UpdateScene(float Dt)
+{
+    const FString State=Str(F,"state"),Ui=Str(F,"ui"),Track=Str(F,"track");
+    const bool StudioView=Ui=="garage",Podium=State=="finished";
+    const FString Scene=StudioView?"garage":Podium?"podium":"track";
+    if(State!="finished")LastPanel.Empty();
+    const auto Weather=Obj(F,"climate");
+    BladeCycle=FMath::Fmod(State=="ready"?Elapsed*(.36+.76*Num(Weather,"rain")):Num(Weather,"sweep"),1.);
+    const bool GlassOn=!Photo.Active&&I(F,"cam")==1&&!LookRear&&!StudioView&&!Podium&&!Obj(Car,"crash")&&!Obj(F,"trackCam");
+    if(VisorGlass){
+        VisorGlass->SetScalarParameterValue("RainStrength",GlassOn?Num(Weather,"rain"):0.f);
+        VisorGlass->SetScalarParameterValue("VehicleSpeed",Num(Car,"v"));
+        VisorGlass->SetScalarParameterValue("ClosedCar",Yes(Model,"open")?0.f:1.f);
+        VisorGlass->SetScalarParameterValue("RaceSeconds",State=="ready"?Elapsed:Num(F,"renderTime")+2.6-Num(F,"count"));
+        VisorGlass->SetScalarParameterValue("BladePhase",BladeCycle);
+    }
+    const bool Cut=LastScene!=Scene||LastCam!=I(F,"cam")||Yes(F,"reset");
+    if(Cut){
+        PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+        BoostLens=0;LensSpeed=-1;LastMirror=LastDash=-100;LastCam=I(F,"cam");
+        LastScene=Scene;PrevWeather=-1;
+        if(StudioView){GarageYaw=36;GarageElev=15;Zoom=1;Rotating=true;}
+        else Dragging=false;
+    }
+    if(I(F,"quality")!=LastQuality)SetQuality(I(F,"quality"));
+    UpdateLighting(StudioView||Podium?0:Num(F,"twilight"));
+    Studio->SetActorHiddenInGame(!StudioView);
+    for(auto* L:StudioLights)L->SetVisibility(StudioView);
+    if(!LoadRig(Road,TEXT("track_")+Track))return;
+    Road.Show(!Podium&&!StudioView);LightCircuit();
+    Stage.Show(Podium);DisplayCar.Show(StudioView);
+    if(StudioView||Podium){
+        for(auto& C:Cars)C.Show(false);
+        for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks})C->SetVisibility(false);
+        if(StudioView)Showroom(Dt);else Finish(Dt);
+        return;
+    }
+    const auto& Field=Arr(F,"cars");
+    FString Grid=Track;
+    for(auto& Ref:Field){auto& C=Ref->AsObject();Grid+=Str(C,"vehicle")+Dig(I(C,"number"));}
+    if(Grid!=LastGrid){
+        for(auto& C:Cars)C.Clear();
+        Cars.SetNum(Field.Num());
+        Mirror->ClearHiddenComponents();
+        for(int k=0;k<Cars.Num();k++){
+            auto C=At(Field,k);
+            if(!LoadRig(Cars[k],TEXT("car_")+Str(C,"vehicle"),k>0))return;
+            Label(Cars[k],C);
+        }
+        Mirror->HideActorComponents(Cars[0].Root);
+        Label(Road,Car);
+        LastGrid=Grid;WaterRevision=-1;
+    }
+    SurfaceWater();
+    for(auto& Bind:Road.Materials){
+        const FString& Fx=Bind.Fx;
+        if(Fx.StartsWith("start")){
+            const int Number=FCString::Atoi(*Fx.Right(1));
+            const int Lit=State=="countdown"?FMath::Min(5,1+FMath::FloorToInt((2.6-Num(F,"count"))/.432)):0;
+            Bind.Color(Number<Lit?FLinearColor(9,.063f,.018f):State=="ready"?FLinearColor(1.1f,.018f,.009f):RGB(0x352225));
+        }else if(Fx.StartsWith("pitlamp")){
+            const int Id=FCString::Atoi(*Fx.Mid(7));
+            const auto Status=Str(At(Field,Id/2),"stage");
+            const bool Green=Status=="out"||Status=="lane",Stop=Status=="box"||Status=="waiting";
+            Bind.Color(Id%2?(Green?FLinearColor(.22f,6,1.55f):RGB(0x173931)):(Stop?FLinearColor(7,.09f,.005f):RGB(0x491b23)));
+        }
+    }
+    const int Anchor=I(Obj(F,"trackCam"),"station",INDEX_NONE);
+    if(ShotAnchor!=Anchor)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+    ShotAnchor=Anchor;
+    const bool Seat=!Photo.Active&&LastCam==1&&!Obj(Car,"crash")&&!LookRear&&Anchor==INDEX_NONE;
+    for(int k=0;k<Cars.Num();k++){
+        auto& Rig=Cars[k];const auto C=At(Field,k);
+        const bool Visible=Yes(C,"visible")&&(!k||Num(C,"gap")> -23||Seat||LookRear);
+        Rig.Show(Visible);
+        if(Visible)Animate(Rig,C,Seat&&!k,Dt);
+    }
+    Camera(Dt);
+    if(Seat)Dashboard();
+    if(Photo.Active)Line->SetVisibility(false);else Guide();
+    Particles();
+    const double WaterStart=Test.ProfileFrame?FPlatformTime::Seconds():0.;
+    ContactHistory();
+    if(Test.SkipTrail)Tracks->SetVisibility(false);
+    if(!Test.SkipRainFX)RainEffects();
+    else {Shower->SetVisibility(false);Spray->SetVisibility(false);Glints->SetVisibility(false);}
+    if(Test.ProfileFrame)Test.FrameWater=FPlatformTime::Seconds()-WaterStart;
+    if(!Cars.IsEmpty())Reflect(Cars[0],false);
+}
+
+void FApexSession::Showroom(float Dt)
+{
+    const auto Draft=Obj(F,"draft");const auto Id=Str(Draft,"vehicle");
+    if(!LoadRig(DisplayCar,TEXT("car_")+Id))return;
+    DisplayCar.Show(true);
+    if(DisplayCar.Number!=I(Draft,"number"))Label(DisplayCar,Draft);
+    DisplayCar.Root->SetActorLocation(StudioOrigin);
+    for(auto& P:DisplayCar.Parts)P.Show(!(P.Role=="cockpit"||P.Role=="steeringWheel"||P.Role.StartsWith("arm")||P.Role.StartsWith("crew")||P.Role.StartsWith("flat")||P.Role.StartsWith("blur")||P.Role=="wiper"));
+    for(auto& M:DisplayCar.Materials){
+        if(M.Fx=="stop")M.Color(FLinearColor(2,.026f,.01f));
+        if(M.Fx=="disc")M.Color(RGB(0x574e47));
+        if(M.Fx=="head")M.Color(FLinearColor(2.55f,2.69f,3.03f));
+        if(M.Fx=="ring")M.Color(Yes(Vehicle(Id),"open")?RGB(0xffd03a):RGB(0x343439));
+    }
+    Reflect(DisplayCar,true);
+    if(Rotating&&!Test.Active)GarageYaw+=Dt*8;
+    const double Radius=(Yes(Vehicle(Id),"open")?1040.:984.)*Zoom;
+    const FVector View=FRotator(GarageElev,GarageYaw,0).Vector();
+    const FVector Look=StudioOrigin+FVector(0,0,61);
+    const FVector Right=(-View).Rotation().RotateVector(FVector::RightVector);
+    const float Angle=HFOV(World,31.4f);
+    const FVector Shift=Right*(Radius*FMath::Tan(FMath::DegreesToRadians(double(Angle)*.5))*.294);
+    SetMatrix(Cam,Look+View*Radius+Shift,Look+Shift,FVector::UpVector,Angle);
+}
+void FApexSession::Finish(float Dt)
+{
+    const FString Id=TEXT("podium_")+Str(F,"track");
+    if(!LoadRig(Stage,Id))return;
+    Stage.Show(true);
+    Stage.Root->SetActorLocation(PodiumOrigin);
+    Sun->SetWorldRotation(FRotator(-38,28,0));Sun->SetIntensity(3.4f);
+    const auto& Pod=Arr(Obj(F,"summary"),"podium");
+    if(Stage.Number!=I(Car,"number")||LastPanel!=LastGrid+Str(F,"mode")+Dig(Pod.Num())){
+        Label(Stage,Car); LastPanel=LastGrid+Str(F,"mode")+Dig(Pod.Num());
+    }
+    for(auto& P:Stage.Parts){
+        if(P.Role=="stage")continue;
+        int Index=FCString::Atoi(*P.Role.Right(1));
+        P.Show(Index<Pod.Num());
+        if(P.Role.StartsWith("winner"))P.Mesh->SetRelativeRotation(FRotator(0,1.9*FMath::Sin(Elapsed*1.42+Index),.7*FMath::Sin(Elapsed*2+Index)));
+    }
+    SetMatrix(Cam,PodiumOrigin+FVector(-970,186,215),PodiumOrigin+FVector(0,186,197),FVector::UpVector,HFOV(World,33));
+}
+
+void FApexSession::Camera(float Dt)
+{
+    if(Cars.IsEmpty()||!Cars[0].Root)return;
+    const FVector Base=Cars[0].Root->GetActorLocation();
+    const FQuat Q=Cars[0].Root->GetActorQuat();
+    const FVector FW=Q.GetForwardVector(),Side=Q.GetRightVector(),Up=Q.GetUpVector(),WorldUp=FVector::UpVector;
+    const double V=Num(Car,"v"),Speed=Sat(V/96),T=Num(F,"renderTime"),Shake=Num(F,"impact");
+    const bool Open=Yes(Model,"open");
+    auto& Optics=Cam->GetCameraComponent()->PostProcessSettings;
+    const bool Focused=Photo.Active&&Photo.Aperture;
+    Optics.bOverride_DepthOfFieldFocalDistance=true;
+    Optics.bOverride_DepthOfFieldFstop=Focused;
+    Optics.bOverride_DepthOfFieldSensorWidth=Focused;
+    Optics.DepthOfFieldSensorWidth=36.f;
+    Optics.DepthOfFieldFstop=Photo.Aperture==1?5.6f:2.4f;
+    Optics.DepthOfFieldFocalDistance=0.f;
+    if(Photo.Active){
+        const auto Orientation=FRotator(Photo.Elev,Photo.Yaw,0).Vector();
+        const FVector Point=Photo.Preset==2?Cars[0].WheelState[0].Hub:Base+Up*Photo.Height;
+        FVector Eye=Point+Q.RotateVector(Orientation)*Photo.Distance;
+        const double Clearance=(Eye-Base)|Up;
+        if(Clearance<17.)Eye+=Up*(17.-Clearance);
+        SetMatrix(Cam,Eye,Point,Up,float(2.*Deg(FMath::Atan(18./Photo.Lens))));
+        if(Focused)Optics.DepthOfFieldFocalDistance=float(FMath::Max(50.,FVector::Distance(Point,Eye)-(Photo.Preset==2?16.:Photo.Preset==3?0.:65.)));
+        Cam->GetCameraComponent()->PostProcessSettings.MotionBlurAmount=0;
+        return;
+    }
+    if(LensSpeed<0)LensSpeed=Speed;
+    if(Str(F,"state")!="paused"){
+        LensSpeed+=(Speed-LensSpeed)*(1.-FMath::Exp(-FMath::Min(.018,double(Dt))*10.));
+        // Blend in lens-space. Pulsed deployment no longer steps the view by two degrees.
+        const double Target=Yes(Car,"boost")?1.:0.;
+        BoostLens+=(Target-BoostLens)*(1.-FMath::Exp(-FMath::Min(.04,double(Dt))*6.));
+    }
+    const double Bump=(Yes(F,"curb")?1.15:.06)*Speed;
+    const double Jitter=Bump*(FMath::Sin(89*T)+.4*FMath::Cos(T*111))+5*Shake*FMath::Sin(92*T);
+    const auto State=Str(F,"state");
+    auto& Post=Cam->GetCameraComponent()->PostProcessSettings;
+    Post.MotionBlurAmount=State=="ready"?.06f:float(.13+.16*Speed);
+    if(auto Incident=Obj(Car,"crash")){
+        const double Age=Num(Incident,"elapsed"),Progress=Sat(Age/4.8),Amount=Sat((Age-3.1)/1.7);
+        auto& P=Arr(Car,"pose");
+        const FVector In=FRotator(Deg(D(P,1)),Deg(D(P,0)),0).Quaternion().GetRightVector()*Num(Incident,"side");
+        const double Travel=FMath::Sin((Progress-.51)*1.09);
+        const FVector CamPos=Base+In*(775-Progress*164)+Travel*FW*646+WorldUp*(233-Progress*113+8*FMath::Exp(-Age*6)*FMath::Sin(Age*60));
+        const FVector Aim=Base+Up*69+(Base-CamPos).Rotation().RotateVector(FVector::RightVector)*Amount*161;
+        SetMatrix(Cam,CamPos,Aim,WorldUp,HFOV(World,float(35+Amount*5)));
+        return;
+    }
+    if(const auto TV=Obj(F,"trackCam");TV&&!LookRear){
+        const FVector Eye=Vec(Arr(TV,"pos"));
+        const FVector Aim=Base+Up*(Open?57:76)+FW*Speed*31;
+        const double D0=(Aim-Eye).Length();
+        const double Magnification=675.+D0*.026;
+        const float Angle=FMath::Clamp(float(2.*Deg(FMath::Atan(Magnification/D0))),9.f,99.f);
+        SetMatrix(Cam,Eye,Aim,WorldUp,Angle);
+        return;
+    }
+    if(LookRear){
+        const FVector Eye=Base+Up*152-FW*186;
+        SetMatrix(Cam,Eye,Eye-FW*100-Up*8,Up,HFOV(World,49));return;
+    }
+    if(State=="ready"&&LastCam==0){
+        const double Orbit=Test.Active?0:FMath::Sin(Elapsed*.147);
+        const FVector Hero=Base+FW*(Open?786:715)+Side*(417+Orbit*36)+Up*(130+Orbit*22);
+        const FVector Target=Base+Up*(Open?55:74);
+        const FVector R=FRotationMatrix::MakeFromXZ(Target-Hero,Up).GetUnitAxis(EAxis::Y);
+        const float Fov=HFOV(World,34.f);
+        const FVector Pan=-R*((Hero-Target).Size()*FMath::Tan(FMath::DegreesToRadians(Fov*.5))*.254);
+        SetMatrix(Cam,Hero+Pan,Target+Pan,FMath::Lerp(WorldUp,Up,.91).GetSafeNormal(),Fov);
+        return;
+    }
+    if(LastCam==1){
+        const double Sway=FMath::Clamp(Num(Car,"lat")*.036,-1.6,1.6);
+        const FVector Pos=Base+Q.RotateVector(Cars[0].Eye)+Up*Jitter*.18-Side*Sway;
+        const double Pitch=.161+Num(Car,"acc")*.00047;
+        const FVector Focus=Pos+FW*100-Up*FMath::Tan(Pitch)*100;
+        SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,float(70+4*LensSpeed)));
+        if(VisorGlass&&!Open&&Num(Obj(F,"climate"),"rain")>.005){
+            // Project the same pivot, normal and focal length used by the solid blade.
+            const double Focal=.5/FMath::Tan(FMath::DegreesToRadians(Cam->GetCameraComponent()->FieldOfView*.5));
+            auto Uniform=[&](FName Key,FVector Direction){
+                const FVector Axis=Q.UnrotateVector(Direction);
+                VisorGlass->SetVectorParameterValue(Key,FLinearColor(Axis.X,Axis.Y,Axis.Z,1));
+            };
+            for(const auto& Part:Cars[0].Parts)if(Part.Role=="wiper"){
+                Uniform("GlassPivot",(Base+Q.RotateVector(Part.Pivot)-Pos)*.01);break;
+            }
+            Uniform("GlassForward",Cam->GetActorForwardVector()*Focal);
+            Uniform("GlassRight",Cam->GetActorRightVector());
+            Uniform("GlassUp",Cam->GetActorUpVector());
+        }
+        if(Elapsed-LastMirror>(LastQuality>=2?.032:.043)){
+            Mirror->SetWorldLocationAndRotation(Pos+Up*6,FRotationMatrix::MakeFromXZ(-FW-Up*.064,Up).Rotator());
+            Mirror->CaptureScene();LastMirror=Elapsed;
+        }
+        return;
+    }
+    if(LastCam==3){
+        const FVector Mount=Open?FVector(9,0,139.):FVector(0,0,Cars[0].Eye.Z+53.);
+        const FVector Eye=Base+Q.RotateVector(Mount)+Up*(Jitter*.23);
+        const FVector Aim=Eye+FW*100-Up*(Open?25.3:15.8);
+        SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float((Open?61.:55.)+LensSpeed*5.)));
+        return;
+    }
+    if(LastCam==4){
+        const FVector Eye=Base+Q.RotateVector(FVector(Open?39.:-30.,Open?-125.:-132.,Open?55.:67.))+Up*(.12*Jitter);
+        const FVector Aim=Eye+FW*113+Side*(Open?30:25)-Up*7;
+        SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float(57+LensSpeed*4)));
+        return;
+    }
+    if(LastCam==2){
+        const FVector Eye=Base+FW*(Open?71:112)+Up*((Open?119.7:126)+Jitter*.56);
+        SetMatrix(Cam,Eye,Eye+FW*100-Up*12.5,Up,HFOV(World,float(64+LensSpeed*7)));return;
+    }
+    const bool Pit=!Str(Car,"stage").IsEmpty();
+    const auto& Ahead=Arr(F,"ahead");
+    const FVector RoadF=FRotator(Deg(FMath::Atan(D(Ahead,1))),Deg(D(Ahead,0)),0).Vector();
+    const double YawMix=Pit?.59:(Yes(Obj(F,"options"),"manual")&&!Yes(F,"demo")?.04:.22);
+    const FVector Chase=FMath::Lerp(FW,RoadF,YawMix).GetSafeNormal();
+    const FVector Tilt=FMath::Lerp(WorldUp,Up,Pit?.34:.65).GetSafeNormal();
+    const double Distance=Pit?795:Open?665+Speed*34:619+Speed*36;
+    const double Height=Pit?295:218+18*Speed;
+    const FVector Eye=Base-Chase*Distance+Up*(Height+Jitter)+Side*(Num(Car,"lat")*.63+Shake*6);
+    const FVector Aim=Eye+Chase*100-Up*((Pit?20.6:16.2)+1.34*Speed+Num(Car,"acc")*.035);
+    SetMatrix(Cam,Eye,Aim,Tilt+Side*(.011*Num(F,"steer")+.018*Shake*FMath::Sin(39*T)),
+        HFOV(World,float(48.8+6.6*LensSpeed+1.38*BoostLens)));
+}
+
+void FApexSession::Reflect(FRig& Rig,bool Gallery)
+{
+    // The high resolution local probe is captured only while parked. Driving never does a
+    // six-face capture on the game thread. Sky irradiance and SSR keep moving with the car.
+    const bool Enabled=LastQuality!=0&&(Gallery||Photo.Active||Str(F,"state")=="ready");
+    const FString Key=Enabled?(LastScene+Rig.Id+LastGrid+ClimateId+(Photo.Active?TEXT("-photo"):TEXT(""))):TEXT("run");
+    if(ProbeKey!=Key){
+        ProbeKey=Key;ProbeCountdown=Enabled?6:-1;
+        if(!Enabled){
+            for(auto& M:Rig.Materials)if(M.Fx=="clearcoat"){
+                M.MID->SetTextureParameterValue("Environment",PrevCloud>.6?CloudHDR.Get():DayHDR.Get());
+                M.MID->SetScalarParameterValue("Reflection",.31f-.13f*PrevCloud);
+            }
+        }
+    }
+    if(!Enabled||ProbeCountdown<0||ProbeCountdown-->0)return;
+    EnamelProbe->ClearHiddenComponents();
+    EnamelProbe->HideActorComponents(Rig.Root);
+    EnamelProbe->SetWorldLocation(Rig.Root->GetActorLocation()+FVector(0,0,89));
+    EnamelProbe->CaptureScene();
+    for(auto& M:Rig.Materials)if(M.Fx=="clearcoat"){
+        M.MID->SetTextureParameterValue("Environment",EnamelProbe->TextureTarget);
+        M.MID->SetScalarParameterValue("Reflection",Gallery?.83f:.64f);
+    }
+}
+
+void FApexSession::LightCircuit()
+{
+    auto Scene=Obj(F,"climate");
+    const float Power=FMath::Clamp(float((Num(F,"twilight")-.34)*1.7+Num(Scene,"rain")*.61+Num(Scene,"cloud")*.26),0.f,1.f);
+    const double S=Num(Car,"s"),L=Num(Venue,"length",7004.);
+    if(Road.Id=="track_sarthe"){
+        const auto* Wheel=Road.Parts.FindByPredicate([](const FPart& P){return P.Role=="rideSpin";});
+        if(Wheel){
+            const double RideTime=Str(F,"state")=="ready"?Elapsed:Num(F,"renderTime");
+            const auto Rotation=FQuat(FVector(-.93217809,.362,0).GetSafeNormal(),RideTime*UE_TWO_PI/106.);
+            Wheel->Mesh->SetRelativeRotation(Rotation);
+            for(const auto& Part:Road.Parts)if(Part.Role.StartsWith("rideCabin")){
+                Part.Mesh->SetRelativeLocation(Wheel->Pivot+Rotation.RotateVector(Part.Pivot-Wheel->Pivot));
+            }
+        }
+    }
+    for(auto& B:Road.Materials)if(B.Fx=="stripLight"){
+        B.Color(FLinearColor(.82f,.93f,1.f)*(.87f+5.8f*Power));
+    }
+    auto Distance=[&](const FLamp& Lamp){return FMath::Abs(Wrap(Lamp.S-S+L*.5,L)-L*.5);};
+    if(Power>.05f)Masts.Sort([&](const FLamp& A0,const FLamp& B){return Distance(A0)<Distance(B);});
+    for(int K=0;K<Floods.Num();K++){
+        USpotLightComponent* Spotlight=Floods[K];
+        const bool Visible=!Test.SkipFloods&&LastScene=="track"&&Power>.05f&&Masts.IsValidIndex(K)&&Distance(Masts[K])<62;
+        if(Visible){
+            const auto& Lamp=Masts[K];
+            Spotlight->SetWorldLocationAndRotation(Lamp.Position,Lamp.Aim);
+            Spotlight->SetIntensity(Power*float(2600*Sat((62.-Distance(Lamp))/21)));
+        }
+        if(Spotlight->IsVisible()!=Visible)Spotlight->SetVisibility(Visible);
+    }
+}

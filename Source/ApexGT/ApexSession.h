@@ -1,0 +1,274 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "ApexGame.h"
+#include "DriveJS.h"
+#include "Dom/JsonObject.h"
+#include "Fonts/CompositeFont.h"
+#include "Engine/Font.h"
+#include "Engine/TextureCube.h"
+#include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+class ACameraActor;
+class USkyLightComponent;
+class USpotLightComponent;
+class UDirectionalLightComponent;
+class UExponentialHeightFogComponent;
+class USceneCaptureComponent2D;
+class USceneCaptureComponentCube;
+class UProceduralMeshComponent;
+class USoundWaveProcedural;
+class UAudioComponent;
+
+namespace Apex
+{
+using J = TSharedPtr<FJsonObject>;
+using A = TArray<TSharedPtr<FJsonValue>>;
+inline J Obj(const J& O,const FString& K) {
+    const J* V=nullptr;
+    return O&&O->TryGetObjectField(K,V)?*V:J();
+}
+inline double Num(const J& O,const FString& K,double Fallback=0) {
+    double V;
+    return O&&O->TryGetNumberField(K,V)&&FMath::IsFinite(V)?V:Fallback;
+}
+inline int I(const J& O,const FString& K,int Fallback=0){return int(Num(O,K,Fallback));}
+inline bool Yes(const J& O,const FString& K) {
+    bool V=false;return O&&O->TryGetBoolField(K,V)&&V;
+}
+inline FString Str(const J& O,const FString& K) {
+    FString V;if(O)O->TryGetStringField(K,V);return V;
+}
+inline const A& Arr(const J& O,const FString& K){
+    static const A Empty;const A* V=nullptr;
+    return O&&O->TryGetArrayField(K,V)?*V:Empty;
+}
+inline J At(const A& V,int Index){return V.IsValidIndex(Index)?V[Index]->AsObject():nullptr;}
+inline double D(const A& V,int Index){return V.IsValidIndex(Index)?V[Index]->AsNumber():0.;}
+inline FVector Vec(const A& V,int Start=0){return FVector(D(V,Start),D(V,Start+1),D(V,Start+2));}
+inline FLinearColor RGB(uint32 Value,float Alpha=1.f) {
+    FLinearColor C=FLinearColor::FromSRGBColor(FColor(Value>>16,Value>>8,Value,255));
+    C.A=Alpha;return C;
+}
+inline FLinearColor Blend(FLinearColor A0,FLinearColor B,float T){return FMath::Lerp(A0,B,T);}
+inline FString DataPath(const FString& File){return FPaths::ProjectContentDir()/TEXT("Drive")/File;}
+inline double Sat(double X){return FMath::Clamp(X,0.,1.);}
+inline double Deg(double X){return FMath::RadiansToDegrees(X);}
+inline double Wrap(double X,double L){return FMath::Fmod(FMath::Fmod(X,L)+L,L);}
+J Parse(const FString& Text);
+J Read(const FString& File);
+FString Serialize(const J& Data);
+FString Clock(double Seconds,int Places=3);
+FString Dig(int N);
+FString Pct(double N);
+FString Two(int N);
+FString GearName(const J& Frame);
+
+struct FHot
+{
+    FBox2D Bounds;
+    FString Key;
+    bool bHold=false;
+};
+
+struct FPart
+{
+    FString Role;
+    FVector Pivot;
+    UStaticMeshComponent* Mesh=nullptr;
+    int Wheel=-1;
+    void Show(bool bVisible) const;
+};
+struct FBinding
+{
+    FString Fx;
+    UMaterialInstanceDynamic* MID=nullptr;
+    int Wheel=-1;
+    FLinearColor Last=FLinearColor(-1,-1,-1,-1);
+    float Wear=-1;
+    int Tread=-1;
+    void Color(FLinearColor C);
+};
+struct FRig
+{
+    FString Id;
+    AActor* Root=nullptr;
+    TArray<FPart> Parts;
+    TArray<FBinding> Materials;
+    FVector Eye=FVector::ZeroVector;
+    int Number=0;
+    struct FWheel
+    {
+        FVector Hub=FVector::ZeroVector,Axle=FVector::RightVector;
+        double Radius=36.9,Compression=.36,Velocity=0,Rise=0,Spring=0,Temp=65,Angular=0,Discharge=0;
+        FQuat LastUpright=FQuat::Identity;
+        double LastSpin=0;
+        bool HasTransform=false,WasFlat=false;
+    };
+    FWheel WheelState[4];
+    struct FTrailPoint
+    {
+        double T=0,Speed=0,Water=0;
+        FVector Base,Forward,Side,Up;
+        struct FPatch {
+            FVector P=FVector::ZeroVector,Axis=FVector::RightVector;
+            float Water=0,Slip=0,Width=0;
+        };
+        FPatch Contact[4];
+    };
+    TArray<FTrailPoint> History;
+    double LastS=0,Pitch=0,Roll=0,PitchRate=0,RollRate=0,Heave=0;
+    void Clear();
+    void Show(bool Visible);
+};
+struct FMix
+{
+    USoundWaveProcedural* Motor=nullptr;
+    UAudioComponent* Speaker=nullptr;
+    TArray<uint8> PCM,Library,OutputTap;
+    bool Capture=false,MeasureMix=false;
+    int64 MixedSamples=0;
+    struct FClip { int At=0, Length=0; double Head=0; };
+    FClip Tracks[23];
+    bool FieldLoaded=false;
+    int ServiceHead=-1;
+    double GridBed=0;
+    double ImpactAt(int Slot,int Sample) const;
+    double Load=0,FarEngine=0,OppSpeed=0,OppSide=0,Stand=0,Rain=0,Wet=0,Low=0,BladeRub=0,BladeClack=0;
+    int VoicePhase=0;
+    double Play(int Id,double Rate);
+    void WriteTap(const FString& Target);
+    
+    TArray<int16> Speech;
+    J Bank;
+    int VoiceIndex=0,LastCount=-1,LastGear=0;
+    double Phase=0,OppPhase=0,Turbo=0,Whine=0,Slips=0,Rev=0,Wind=0,Hi=0,Filter=0,Level=0,Click=0;
+    double Crash=0,Pulse=0,Shift=0,Bump=0,Delay=0,PreviousHit=0,Tick=0,SignalHz=0;
+    FRandomStream Noise{358};
+    TArray<float> Echo;
+    int EchoIndex=0;
+    void Setup(AActor* Host);
+    void Update(const J& F,const J& Car,const J& Model,bool Cockpit);
+};
+struct FRunCheck
+{
+    bool Active=false,Done=false;
+    bool ProfileFrame=false,SkipFogSprites=false,SkipGlints=false,SkipRain=false,SkipRainFX=false,SkipTrail=false;
+    bool SkipFloods=false,SkipRoadWater=false,NoRoadReflections=false;
+    double FrameSim=0,FrameScene=0,FrameWater=0;
+    FString Name,Output,Report;
+    int Shot=0,Hold=0,Frames=0,Wait=0,MovieFrames=0;
+    double Start=0,Time=0,StepSeconds=0,PhotoTime=0,PhotoFov=0;
+    FString Trace;
+    TArray<double> Costs;
+    TArray<FString> Sequence;
+};
+}
+
+struct FApexSession
+{
+    AApexController* PC=nullptr;
+    UWorld* World=nullptr;
+    DriveVM* VM=nullptr;
+    Apex::J F,Catalog,Car,Model,Venue,Profile;
+    FString Failure;
+    TArray<FString> Pending;
+    TArray<Apex::FHot> Buttons;
+    FVector2D Pointer=FVector2D(-100,-100),DragOrigin=FVector2D::ZeroVector;
+    bool Dragging=false,Rotating=true,HasFocus=true,TouchMode=false,HideUI=false,LookRear=false;
+    int TouchMask=0;
+    float Scale=1,Left=0,Top=0;
+    double Gas=0,Brake=0,Steer=0;
+    bool Boost=false,Rewind=false;
+    struct FPhotoMode {
+        bool Active=false,Hidden=false;
+        int Preset=0,Aperture=0;
+        double Yaw=32,Elev=12,Distance=690,Lens=36,Height=63,Exposure=0;
+        FString Path,Notice;
+        double NoticeUntil=0;
+        int LastBytes=0;
+    } Photo;
+    void PhotoPreset(int Index);
+    void PhotoCommand(const FString& Key);
+    void SavePhoto(int32 W,int32 H,const TArray<FColor>& Pixels);
+    double NextPulse=0,Elapsed=0,GarageYaw=-36,GarageElev=15,Zoom=1,LastMirror=-2,LastDash=-2,PrevWeather=-1,BoostLens=0,LensSpeed=-1;
+    int LastCam=-1,LastQuality=-1;
+    FString LastScene,LastGrid,LastPanel;
+    float PrevCloud=-1,PrevRain=-1,PrevFilm=-1;
+    int WaterRevision=-1;
+    USceneCaptureComponentCube* EnamelProbe=nullptr;
+    int ShotAnchor=INDEX_NONE,ProbeCountdown=-1;
+    FString ProbeKey;
+    FString ClimateId;
+    TStrongObjectPtr<UTextureCube> DayHDR,CloudHDR,MistHDR,StudioHDR,ArdennesHDR;
+    TStrongObjectPtr<UTexture2D> WaterTexture,InterTread,WetTread;
+    UProceduralMeshComponent* Tracks=nullptr;
+    UProceduralMeshComponent* Shower=nullptr;
+    UProceduralMeshComponent* Spray=nullptr;
+    UProceduralMeshComponent* Glints=nullptr;
+    AActor* Host=nullptr;
+    ACameraActor* Cam=nullptr;
+    UDirectionalLightComponent* Sun=nullptr;
+    USkyLightComponent* Sky=nullptr;
+    UStaticMeshComponent* Dome=nullptr;
+    UMaterialInstanceDynamic* Firmament=nullptr;
+    UExponentialHeightFogComponent* Fog=nullptr;
+    USceneCaptureComponent2D* Mirror=nullptr;
+    UTextureRenderTarget2D* Rear=nullptr;
+    UTextureRenderTarget2D* Display=nullptr;
+    TStrongObjectPtr<UTexture2D> Swept[3];
+    UMaterialInstanceDynamic* VisorGlass=nullptr;
+    int PrevRows=-1;
+    double BladeCycle=0;
+    UProceduralMeshComponent* Line=nullptr;
+    UProceduralMeshComponent* Sparks=nullptr;
+    UProceduralMeshComponent* Smoke=nullptr;
+    TArray<Apex::FRig> Cars;
+    Apex::FRig Road,Stage,DisplayCar;
+    AActor* Studio=nullptr;
+    TArray<USceneComponent*> StudioLights;
+    struct FLamp { double S;FVector Position;FRotator Aim; };
+    TArray<FLamp> Masts;
+    TArray<USpotLightComponent*> Floods;
+    void LightCircuit();
+    Apex::FMix Sound;
+    Apex::FRunCheck Test;
+    TStrongObjectPtr<UFont> Font[4];
+
+    ~FApexSession();
+    void Begin(AApexController* Controller);
+    void Tick(float Dt);
+    void Handle(const FKey& Key,EInputEvent Event);
+    void Sample();
+    void Dispatch(const FString& Key);
+    FString Pick(FVector2D At,bool bHold=false) const;
+    void Step(double Dt);
+    void LoadProfile();
+    void MakeScene();
+    void SetQuality(int Level);
+    void UpdateScene(float Dt);
+    void UpdateLighting(float Evening);
+    void Camera(float Dt);
+    void Reflect(Apex::FRig& Rig,bool Gallery);
+    void Showroom(float Dt);
+    void Finish(float Dt);
+    bool LoadRig(Apex::FRig& Rig,const FString& Id,bool Other=false);
+    void Label(Apex::FRig& Rig,const Apex::J& Driver);
+    void Animate(Apex::FRig& Rig,const Apex::J& Driver,bool Seat,float Dt);
+    void Dashboard();
+    void Particles();
+    void RainEffects();
+    void ContactHistory();
+    void SurfaceWater();
+    void Guide();
+    void Interface(UCanvas* Canvas);
+    void Text(UCanvas* Canvas,const FString& Value,double X,double Y,double Size,FLinearColor Color,int Face=0,double Align=0,double Width=0,bool Shadow=false);
+    void BeginTest();
+    void TestStep();
+    void InputCheck();
+    void TakeShot(const FString& Name);
+    void ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors);
+    Apex::J Vehicle(const FString& Id) const {return Apex::Obj(Apex::Obj(Catalog,"vehicles"),Id);}
+};
