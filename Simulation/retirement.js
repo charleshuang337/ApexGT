@@ -8,10 +8,11 @@ const wheels=['左前轮','右前轮','左后轮','右后轮'];
 export function retireIfNeeded(c,time){
   if(c.finish||c.retired||!c.damageEnabled)return;
   const d=c.damage;
-  if(criticalDamage(c)<RETIRE)return;
+  const failure=c.mechanical?.failed&&criticalDamage(c)<RETIRE;
+  if(!failure&&criticalDamage(c)<RETIRE)return;
   const parts=[['车头',d.nose||0],['车身',d.body],['后翼',d.rear],
     ...c.wheels.map((t,i)=>[wheels[i],t.damage])];
-  const [part,loss]=parts.reduce((a,b)=>a[1]>=b[1]?a:b);
+  const [part,loss]=failure?['动力单元',1]:parts.reduce((a,b)=>a[1]>=b[1]?a:b);
   const side=c.x>0?-1:1;
   c.retired={part,loss,time,s:c.s,x:c.x,yaw:c.yaw,side,elapsed:0,
     startSpeed:c.v,wheel:wheels.indexOf(part),rpm:c.rpm};

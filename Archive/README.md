@@ -6,6 +6,10 @@
 
 | 游戏版本 | 版本内容 | 下载 |
 |---|---|---:|
+| v2.1.0 | 驾驶反馈 | [Win64 · 1145 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v2.1.0-Win64.zip) |
+| v2.0.0 | 视听与界面 | [Win64 · 1145 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.0.0/ApexGT-v2.0.0-Win64.zip) |
+| v1.9.0 | 赛场与看台 | [Win64 · 1110 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.9.0-Win64.zip) |
+| v1.8.1 | 进站和方向盘反馈 | [Win64 · 1081 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip) |
 | v1.8.0 | 雨战与轮下排水 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.8.0-Win64.zip) |
 | v1.7.3 | 方向盘设置与手动挡 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip) |
 | v1.7.2-G920 | G920 专版 | [Win64 · 1054 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.2-G920-Win64.zip) |

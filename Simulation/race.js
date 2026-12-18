@@ -1,3 +1,5 @@
+import {thermalStep,coolingSystem,coolingJob} from './failures.js';
+import {inService,aeroSetting} from './chassis.js';
 import {primeWater,carryWater} from './water-film.js';
 import {locateWheels,advanceCasing,coastWheel} from './ground.js';
 import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/dynamics.mjs';
@@ -20,6 +22,7 @@ export const levels={
   pro:{name:'专业',pace:.957,gas:1,pass:4.1,line:1.08,brake:23,boost:true},
   ace:{name:'神手',pace:1,gas:1,pass:4.6,line:1.16,brake:28,boost:true}
 };
+export const practiceMinutes=[5,10,15,20,30,45,60,90];
 export const defaults={pattern:'shower',weather:'clear',line:'off',track:'spa',manual:true,level:'normal',compound:'medium',laps:3,opponents:5,wear:true,tow:true,dirty:true,damage:true,vehicle:'ferrari',number:16};
 export function optionsFor(raw={}){
   const o={...defaults,...raw};
@@ -27,7 +30,7 @@ export function optionsFor(raw={}){
   const int=(n,min,max,fallback)=>Number.isInteger(n)?clamp(n,min,max):fallback;
   return {...selection(raw),pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
     compound:Object.hasOwn(tyres,o.compound)?o.compound:'medium',
-    laps:int(o.laps,1,20,3),opponents:int(o.opponents,0,grid.length,5),
+    minutes:practiceMinutes.includes(o.minutes)?o.minutes:15,laps:int(o.laps,1,20,3),opponents:int(o.opponents,0,grid.length,5),
     wear:o.wear!==false,tow:o.tow!==false,dirty:o.dirty!==false,damage:o.damage!==false};
 }
 export const gapTo=(a,b)=>mod(b.s-a.s+LEN/2)-LEN/2;
@@ -120,8 +123,8 @@ function cornerSpeed(turn,c){
   // A fast bend can require no braking. Account for damaged wings and a wake
   // instead of always showing the same vehicle-independent corner speed.
   const wing=Math.min(frontEfficiency(c),
-    (1-.47*c.damage.rear)*(1-.18*c.turbulence));
-  const mu=paceGrip(c)*c.wheels.reduce((sum,w)=>sum+tyreGrip(tyres[c.compound],w),0)*.25*.84*model.grip;
+    (1-.47*c.damage.rear)*(1-.18*c.turbulence))*(c.rig?aeroSetting(c.rig,model).volume:1);
+  const mu=paceGrip(c)*c.wheels.reduce((sum,w)=>sum+tyreGrip(tyres[c.compound],w)*(c.rig&&!w.flat?w.inflation??1:1),0)*.25*.84*model.grip;
   const bank=-turn[3]*route[turn[0]].bank;
   const speed=Math.sqrt(9.81*(mu*Math.cos(bank)+Math.sin(bank))/Math.max(.0001,curvature*(Math.cos(bank)-mu*Math.sin(bank))-AERO*model.aero*mu*wing));
   return Math.min(model.max,Math.floor(speed*3.6));
@@ -160,13 +163,16 @@ export class Race {
     this.options=optionsFor(options);
     useCircuit(this.options.track);
     this.star=mode==='star';this.demo=mode==='demo'||this.star;
-    this.length=this.demo?LEN:this.options.laps*LEN;
+    this.practice=mode==='practice';
+    this.sessionTime=this.practice?this.options.minutes*60:0;
+    this.length=this.practice?Infinity:this.demo?LEN:this.options.laps*LEN;
+    this.stintPace=this.practice?planForModel(spec(this.options),this.options.weather).time*1.25:0;
     this.rolling=mode==='race'&&(spec(this.options).category==='nascar'||circuit.id==='daytona'||
       (circuit.id==='sarthe'&&spec(this.options).category==='lemans'));
     this.startOffset=mode==='race'&&circuit.id==='sarthe'?144.1:0;
-    const duration=this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
+    const duration=!this.practice&&this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
       (this.demo?1:({easy:1.55,normal:1.31,pro:1.17,ace:1.07})[this.options.level]):0;
-    this.climate=createClimate(this.options,duration);
+    this.climate=createClimate(this.options,this.practice?this.sessionTime:duration);
     this.cars=roster(this.options,mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
       const chosen=id?(startsWet(this.options)?recommendedWet(this.options):['medium','hard','medium','soft'][id%4]):this.options.compound;
       const car=newCar(id,this.demo&&this.options.weather==='drizzle'?'inter':chosen,entry);
@@ -175,6 +181,7 @@ export class Race {
       car.s+=this.startOffset;
       if(this.rolling)car.s-=START*80/3.6;
       car.wearEnabled=this.options.wear;car.damageEnabled=this.options.damage;
+      if(!this.demo)car.mechanical=coolingSystem();
       return car;
     });
     this.me=this.cars[0];
@@ -190,6 +197,17 @@ export class Race {
     this.brakingFor=0;this.recoveries=0;this.notice=0;this.lastHit=0;
     this.laps=[];this.lapStart=0;this.lastSplit=0;this.recentLap=0;
     this.history=new Flashback();this.podium=[];
+  }
+  get remaining(){return Math.max(0,this.sessionTime-this.time)}
+  get strategyLength(){
+    if(!this.practice)return this.length;
+    const current=Math.floor(Math.max(0,this.me.s)/LEN);
+    return (current+Math.max(1,Math.ceil(this.remaining/this.stintPace)))*LEN;
+  }
+  finishPractice(){
+    if(!this.practice||!['running','paused'].includes(this.state))return;
+    this.state='finished';this.results=null;this.podium=[];this.flash=0;
+    this.history.active=false;
   }
   get lap(){return Math.min(this.length/LEN,1+this.laps.length)}
   get lapTime(){return this.me.finish?this.laps.at(-1).time:this.time-this.lapStart}
@@ -272,6 +290,10 @@ export class Race {
     }
     if(this.state!=='running')return;
     if(this.history.step(this,!!input.rewind))return;
+    if(this.practice){
+       if(this.remaining<1e-9){this.time=this.sessionTime;this.finishPractice();return}
+       dt=Math.min(dt,this.remaining);
+    }
     this.time+=dt;this.impact=Math.max(0,this.impact-dt*2.5);
     this.flash=Math.max(0,this.flash-dt);this.notice=Math.max(0,this.notice-dt);
     this.advanceField(input,dt);
@@ -301,7 +323,9 @@ export class Race {
         if(!p.finish){this.sectors=[];this.lapStart=end}
       }
     }
-    if(p.finish){
+    if(this.practice&&this.remaining<1e-7){
+      this.time=this.sessionTime;this.finishPractice();
+    }else if(p.finish){
       this.state='finished';
       this.results=this.classify();this.partials();
     }
@@ -315,14 +339,16 @@ export class Race {
       advanceCasing(car,dt);
       applyClimate(car,this.climate);actuate(car,spec(car),dt,car.id||this.demo?null:input);
       if(this.star){followStar(car,this.time);locateWheels(car,spec(car),this.climate);engine(car,dt);continue}
+      if(!this.demo)thermalStep(car,dt);
       retireIfNeeded(car,this.time);
       if(car.retired){runOut(car,dt);continue}
       if(!this.demo&&(this.climate.dynamic||car.water||rainTyre(car.compound)))
-        weatherStop(car,this.climate,this.time,this.length);
+        weatherStop(car,this.climate,this.time,this.strategyLength);
       const before=car.s;
       if(!car.pit.stage&&car.pit.queue&&(car.pit.planned||car.pit.gateHold)&&!approachPit(car,this.cars,this.time))continue;
       if(car.pit.stage){
         service(car,dt,this.cars);
+        if(car.rig)inService(car,spec(car),tyres[car.compound],dt);
         locateWheels(car,spec(car),this.climate);
         if(['lane','box','in','out','waiting'].includes(car.pit.stage))
           for(const t of car.wheels)t.surface='apron';
@@ -342,11 +368,11 @@ export class Race {
         if(!car.id&&impact){this.impact=impact;this.lastHit=this.time}
         if(impact)retireIfNeeded(car,this.time);
         if(car.retired)continue;
-        if(!car.id&&!this.demo)forecastStop(car,this.length,this.startOffset);
+        if(!car.id&&!this.demo)forecastStop(car,this.strategyLength,this.startOffset);
         if(mod(car.s)>=pitCommit&&mod(before)<pitEntry&&car.s>before){
           if(car.id&&mod(before)<pitCommit&&car.s<this.length-LEN){
             const wear=Math.max(...car.wheels.map(t=>t.wear));
-            car.pit.planned=!!car.pit.weatherChoice||car.wheels.some(t=>t.flat)||wear>(car.compound==='soft'?.39:.49)||car.damage.front>.4||car.wheels.some(t=>t.damage>.4);
+            car.pit.planned=coolingJob(car)||!!car.pit.weatherChoice||car.wheels.some(t=>t.flat)||wear>(car.compound==='soft'?.39:.49)||car.damage.front>.4||car.wheels.some(t=>t.damage>.4);
             car.pit.next=car.pit.weatherChoice||strategyTyre(car,this.climate,this.time,this.length);
           }
           if(car.pit.planned)approachPit(car,this.cars,this.time);

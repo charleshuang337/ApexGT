@@ -98,7 +98,7 @@ FString Clock(double Seconds,int Places)
     if(Seconds<0)return TEXT("--:--.---");
     int T=FMath::RoundToInt(Seconds*1000);
     const FString Stamp=FString::Printf(TEXT("%d:%02d.%03d"),T/60000,T/1000%60,T%1000);
-    return Stamp.LeftChop(3-Places);
+    return Stamp.LeftChop(Places==0?4:3-Places);
 }
 FString Dig(int N){return FString::FromInt(N);}
 FString Pct(double N){return Dig(FMath::RoundToInt(N*100))+TEXT("%");}
@@ -234,7 +234,7 @@ bool FApexSession::WheelDock() const
     const auto State=Str(F,"state");
     return G920.Panel&&!WheelPanel&&!HideUI&&!Photo.Active&&!TouchMode&&!LookRear&&
         (State=="running"||State=="countdown")&&Str(F,"ui").IsEmpty()&&
-        !Yes(F,"demo")&&!Obj(F,"moment")&&!Yes(F,"tele")&&!Yes(F,"radio")&&
+        !Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill")&&!Yes(F,"tele")&&!Yes(F,"radio")&&
         Arr(F,"order").IsEmpty()&&!Yes(F,"rewind")&&Str(F,"subtitle").IsEmpty();
 }
 bool FApexSession::RimMode() const
@@ -245,17 +245,18 @@ bool FApexSession::RimOverlay() const
 {
     if(!RimMode()||Photo.Active||WheelPanel||Yes(Obj(F,"music"),"open")||!Str(F,"ui").IsEmpty())return false;
     return (WheelMenu&&Str(F,"state")=="ready")||
-        (Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment"));
+        (Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill"));
 }
 TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
 {
     const bool Grid=Str(F,"state")=="ready";
     TArray<FRimCommand> Out;
-    Out.Add({Grid?TEXT("返回发车区"):TEXT("继续比赛"),"resume"});
+    Out.Add({Grid?TEXT("返回发车区"):Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"resume"});
     Out.Add({TEXT("控制设置"),"F9"});
     Out.Add({TEXT("音乐与电台"),"F10"});
     if(!Grid){
-        Out.Add({TEXT("车辆排名"),"Tab"});
+        if(Obj(F,"session"))Out.Add({TEXT("结束练习并查看成绩"),"sessionFinish"});
+        else Out.Add({TEXT("车辆排名"),"Tab"});
         Out.Add({TEXT("座舱手部近景"),"F8"});
         Out.Add({G920.Panel?TEXT("收起输入监测"):TEXT("显示输入监测"),"dock"});
     }
@@ -286,7 +287,7 @@ void FApexSession::SelectRimCommand(int Index)
         Dispatch(Key);
     }else{
         Dispatch(Key);WheelMenu=false;WheelChoice=0;
-        if(Paused&&Key!="home"&&Key!="N")Pending.Add("P");
+        if(Paused&&Key!="home"&&Key!="N"&&Key!="sessionFinish")Pending.Add("P");
     }
 }
 void FApexSession::Dispatch(const FString& Key)
@@ -326,7 +327,7 @@ void FApexSession::Dispatch(const FString& Key)
     }
     if(Key=="F9"){
         const auto Mode=Str(F,"ui"),State=Str(F,"state");
-        if(Photo.Active||Obj(F,"tutorial")||Obj(F,"moment")||Yes(F,"demo"))return;
+        if(Photo.Active||Obj(F,"tutorial")||Obj(F,"drill")||Obj(F,"moment")||Yes(F,"demo"))return;
         if((Mode.IsEmpty()&&(State=="ready"||State=="paused"))||Mode=="tune"||Mode=="setup"){
             HideUI=false;WheelPanel=true;WheelRow=0;ReleaseThrottle=true;
         }else if(Mode.IsEmpty()&&(State=="running"||State=="countdown")){
@@ -334,7 +335,7 @@ void FApexSession::Dispatch(const FString& Key)
         }
         return;
     }
-    if((Str(F,"ui")=="welcome"||Str(F,"ui")=="learned")&&(Key=="F2"||Key=="F5"))return;
+    if((Str(F,"ui")=="welcome"||Str(F,"ui")=="learned"||Str(F,"ui")=="chapters"||Obj(F,"drill"))&&(Key=="F2"||Key=="F5"))return;
     if(Photo.Active||Key=="F5"){PhotoCommand(Key);return;}
     if(Key=="F"){
         if(auto* Settings=UGameUserSettings::GetGameUserSettings()){
@@ -380,6 +381,7 @@ void FApexSession::Handle(const FKey& Key,EInputEvent Event)
         {EKeys::Gamepad_FaceButton_Left,"SpaceBar"},{EKeys::Gamepad_Special_Right,"P"},{EKeys::Gamepad_LeftShoulder,"R"},
         {EKeys::Gamepad_LeftThumbstick,"F8"},{EKeys::Gamepad_RightShoulder,"B"},{EKeys::Gamepad_Special_Left,"home"},{EKeys::F1,"quality"}
     };
+    if(Key==EKeys::Gamepad_Special_Left&&(Str(F,"ui")=="welcome"||Str(F,"ui")=="learned"||Str(F,"ui")=="chapters"||Obj(F,"tutorial")||Obj(F,"drill"))){Dispatch("K");return;}
     if(Key==EKeys::Gamepad_RightShoulder&&(Str(F,"state")=="ready"||Obj(F,"moment"))){Dispatch("F7");return;}
     if(Str(F,"state")=="running"&&Yes(Obj(F,"rig"),"shift")&&Str(F,"ui").IsEmpty()){
         if(Key==EKeys::Gamepad_DPad_Right){Dispatch("E");return;}
@@ -412,11 +414,12 @@ void FApexSession::SampleWheel()
     const auto State=Str(F,"state"),Ui=Str(F,"ui");
     const bool Live=(State=="running"||State=="countdown")&&Ui.IsEmpty()&&!WheelPanel;
     const bool Coach=Obj(F,"tutorial").IsValid(),Demo=Yes(F,"demo"),Moment=Obj(F,"moment").IsValid();
+    const auto Drill=Obj(F,"drill");
     const bool Driving=Live&&!Demo&&(!Moment||Yes(Obj(F,"moment"),"drive"));
     const bool SwapPaddles=Yes(Obj(Controller,"wheel"),"swap");
     const auto Press=G920.Pressed,Held=G920.Held;
     auto Pressed=[&](int K){return (Press&(1u<<K))!=0;};
-    const bool System=Pressed(10)||Pressed(11)||Pressed(7); // Xbox/Guide on driver layouts 11 or 12, and MENU
+    const bool System=Pressed(10)||Pressed(7); // G920 G HUB Button 11 (Xbox logo) or MENU. Leave shifter inputs alone.
     const TCHAR* Nav[]={TEXT("Up"),TEXT("Right"),TEXT("Down"),TEXT("Left")};
     // Modal contexts own the whole input edge. Holding B after leaving a
     // menu or confirming a radio question must never rewind the car.
@@ -457,6 +460,22 @@ void FApexSession::SampleWheel()
         if(Pressed(13)||Pressed(14))WheelChoice=(WheelChoice+1)%Count;
         if(Pressed(0))SelectRimCommand(WheelChoice);
         return;
+    }
+    if(Ui=="chapters"||Ui=="welcome"||Ui=="learned"){
+        if(Pressed(1)||System){Dispatch("Escape");return;}
+        if(Pressed(6)){Dispatch("K");return;}
+        if(Pressed(2)){Dispatch(Ui=="welcome"?"handsOn":Ui=="learned"?"learn":"watch");return;}
+    }
+    if(Ui.IsEmpty()&&(Coach||Drill)&&Pressed(6)){Dispatch("chapters");return;}
+    if(Drill&&Ui.IsEmpty()){
+        if(Pressed(8)){Dispatch("N");return;}
+        if(Yes(Drill,"done")||State=="paused"||State=="retired"||State=="retiring"||State=="finished"){
+            if(Pressed(1))Dispatch("home");
+            else if(Pressed(0))Dispatch("Enter");
+            else if(Yes(Drill,"done")&&Pressed(2))Dispatch("SpaceBar");
+            else if(System)Dispatch(Yes(Drill,"done")?"chapters":"P");
+            return;
+        }
     }
     if(System&&Ui.IsEmpty()){
         HideUI=false;WheelChoice=0;
@@ -538,14 +557,14 @@ void FApexSession::SampleWheel()
         if(!Moment&&!RadioPanel){
             if(Pressed(0))Dispatch("I");
             if(Pressed(3))Dispatch("C");
-            if(Pressed(8))Dispatch("X");
+            if(!Drill&&Pressed(8))Dispatch("X");
             if(Pressed(9))Dispatch("Tab");
         }
         if(Pressed(4))Dispatch(SwapPaddles?"Z":"E");
         if(Pressed(5))Dispatch(SwapPaddles?"E":"Z");
         Boost|=(Held&4)!=0;
         Rewind|=!RadioPanel&&!Moment&&!BlockWheelB&&(Held&2)!=0;
-        LookRear|=(Held&64)!=0;
+        LookRear|=!Drill&&(Held&64)!=0;
     }
     if(G920.Armed&&Wheel){
         Gas=FMath::Max(Gas,G920.Gas);Brake=FMath::Max(Brake,G920.Brake);
@@ -614,7 +633,7 @@ void FApexSession::Sample()
     }
     TouchMask=Now;
     if(!Active){Gas=Brake=Steer=0;Boost=Rewind=Dragging=false;}
-    if(WheelPanel||WheelMenu||ReleaseThrottle||Yes(Obj(F,"music"),"open")){
+    if(WheelPanel||WheelMenu||ReleaseThrottle||Str(F,"ui")=="chapters"||Yes(Obj(F,"music"),"open")){
         if(!WheelPanel&&!WheelMenu&&Gas<.045&&(!G920.Connected||G920.Gas<.045))ReleaseThrottle=false;
         Gas=Brake=Steer=0.;Boost=Rewind=LookRear=Dragging=false;
         return;
@@ -706,10 +725,13 @@ void FApexSession::Tick(float Dt)
     const FString State=Str(F,"state");
     const bool Moving=State=="running"||State=="countdown"||State=="retiring";
     const double SimStart=Test.ProfileFrame?FPlatformTime::Seconds():0.;
-    if(Moving||WheelPanel||Pending.Num()||Test.Active||Yes(Obj(F,"summary"),"pending"))Step(Test.Active&&Test.Name!="perf"?Test.StepSeconds:Dt);
+    // Completed drills reuse the frame in the shipping game and in the audio test.
+    const bool ForceTick=Test.Active&&(Test.Hold<=1||!Yes(Obj(F,"drill"),"done"));
+    if(Moving||WheelPanel||Pending.Num()||ForceTick||Yes(Obj(F,"summary"),"pending"))Step(Test.Active&&Test.Name!="perf"?Test.StepSeconds:Dt);
+    else F->RemoveField(TEXT("voice")); // Voice requests belong to the first use of a cached frame.
     if(!F||!Failure.IsEmpty())return;
     if(Str(F,"state")=="paused"||!Str(F,"ui").IsEmpty()||Str(F,"state")=="finished"||Str(F,"state")=="retired")HideUI=false;
-    if(!Test.Active&&!RimMode()&&Moving&&HasFocus&&(!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&Yes(Obj(Obj(F,"options"),"tuning"),"rumble")&&!Yes(F,"demo")&&!Yes(F,"rewind")){
+    if(!Test.Active&&!RimMode()&&!Yes(Obj(F,"drill"),"waiting")&&Moving&&HasFocus&&(!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&Yes(Obj(Obj(F,"options"),"tuning"),"rumble")&&!Yes(F,"demo")&&!Yes(F,"rewind")){
         if(Elapsed>=NextPulse){
             NextPulse=Elapsed+.052;
             const auto Loud=Sat(Num(F,"impact")*1.45+(Yes(F,"curb")?.28:0)+Num(F,"skid")*.22+(Yes(F,"off")?.1:0));
@@ -722,7 +744,7 @@ void FApexSession::Tick(float Dt)
             (!Obj(F,"moment")||Yes(Obj(F,"moment"),"drive"))&&!Yes(F,"demo")&&!Yes(F,"rewind")&&
             Yes(Obj(Obj(F,"options"),"tuning"),"rumble");
         const auto Output=Obj(F,"feedback");
-        G920.Spring(FPlatformTime::Seconds(),Live&&Output&&!Photo.Active?Num(Output,"coefficient"):0.,Num(Output,"centre"));
+        G920.Spring(FPlatformTime::Seconds(),Live&&Output&&!Photo.Active?Num(Output,"coefficient"):0.,Num(Output,"centre"),Num(Output,"axisScale",.5));
     }
     const double SceneStart=Test.ProfileFrame?FPlatformTime::Seconds():0.;
     UpdateScene(Dt);

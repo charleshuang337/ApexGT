@@ -46,5 +46,22 @@
   "wheelPitConfirm": "十字键向下，确认进站。",
   "wheelCancelBox": "十字键向下可以取消预约。",
   "wheelPitAfter": "请用十字键向下预约进站。",
-  "wheelGrip": "在刹车点前减速，转向时逐步松开制动踏板。"
+  "wheelGrip": "在刹车点前减速，转向时逐步松开制动踏板。",
+  "practiceClear": "练习还剩",
+  "practiceMin": "分钟",
+  "practiceSec": "秒。",
+  "coolant": "散热回路泄漏，留意水温，进站检修。",
+  "cooled": "散热回路已修好。",
+  "limp": "动力单元过热，已限制输出。松油降温，尽快进站。",
+  "engineOut": "动力单元过热失效，必须退赛。",
+  "drill_sight": "试着切换一次视角。",
+  "drill_grip": "直线刹车，减速后松开。",
+  "drill_ers": "踩油门，再按住放电键。",
+  "drill_aero": "打开数据面板，加速观察前轴载荷。",
+  "drill_tow": "踩油门，跟在前车后面。",
+  "drill_damage": "打开车队电台，要求更换前翼。",
+  "drill_data": "打开车辆数据，查看轮胎状态。",
+  "drill_radio": "呼叫工程师，问问轮胎情况。",
+  "drill_weather": "小雨，给下一站选半雨胎。",
+  "drill_box": "选好轮胎，预约进站，然后踩油门。"
 }

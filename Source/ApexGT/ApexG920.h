@@ -17,6 +17,6 @@ struct FApexG920 {
     ~FApexG920();
     void Disconnect();
     void Read(void* Window,double Now,bool Foreground=true);
-    void Spring(double Now,double Strength,double Centre=0);
+    void Spring(double Now,double Strength,double Centre=0,double AxisScale=.5);
     void Decode(long X,long Y,long Rz,long Slider,unsigned Keys);
 };

@@ -60,3 +60,21 @@
 看台和车组的人物头颈、手部取自 [MakeHuman hm08 的 CC0 网格](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj)。只保留需要的区域，调整比例、顶点色、衣装和动作。[资产许可](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md)和[制作说明](Credits/Crowd-Credits.txt)随版本保留。赛道工作站的位置经过行车路线和转播视线核对。赛道建筑、来宾和赛事呈现经过再设计。
 
 [音乐生成程序](Tools/Radio/compose.py)使用确定性音符合成和程序打击乐。以 48 kHz 立体声写出母带后压制成 Ogg Vorbis。播放速度以音频样本计数，独立于示范圈倍速。音乐使用独立的音量和包络控制，TR 开始讲话时短暂压低伴奏。主菜单和车载电台可分别关闭。详见[音乐署名](Credits/Music-Credits.txt)。
+
+## 2.1 的悬架、胎压和空气动力
+
+[弹簧与减振器的分工](https://www.racecar-engineering.com/tech-explained/springs-and-dampers/)用于设计车身俯仰、侧倾和回弹。位置按每辆车的四个轮心计算。模拟驾驶以每秒 120 次更新轴荷转移和每个车轮的路肩响应，弹簧硬度影响压缩和回弹时间。经典驾驶保留较简单的模型。
+
+[分层轮胎温度研究](https://www.iris.unina.it/handle/11588/562754)提供了区分胎面、胎体和内部热量的思路。这里实现简化的热交换与充气压力模型。空转、制动、湿路和换胎会改变数值。轮胎变热后，胎压还有继续变化的过程。爆胎只让对应轮胎迅速失压。
+
+[斯帕和蒙扎的空力设置取舍](https://www.formula1.com/en/latest/article/tech-tuesday-how-the-teams-adjust-from-highspeed-spa-to-even-quicker-monza.LThKnzAdsaT5FlDGve7j3)用于区分可调下压力、前后平衡和直线阻力。尾流减阻与乱流降低附着力分别计算。以 81 m/s 的游戏内台架测试为例，默认设置的前轴气动载荷相当于整车重的 1.412 倍，完全损失前翼后为 0.374 倍。弹簧频率、胎压范围和气动参数都按本作调校。没有使用车队的内部测量数据。
+
+## 2.2 的方向盘、损伤与练习
+
+[罗技 G920 盘面图](https://www.logitech.com/assets/54557/g920-driving-forcetm-racing-wheel.pdf#page=6)标明下方的 Xbox 键。[Windows 设备对照表](https://www.pcgamingwiki.com/wiki/Controller%3ALogitech_G920_and_G29)将此键列为按钮 11。本机 G HUB 接口可枚举到 4 个轴、18 个按钮和一个十字键。程序使用按钮 11 或 MENU，避免把额外的排挡杆输入作为系统键。若系统截获标志键，仍可使用 MENU。
+
+[转向信号对照](Images/ApexGT-G920-220.jpg)的左侧固定车速和轮载，逐步增加接触面利用率与滑移。右侧比较相同轮胎数据在不同有效行程下的输出。系数来自接地点、前轴载荷、滑移、抱死、轮胎损伤和路面。转向行程补偿提高了小角度指令的分辨率。系统沿用 DirectInput 弹簧效果，设置了幅度上限和 150 毫秒失效时间。自动检查仅对合成输入读取软件指令。实物按键和转向感受需要在驾驶台上另行核实。
+
+前翼独立于车头，单独脱落不会触发结构退赛。碰撞碎片有两面外皮和断边，按撞击时的车速、方向、路面坡度与倾角更新抛物线、二次弹跳和落地滑动。回溯可消除或重现同一组碎片。它们暂时只影响画面。散热回路破损后，驾驶负荷、进气速度、降雨与进站停留会影响温度和限功率。检修仅修复回路，保留结构损伤。这些设定是游戏取舍，故障概率和作业时长没有对照厂队数据。
+
+驾驶学院用本机模拟的星辰一圈作为示范。实操根据车辆状态和真实输入判定。限时练习采用同一比赛时钟，回溯时会恢复逐圈记录、轮胎、积水和倒计时。

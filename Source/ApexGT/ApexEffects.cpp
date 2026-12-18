@@ -81,9 +81,62 @@ void FApexSession::Guide()
     }
     Q.Render(Line);
 }
+// Two skins and four exposed edges per free piece. These are lit solids.
+// Initial speed, drag, bounce and contact with the road are replayed by
+// the vehicle solver. Reuse the existing mesh between consecutive samples.
+void FApexSession::Fragments()
+{
+    const auto& Grid=Arr(F,"cars");
+    int Count=0;
+    for(int n=0;n<Grid.Num();n++)Count+=Arr(At(Grid,n),"shards").Num();
+    if(!Count){if(Debris->IsVisible())Debris->SetVisibility(false);return;}
+    TArray<FVector> Points,Normals;
+    TArray<FVector2D> Uvs;
+    TArray<FColor> Colors;
+    TArray<int32> Indices;
+    const auto* Prev=Debris->GetNumSections()?Debris->GetProcMeshSection(0):nullptr;
+    const bool Build=!Prev||Prev->ProcVertexBuffer.Num()!=Count*24;
+    Points.Reserve(24*Count);Normals.Reserve(24*Count);Colors.Reserve(24*Count);Uvs.Reserve(24*Count);
+    if(Build)Indices.Reserve(36*Count);
+    for(int n=0;n<Grid.Num();n++){
+        const auto Driver=At(Grid,n);
+        const auto& Pieces=Arr(Driver,"shards");
+        if(Pieces.IsEmpty())continue;
+        const FColor Paint=RGB(I(Vehicle(Str(Driver,"vehicle")),"color")).ToFColorSRGB();
+        for(const auto& Piece:Pieces){
+            const auto& M=Piece->AsArray();
+            const FVector P=Vec(M);
+            const FQuat R=FRotator(Deg(D(M,4)),Deg(D(M,3)),Deg(D(M,5))).Quaternion();
+            const FVector U=R.GetForwardVector()*D(M,6),V=R.GetRightVector()*D(M,7);
+            const FVector H=R.GetUpVector()*(.032*D(M,6));
+            const FVector Q[]={P-U-V*.63,P+U*.65-V*.86,P+U+V,P-U*(.69+D(M,9))+V*.73};
+            const auto Face=[&](FVector A0,FVector B,FVector C,FVector E,FColor Tone){
+                const int32 J0=Points.Num();
+                const FVector N=((B-A0)^(C-A0)).GetSafeNormal();
+                Points.Append({A0,B,C,E});
+                for(int K=0;K<4;++K){Normals.Add(N);Colors.Add(Tone);}
+                Uvs.Append({FVector2D(0,0),FVector2D(1,0),FVector2D(1,1),FVector2D(0,1)});
+                if(Build)Indices.Append({J0,J0+2,J0+1,J0,J0+3,J0+2});
+            };
+            const int Pattern=int(D(M,8));
+            Face(Q[0]+H,Q[1]+H,Q[2]+H,Q[3]+H,!Pattern?Paint:Pattern==3?FColor(87,94,108):FColor(35,38,43));
+            Face(Q[3]-H,Q[2]-H,Q[1]-H,Q[0]-H,FColor(43,46,53));
+            for(int K=0;K<4;++K){
+                const int B=(K+1)%4;
+                Face(Q[K]-H,Q[B]-H,Q[B]+H,Q[K]+H,K==2?FColor(162,166,176):FColor(80,82,88));
+            }
+        }
+    }
+    if(Build)Debris->CreateMeshSection(0,Points,Indices,Normals,Uvs,Colors,{},false);
+    else Debris->UpdateMeshSection(0,Points,Normals,Uvs,Colors,{});
+    if(!Debris->IsVisible())Debris->SetVisibility(true);
+}
 void FApexSession::Particles()
 {
-    auto R=Obj(Car,"crash");
+    Fragments();
+    const auto R=Obj(Car,"crash"),System=Obj(Car,"mechanical");
+    const bool Thermal=Yes(System,"failed");
+    const double Steam=Thermal?1.:Sat(Num(System,"leak")*1.44)*Sat((Num(System,"temp")-103.)/23.);
     const double Intensity=FMath::Max(Num(F,"impact"),Num(F,"skid"));
     bool Loose=false;
     for(const auto& Item:Arr(Car,"wheels")){
@@ -91,7 +144,7 @@ void FApexSession::Particles()
         const FString Ground=Ring[5]->AsString();
         Loose|=Ground=="grass"||Ground=="gravel"||D(Ring,8)>.5||D(Ring,7)>.21;
     }
-    if(!R&&!Loose&&Intensity<.36){Sparks->SetVisibility(false);Smoke->SetVisibility(false);return;}
+    if(!R&&!Loose&&Steam<=.01&&Intensity<.36){Sparks->SetVisibility(false);Smoke->SetVisibility(false);return;}
     const double T=Num(F,"t"),Speed=Num(Car,"v");
     const auto* Root=Cars[0].Root;
     const FVector Base=Root->GetActorLocation(),FW=Root->GetActorForwardVector(),Side=Root->GetActorRightVector(),Up=Root->GetActorUpVector();
@@ -99,7 +152,7 @@ void FApexSession::Particles()
     FQuads Hot,Dust;
     FRandomStream Stream(152);
     auto Rand=[&]{return double(Stream.FRand());};
-    if(R){
+    if(R&&!Thermal){
         const double Age=Num(R,"elapsed"),Sign=-Num(R,"side");
         const FVector Hub=Base+Side*Sign*84+FW*(I(R,"wheel")<2?142:-147)+Up*21;
         for(int i=0;i<108;++i){
@@ -110,15 +163,6 @@ void FApexSession::Particles()
             };
             const FVector A1=AtT(A0),B=AtT(A0-.021);
             Hot.Quad(A1,A1+Up*1.3,B+Up*.5,B,FColor(255,uint8(84+Rand()*165),25));
-        }
-        for(int i=0;i<29;i++){
-            const double Age0=FMath::Min(Age,1.47),Velocity=160+Rand()*487,Flight=Velocity/490.;
-            const double Bounce=FMath::Max(0.,Age0-Flight);
-            const double H=FMath::Max(0.,FMath::Max(Age0*(Velocity-490.*Age0),Bounce*(.32*Velocity-490.*Bounce)));
-            const FVector P=Hub+FW*(Rand()-.6)*459*FMath::Min(Age0,1.)-Sign*Side*Rand()*450*FMath::Min(Age0,.82)+Up*(H-18);
-            const FVector U=Side*(3.+Rand()*11)+Up*(FMath::Sin(Age0*15)*5);
-            const FVector V=FW*(2+Rand()*6);
-            Hot.Quad(P-U,P+V,P+U,P-V,i%3?FColor(33,38,44):FColor(141,20,12));
         }
         for(int i=0;i<52;i++){
             const double A0=Age-Rand()*2.92;
@@ -170,6 +214,22 @@ void FApexSession::Particles()
                 C.A=uint8(129.*Density*Sat(1.-A0/.45));
                 Dust.Cloud(P,X*Size,Y*Size*.88,C);
             }
+        }
+    }
+    if(Steam>.01){
+        // Attach steam to the side intake. Let wind take it backwards as
+        // the vehicle moves, and upwards after coming to rest.
+        const double Clock=T+Num(R,"elapsed"),Exhaust=Sat(Speed*.04);
+        FRandomStream Mist(658);
+        for(int j=0;j<33;++j){
+            const double Seed=Mist.FRand(),Drift=Mist.FRand(),Offset=Mist.FRand();
+            const double Time=Wrap(Clock*(.83+.41*Seed)+Offset,1.);
+            const double Age=Time*(1.41-.87*Exhaust);
+            const double Radius=10+Age*(29.+41.*Seed);
+            const FVector P=Base-FW*(63.+Age*(32.+Speed*54.))+Side*(39.+Seed*37.+Age*(Drift-.21)*95.)+Up*(56.+Age*(94.+Seed*46.));
+            if(FVector::DistSquared(P,Cam->GetActorLocation())<135.*135.)continue;
+            const double Mix=Steam*Sat(Time*8.)*Sat((1.-Time)*1.7);
+            Dust.Cloud(P,X*Radius,Y*Radius,FColor(203,214,218,uint8(70*Mix)));
         }
     }
     Hot.Render(Sparks);Dust.Render(Smoke);

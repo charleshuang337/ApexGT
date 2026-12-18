@@ -111,13 +111,19 @@ struct FBoard
     bool Rim() const {return S.RimMode();}
     FString WheelCap(const FString& Act,const FString& Normal,bool Focus) const {
         if(!Rim())return Normal;
+        if(Act=="chapters")return "VIEW";
+        if(Act=="handsOn")return Menu=="welcome"?"X":"A";
+        if(Act=="retry")return "LSB";
+        if(Act=="resumeLesson")return "A";
+        if(Act=="learn"&&Menu=="learned")return "X";
+        if(Act=="backCourse")return "B";
         if(Act=="musicClose")return "B";
         if(Act=="wheelClose"||Act=="back"||Act=="skip"||Act=="home"||Act=="F5")return "B";
         if(Act=="F9")return "VIEW";
         if(Act=="F7")return Menu=="momentend"?"Y":Obj(F,"moment")?"VIEW":"X";
         if(Act=="C"||Act=="tuning")return "Y";
         if(Act=="take"||Act=="watch")return Normal=="ENTER"?"A":"X";
-        if(Act=="N")return Obj(F,"moment")&&Menu!="momentend"?"LSB":"A";
+        if(Act=="N")return Obj(F,"drill")||(Obj(F,"moment")&&Menu!="momentend")?"LSB":"A";
         if(Act=="P")return "MENU";
         if(Act=="D"||Act=="rotate")return "X";
         if(Act=="F3")return S.Photo.Active?"MENU":"VIEW";
@@ -230,6 +236,9 @@ struct FBoard
     void DrawReady();
     void DrawCoach();
     void DrawWelcome(bool Done);
+    void DrawAcademy();
+    void DrawExercise();
+    void DrawStint();
     void DrawTrack();
     void DrawMoments();
     void DrawSetup();
@@ -285,7 +294,7 @@ void FBoard::DrawOptions(){
     }
 }
 void FBoard::DrawReady(){
-    const bool Race=Mode=="race",Dyn=Str(Opt,"weather")=="dynamic";
+    const bool Race=Mode=="race",Timed=Mode=="practice",Dyn=Str(Opt,"weather")=="dynamic";
     const auto Id=Str(T,"id"),WeatherKey=Str(Opt,"weather");
     const auto Circuit=Id=="spa"?Cn(TEXT("斯帕")):Id=="sarthe"?Cn(TEXT("勒芒 · 萨尔特")):Cn(TEXT("戴通纳"));
     const auto& Results=Arr(Obj(Data,"lapData"),Id+TEXT("/")+Str(C,"vehicle")+LapKey(Opt));
@@ -322,7 +331,7 @@ void FBoard::DrawReady(){
     Box(298,395,1,90,Stroke);
     Label(Km(Num(T,"length")),324,402,23,White,3);
     Label(Dig(Arr(T,"corners").Num())+TEXT(" 个弯道"),325,440,17,Soft);
-    Label(Race?Dig(I(Opt,"laps"))+TEXT(" 圈   ·   ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时"),325,479,17,Soft);
+    Label(Timed?Dig(I(Opt,"minutes"))+TEXT(" 分钟   ·   不限圈"):Race?Dig(I(Opt,"laps"))+TEXT(" 圈   ·   ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时"),325,479,17,Soft);
     const auto Tyre=Str(C,"compound");
     Box(66,538,5,74,Signal,3);
     Label(Str(V,"label")+TEXT("    /    ")+HashNum(I(C,"number")),89,551,19,Soft,3);
@@ -392,7 +401,7 @@ void FBoard::DrawReady(){
     const bool Hot=Hit(62,Y,331,H,"start");
     Box(62,Y,323,H,Hot?RGB(0xff4958):RGB(0xed1733),12);
     for(int k=0;k<3;k++)Box(69+k*7,Y+17,3,72,Fade(White,.16+.13*k),9);
-    Label(Race?TEXT("开始比赛"):TEXT("开始计时"),107,Y+38,30,White);
+    Label(Timed?TEXT("开始练习"):Race?TEXT("开始比赛"):TEXT("开始计时"),107,Y+38,30,White);
     Label(Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向"),109,Y+80,17,White);
     if(Rim()){if(Focus==0)RimGlyph(308,Y+54,"A",40,White,33);}
     else Keycap(288,Y+53,"ENTER",74,White,30);
@@ -400,7 +409,7 @@ void FBoard::DrawReady(){
     Tile(2,627,206,TEXT("选择赛道"),Circuit,"K","K");
     Tile(3,843,224,TEXT("赛道天气"),(Dyn?Cn(TEXT("动态  ·  ")):FString())+ClimateName(Opt),"Y","weatherMenu");
     Tile(4,1077,220,TEXT("赛前设置"),Yes(Obj(Opt,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"G","G");
-    Tile(5,1307,229,TEXT("比赛模式"),Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
+    Tile(5,1307,229,TEXT("比赛模式"),Timed?TEXT("练习赛"):Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
     Box(65,806,1470,1,Stroke);
     for(int j=0;j<3;j++){
         const double X=61+326*j,W=j==2?252.:307.;
@@ -430,16 +439,18 @@ void FBoard::DrawWelcome(bool Done){
     Box(72,215,47,5,Tint,2);
     Label(Done?TEXT("星辰一圈    /    教学完成"):TEXT("首次驾驶    /    星辰一圈"),72,255,23,Tint);
     Label(Done?TEXT("现在，轮到你了"):TEXT("先熟悉赛道吗？"),67,338,62,White,0,0,710);
-    Label(Done?TEXT("准备好后从发车格开始，自己掌握刹车和油门。"):TEXT("跟着示范车跑一圈，听工程师讲解。"),72,432,25);
+    Label(Done?TEXT("选一段亲自驾驶，完成动作就能进入下一关。"):TEXT("跟着示范车跑一圈，听工程师讲解。"),72,432,25);
     Label(Done&&Rim()?TEXT("十字键向右查看数据，向上呼叫工程师。"):Done?TEXT("随时按 H 查看车辆数据，按 T 呼叫工程师。"):TEXT("试着切换视角，查看四轮抓地和下压力。"),72,481,23,Soft);
     Label(Done&&Rim()?TEXT("赛前设置可更换轮胎、调整辅助和天气。"):Done?TEXT("赛前按 G 可以更换轮胎、调整辅助和天气。"):
       Yes(V,"manualERS")?TEXT("还可以练习 ERS、车队电台和进站操作。"):TEXT("还可以练习车队电台和进站操作。"),72,525,23,Soft);
     const FString Detail=Str(V,"name")+TEXT("   /   ")+Str(T,"full");
     Label(Detail,73,596,19,Muted,3,0,646);
-    Button(71,667,324,72,Done?TEXT("自己驾驶"):TEXT("开始教学"),Done?"practice":"learn","ENTER",!Skip);
-    Button(413,667,243,72,Done?TEXT("回发车区"):TEXT("跳过教学"),Done?"home":"skip","ESC",Skip);
-    Label(Rim()?(Done?TEXT("按 Y 再看一次"):TEXT("在发车区选择新手教学，可随时再看。")):Done?TEXT("按 U 再看一次"):TEXT("随时可以退出，在发车区按 U 重看。"),74,795,18,Soft,2);
-    if(!Done)Label(Rim()?TEXT("G920    A 确认    /    B 跳过"):TEXT("手柄    A 确认    /    B 跳过"),1525,795,17,Soft,2,1);
+    Button(71,645,346,61,Done?TEXT("亲自操作学习"):TEXT("观看示范教学"),Done?"handsOn":"learn","ENTER",!Skip);
+    Button(433,645,250,61,Done?TEXT("回发车区"):TEXT("跳过教学"),Done?"home":"skip","ESC",Skip);
+    Button(71,717,346,56,Done?TEXT("再看一次"):TEXT("亲自操作学习"),Done?"learn":"handsOn","SPACE");
+    Button(433,717,250,56,TEXT("选择教学关卡节点"),"chapters","K");
+    Label(Rim()?TEXT("G920    A 确认    /    B 返回    /    VIEW 选择关卡"):TEXT("在发车区按 U，可以随时重新开始教学。"),74,821,17,Soft,2);
+    if(!Done)Label(Rim()?TEXT("十字键选择    /    X 亲自操作"):TEXT("手柄    A 确认    /    B 跳过"),1525,821,17,Soft,2,1);
 }
 
 void FBoard::DrawCoach(){
@@ -454,8 +465,9 @@ void FBoard::DrawCoach(){
     Label(TEXT("星辰一圈   /   新手教学"),67,62,20,White);
     Label(Paused?TEXT("暂停中"):Cn(TEXT("自动驾驶   ·   "))+Str(T,"code"),67,89,16,Soft,2);
     Label(Two(Step)+TEXT("   /   ")+Two(Total),469,73,27,Tint,3,1);
-    Button(1128,44,125,45,Paused?TEXT("继续"):TEXT("暂停"),"P","P",false,Paused);
-    Button(1265,44,148,45,TEXT("自己开"),"practice");
+    Button(789,44,129,45,Paused?TEXT("继续"):TEXT("暂停"),"P","P",false,Paused);
+    Button(930,44,223,45,TEXT("亲自操作学习"),"handsOn","ENTER");
+    Button(1165,44,247,45,TEXT("选择教学关卡节点"),"chapters","K");
     Button(1424,44,135,45,TEXT("退出"),"home","ESC");
     const bool High=SidePanel||!Str(F,"subtitle").IsEmpty();
     const double W=554,X=High?1000.:42.,Y=High?128.:665.;
@@ -496,6 +508,7 @@ void FBoard::DrawCoach(){
 #include "ApexMusicPanel.inl"
 #include "ApexWheelPanel.inl"
 #include "ApexMenus.inl"
+#include "ApexAcademy.inl"
 #include "ApexRaceHUD.inl"
 }
 void FApexSession::Interface(UCanvas* Canvas)

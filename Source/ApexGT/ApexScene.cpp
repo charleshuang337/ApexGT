@@ -431,16 +431,17 @@ void FApexSession::MakeScene()
     EnamelProbe->RegisterComponent();
     Line=Add<UProceduralMeshComponent>(Host);
     Sparks=Add<UProceduralMeshComponent>(Host);
+    Debris=Add<UProceduralMeshComponent>(Host);
     Smoke=Add<UProceduralMeshComponent>(Host);
     Tracks=Add<UProceduralMeshComponent>(Host);
     Shower=Add<UProceduralMeshComponent>(Host);
     Spray=Add<UProceduralMeshComponent>(Host);
     WaterSheet=Add<UProceduralMeshComponent>(Host);
     Glints=Add<UProceduralMeshComponent>(Host);
-    for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks,WaterSheet}){
+    for(auto* C:{Line,Sparks,Debris,Smoke,Shower,Spray,Glints,Tracks,WaterSheet}){
         C->SetCastShadow(false);C->SetAffectDistanceFieldLighting(false);
         C->SetCanEverAffectNavigation(false);
-        auto* Material=Instance(C==Line||C==Sparks?"M_Light":C==Spray?"M_Wake":C==WaterSheet?"M_Sheet":C==Shower?"M_Streak":"M_Smoke",C);
+        auto* Material=Instance(C==Debris?"M_Laminate":C==Line||C==Sparks?"M_Light":C==Spray?"M_Wake":C==WaterSheet?"M_Sheet":C==Shower?"M_Streak":"M_Smoke",C);
         if(C==WaterSheet)JetSurface=Material;
         if(C==Glints&&Material){
             auto* Strip=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Surface/T_ReflectedLamp.T_ReflectedLamp"));
@@ -689,7 +690,7 @@ void FApexSession::RaceWeekend()
 void FApexSession::UpdateScene(float Dt)
 {
     const FString State=Str(F,"state"),Ui=Str(F,"ui"),Track=Str(F,"track");
-    const bool StudioView=Ui=="garage",Podium=State=="finished"&&!Obj(F,"moment");
+    const bool StudioView=Ui=="garage",Podium=State=="finished"&&!Obj(F,"moment")&&!Obj(F,"session")&&!Obj(F,"drill")&&!Obj(F,"tutorial");
     const FString Scene=StudioView?"garage":Podium?"podium":"track";
     if(State!="finished")LastPanel.Empty();
     const auto Weather=Obj(F,"climate");
@@ -723,7 +724,7 @@ void FApexSession::UpdateScene(float Dt)
     Stage.Show(Podium);DisplayCar.Show(StudioView);
     if(StudioView||Podium){
         for(auto& C:Cars)C.Show(false);
-        for(auto* C:{Line,Sparks,Smoke,Shower,Spray,Glints,Tracks,WaterSheet})C->SetVisibility(false);
+        for(auto* C:{Line,Sparks,Debris,Smoke,Shower,Spray,Glints,Tracks,WaterSheet})C->SetVisibility(false);
         Cam->GetCameraComponent()->PostProcessSettings.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:.06f;
         if(StudioView)Showroom(Dt);else Finish(Dt);
         return;
@@ -932,8 +933,10 @@ void FApexSession::Camera(float Dt)
         const double Approach=Sat((Work-1.79)/1.28),Set=Sat((Work-9.3)/1.03);
         const double K=Yes(Pit,"replacingWing")?Approach*Approach*(3.-2.*Approach)*(1.-Set*Set*(3.-2.*Set)):0;
         const double SideSign=Str(F,"track")=="daytona"?1.:-1.;
-        const auto Eye=Base+FW*(449-97*K)+Side*SideSign*(481-44*K)+Up*(204+47*K);
-        const auto Aim=Base+FW*(35+222*K)+Up*(59-10*K);
+        const double ServiceT=Sat((Work-(Yes(Pit,"replacingWing")?9.65:2.1))/1.28);
+        const double Tech=Yes(Pit,"cooling")?ServiceT*ServiceT*(3.-2.*ServiceT)*(1.-Sat((.82-Num(Pit,"remain"))/.82)):0.;
+        const auto Eye=Base+FW*(449-97*K-253*Tech)+Side*SideSign*(481-44*K-97*Tech)+Up*(204+47*K+69*Tech);
+        const auto Aim=Base+FW*(35+222*K-71*Tech)+Up*(59-10*K)+Side*SideSign*49*Tech;
         SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float(47-9*K)));
         return;
     }

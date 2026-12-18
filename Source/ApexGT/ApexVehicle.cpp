@@ -316,11 +316,22 @@ void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
         FPose& Pose=Body[Index];
         const double Side=Index%2?1.:-1.;
         const bool Fitting=Index>3;
-        Pose.Visible=Fitting?(Move.Wing&&Move.Meet>.0001):Arrive>.001;
+        const double RepairTime=T-(Move.Wing?10.4:2.6);
+        const bool Cooling=Fitting&&Yes(Pit,"cooling")&&RepairTime>=0.;
+        Pose.Visible=Fitting?(Cooling||(Move.Wing&&Move.Meet>.0001)):Arrive>.001;
         if(!Pose.Visible)continue;
         double Walk=0,Yaw=0,GripHeight=0,Path=0,Stance=0;
         FVector Where;
-        if(Fitting){
+        if(Cooling){
+            const double Work=PitBlend(.0,.57,RepairTime)*(1.-PitBlend(3.49,4.19,RepairTime));
+            const double Reach=PitBlend(.67,1.13,RepairTime)*(1.-PitBlend(3.06,3.43,RepairTime));
+            const double Offset=76.*(1.-Work);
+            const double Check=Reach*FMath::Sin(RepairTime*12.+Side*1.9);
+            Yaw=-90.*Side+Side*(3.+Check*7.);
+            Where=FVector(-45.+Reach*8.+Side*14.,Side*((Open?123.:138.)+Offset-Reach*9.),0.);
+            GripHeight=(Open?13.:25.)+3.7*Check+4.*(1.-Work);
+            Walk=.79*(1.-Work);Path=Offset;Stance=Reach;
+        }else if(Fitting){
             const double Approach=1.-Move.Meet;
             const double Flex=PitBlend(2.42,3.05,T)*(1.-PitBlend(9.35,9.94,T));
             const double Pulse=1.2*FMath::Sin(T*35.)*PitBlend(8.57,8.96,T)*(1.-PitBlend(9.15,9.52,T));
@@ -463,9 +474,10 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
         const double Lost=Rig.WheelState[k].Deflation;
         Sag+=2.4*Lost;Lean+=Lost*(k%2?1.78:-1.78);Dive+=Lost*(k<2?-1.03:1.03);
     }
-    const double Heave=Lift+BodyTravel-Sag-Settle*4-Speed*Speed*(Open?1.3:.75);
-    const double Pitch=Rig.Pitch+Dive+1.92*FMath::Sin(Age*20)*FMath::Exp(-Age*3);
-    const double Roll=Rig.Roll+Lean+Num(Crash,"side")*Settle*2.1;
+    const auto Suspension=Obj(F,"rig");
+    const double Heave=Lift+BodyTravel-Sag-Settle*4-(Physical?.1*Num(Suspension,"squat"):Speed*Speed*(Open?1.3:.75));
+    const double Pitch=(Physical?Num(Suspension,"pitch"):Rig.Pitch)+Dive+1.92*FMath::Sin(Age*20)*FMath::Exp(-Age*3);
+    const double Roll=(Physical?Num(Suspension,"roll"):Rig.Roll)+Lean+Num(Crash,"side")*Settle*2.1;
     const FQuat BodyR=FRotator(Pitch,0,Roll).Quaternion();
     const FQuat Yoke(FVector(.987227,0,-.159318),-FMath::Clamp(Num(C,"handwheel",Angle*6.8),-1.31,1.31));
     const auto Compound=Swap?Str(Pit,"next"):Str(C,"compound");

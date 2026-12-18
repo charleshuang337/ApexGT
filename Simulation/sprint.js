@@ -89,9 +89,10 @@ export function racingLine(model,s,weather){
 // Compare with the brake-limited entry speed, not the AI's acceleration out of a turn.
 export function guideScale(c){
   const compound=tyres[c.compound];
-  const grip=c.wheels.reduce((sum,t)=>sum+tyreGrip(compound,t),0)/(4*1.96);
+  const grip=c.wheels.reduce((sum,t)=>sum+tyreGrip(compound,t)*(c.rig&&!t.flat?t.inflation??1:1),0)/(4*1.96);
   const aero=1-.265*c.damage.front-.1*(c.damage.nose||0)-.12*c.damage.rear-.07*c.turbulence;
-  return Math.sqrt(clamp(grip,.25,1.072))*aero;
+  const trim=c.rig?(1.+.013*c.rig.trim*clamp(spec(c).aero*1.2,.14,1.)*clamp(c.v/60))*(1.-.004*Math.abs(c.rig.balance)):1.;
+  return Math.sqrt(clamp(grip,.25,1.072))*aero*trim;
 }
 export function guideColor(speed,limit,top,scale=1,star=false){
   const clear=star?[.075,.67,1]:[.015,1,.36];
@@ -148,7 +149,7 @@ export function qualifyingLine(c,cars,dt,demo=false,field=null){
   }
   if(c.brake>.08&&!c.braking)c.brakeStart=c.s;
   c.braking=c.brake>.08;
-  c.acc=c.gas*motor-c.brake*brakes-resistance;
+  c.acc=c.gas*motor*(1-(c.mechanical?.reduction||0))-c.brake*brakes-resistance;
   c.v=clamp(v+dt*c.acc,0,model.max/3.6*1.052);
   c.power=model.hybrid?clamp(c.power+dt*(deploy?-.04:c.brake*.14+.005)):0;
   const target=lerp(offset[i],offset[j],f);

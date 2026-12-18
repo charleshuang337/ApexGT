@@ -31,7 +31,7 @@ export function setControl(c,key,d){
   else if(key==='dead')w.dead=advance(centres,w.dead,d);
   else if(key==='swap')w.swap=!w.swap;
   else if(key==='restore'){
-    if(c.mode==='wheel')c.wheel={shift:false,manual:true,range:0,source:900,gain:100,dead:1,swap:false};
+    if(c.mode==='wheel')c.wheel={shift:false,manual:true,range:0,source:900,gain:100,dead:1,feedback:80,swap:false};
     else c.keyboard={shift:false,manual:true};
   }
 }

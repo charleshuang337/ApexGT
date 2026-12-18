@@ -83,8 +83,9 @@ export function call(race,topic){
     const wing=d.front>=.005,clips=values.filter(([,v])=>v>0).flat();
     if(wing)clips.push(d.front>=.92?'lostWing':'wingBox');
     if(d.nose>.01)clips.push('noseStop');
+    if(m.mechanical?.leak)clips.push('coolant');
     return ['前翼损伤 '+pc(d.front)+'%，车头结构 '+pc(d.nose||0)+'%，后翼 '+pc(d.rear)+'%，车身 '+pc(d.body)+'%，轮胎最大损伤 '+pc(damage)+'%。'+
-      (wing?'建议进站换翼。':'')+(d.nose>.01?'车头结构无法在站内修复。':''),clips];
+      (wing?'建议进站换翼。':'')+(d.nose>.01?'车头结构无法在站内修复。':'')+(m.mechanical?.leak?'散热回路泄漏，进站检修。':''),clips];
   }
   if(topic===2){
     if(race.cars.length<2)return ['赛道上只有你。当前第 '+race.lap+' 圈。',['solo']];
@@ -114,13 +115,18 @@ export function call(race,topic){
     const dist=Math.ceil(mod(pitEntry-m.s));
     return ['确认进站，更换'+tyres[m.pit.next].name+(wingService(m)?'和前翼':'')+'，距离入口 '+dist+' 米。',['call',m.pit.next,'distance',...spoken(dist),'metre',...(wingService(m)?['wingReady']:[])]];
   }
-  if(race.lap===race.options.laps||race.length-m.s<mod(pitEntry-m.s))return ['已经是最后一圈，优先冲线。',['final']];
+  if(!race.practice&&(race.lap===race.options.laps||race.length-m.s<mod(pitEntry-m.s)))return ['已经是最后一圈，优先冲线。',['final']];
   if(m.pit.weatherChoice&&mod(m.s)<pitCommit)return weatherCall(race);
   if(worst>.47||damageLevel(m)>.27){
-    const compound=strategyTyre(m,race.climate,race.time,race.length);
+    const compound=strategyTyre(m,race.climate,race.time,race.strategyLength);
     return ['建议本圈进站检修，换'+tyres[compound].name+'。',['box',compound]];
   }
   if(temp>113)return ['轮胎温度偏高，出弯轻给油，减少打滑。',['hot']];
+  if(race.practice){
+    const left=Math.ceil(race.remaining),minutes=Math.floor(left/60),seconds=left%60;
+    return ['练习还剩 '+(minutes?minutes+' 分 ':'')+seconds+' 秒。',
+       ['practiceClear',...(minutes?[minutes,'practiceMin']:[]),seconds,'practiceSec']];
+  }
   return ['车况允许继续跑，本圈留在赛道。还有 '+(race.options.laps-race.lap)+' 个完整圈。',['clear']];
 }
 export const report=(race,topic)=>call(race,topic)[0];
@@ -153,7 +159,8 @@ export function teamRadio(race,sound){
     window=updateTiming(race);
     if(race.state==='retiring'){
       if(!retiredCall){
-        if(p.retired?.part==='车头')say('车头结构严重损坏，必须退赛。',['noseOut']);
+        if(p.retired?.part==='动力单元')say('动力单元过热失效，必须退赛。',['engineOut']);
+        else if(p.retired?.part==='车头')say('车头结构严重损坏，必须退赛。',['noseOut']);
         else say('赛车受损严重，必须退赛。关闭引擎，等待救援。',['retire']);
         retiredCall=true;
       }
@@ -184,8 +191,8 @@ export function teamRadio(race,sound){
       else if(pit.stage==='entry'&&lastStage!==pit.stage)say('已接管进站。限速线内 '+(circuit.id==='daytona'?'55 mph':circuit.limit+' km/h')+'。',[circuit.id==='spa'?'entering':circuit.id==='daytona'?'pit55':'pit60']);
       else if(pit.count>lastStop){
         const remains=p.damage.nose>0;
-        say('已换上'+tyres[p.compound].name+(pit.replacingWing?'，前翼已更换':'')+(remains?'。车头结构损伤仍在。':'。'),
-          [remains?(pit.replacingWing?'noseRemains':'noseHold'):pit.replacingWing?'wingDone':'done']);
+        say('已换上'+tyres[p.compound].name+(pit.replacingWing?'，前翼已更换':'')+(pit.cooling?'，已修好散热回路':'')+(remains?'。车头结构损伤仍在。':'。'),
+          [remains?(pit.replacingWing?'noseRemains':'noseHold'):pit.replacingWing?'wingDone':'done',...(pit.cooling?['cooled']:[])]);
       }
       else if(pit.stage==='waiting'&&!heldCall&&race.time-heldSince>.9){
         heldCall=true;say('通行道有车，保持停车，等待放行。',['hold']);
@@ -199,6 +206,12 @@ export function teamRadio(race,sound){
         }else say(...addStructural([status.line,status.voice]));
       }else if(!pit.stage&&wing>(p.wingNotice||0)){
         p.wingNotice=wing;say(...addStructural(wingCall));
+      }else if(!pit.stage&&p.mechanical?.reduction>.06&&p.mechanical.notice<2){
+        p.mechanical.notice=2;
+        say('动力单元过热，已限制输出。松油降温，尽快进站。',['limp']);
+      }else if(!pit.stage&&p.mechanical?.leak&&p.mechanical.notice<1&&!sound.busy){
+        p.mechanical.notice=1;
+        say('散热回路泄漏，留意水温，进站检修。',['coolant']);
       }else if(!pit.stage&&p.damage.nose>.01&&!p.noseNotice&&!sound.busy){
         p.noseNotice=true;say('车头结构损坏 '+pc(p.damage.nose)+'%，进站无法修复，请降低车速。',['noseStop']);
       }else if(pit.advised!==lastAdvice&&pit.planned&&!pit.stage&&pit.advised>=0){

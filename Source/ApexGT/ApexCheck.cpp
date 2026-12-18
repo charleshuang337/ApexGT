@@ -148,7 +148,65 @@ void FApexSession::TestStep()
         const auto SetUpService=TEXT("init({quality:2,options:{vehicle:'ferrari',opponents:3,manual:false}});act('W');run(2.7);r.me.s=6601.98;r.time=130;r.me.v=29;r.togglePit();r.cycleTyre();for(let j=0;j<6200&&r.me.pit.stage!=='box';j++)r.step({gas:1,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No service');");
         WheelPanel=ReleaseThrottle=G920.Panel=false;
         G920.Disconnect();WheelRow=0;WheelRadio=0;WheelChoice=0;WheelMenu=BlockWheelB=false;
-        if(Name.StartsWith("stands")||Name.StartsWith("post")||Name.StartsWith("paddock")||Name.StartsWith("club")||Name.StartsWith("faneye")){
+        if(Name.StartsWith("acad")||Name.StartsWith("rimacd")){
+            const bool Closed=Name=="acadgt",Wheel=Name.StartsWith("rimacd");
+            G920.Connected=G920.Armed=Wheel;
+            const int Chapter=Name.EndsWith("grip")?1:Name.EndsWith("ers")?2:Name.EndsWith("aero")?3:Name.EndsWith("tow")?4:
+                Name.EndsWith("damage")?5:Name.EndsWith("data")?6:Name.EndsWith("radio")?7:Name.EndsWith("weather")?8:
+                Name.EndsWith("pit")?9:Name=="acadfilm"?2:Name.EndsWith("nodes")||Closed?4:0;
+            Code+=FString::Printf(TEXT("init({quality:2,introVersion:1,mode:'practice',cam:1,completed:['sight','grip'],options:{vehicle:'%s',track:'%s',minutes:15,opponents:4,weather:'overcast',tuning:{sim:true,shift:true}}});%sact('U');act('K');act('chapter:%d');"),
+                Closed?TEXT("499p"):TEXT("ferrari"),Closed?TEXT("sarthe"):TEXT("spa"),Wheel?TEXT("act('control:wheel');"):TEXT(""),Chapter);
+            if(Name=="acadfilm")Code+=TEXT("act('watch');run(.34);");
+            else if(!Name.EndsWith("nodes")&&!Closed){
+                Code+=TEXT("act('handsOn');const advance=(actions,dt,input={})=>JSON.parse(apexFrame(JSON.stringify({actions,dt,...input})));");
+                if(Name=="acadgrip")Code+=TEXT("advance([],.18,{brake:.83});advance([],.18,{brake:.84});");
+                if(Name.EndsWith("ers"))Code+=TEXT("advance([],.19,{gas:1,boost:true});advance([],.19,{gas:1,boost:true});");
+                if(Name=="acadaero")Code+=TEXT("advance(['H'],.18,{gas:1});advance([],.14,{gas:1});");
+                if(Name=="acadtow")Code+=TEXT("advance([],.18,{gas:.85});advance([],.14,{gas:.83});");
+                if(Name=="acaddamage"||Name.EndsWith("radio"))Code+=TEXT("advance(['T'],.12);");
+                if(Name=="acaddata")Code+=TEXT("advance(['H'],.15);");
+                if(Name=="acadweather")Code+=TEXT("advance(['V'],.13);");
+                if(Name=="acadpit")Code+=TEXT("advance(['V','B'],.2,{gas:.7});for(let i=0;i<320&&r.me.pit.stage!=='box';i++)advance([],.2,{gas:.74});");
+                if(Name.EndsWith("done"))Code+=TEXT("advance(['C'],.1);");
+                if(Name=="acadpause")Code+=TEXT("act('P');");
+            }
+        }else if(Name.StartsWith("stint")||Name.StartsWith("rimstint")){
+            const bool Wheel=Name.StartsWith("rim");
+            G920.Connected=G920.Armed=Wheel;
+            Code+=TEXT("init({introVersion:1,mode:'practice',quality:2,options:{minutes:5,track:'daytona',vehicle:'mustang',number:22,manual:false,weather:'dynamic',pattern:'clearing',tuning:{sim:true}}});");
+            if(Wheel)Code+=TEXT("act('control:wheel');");
+            if(Name.Contains("setup"))Code+=TEXT("act('G');");
+            else if(!Name.Contains("grid")){
+                Code+=TEXT("r.state='running';r.count=0;r.time=278.15;r.lapStart=242;r.me.s=4*4023+2271;r.me.v=57;r.me.rig.ratio=4;r.sectors=[21.452];r.laps=[65.011,59.992,58.734,58.263].map(time=>({time,sectors:[time*.344,time*.64,time]}));r.me.lastLap=58.263;run(.08,.71);");
+                if(Name.Contains("pause"))Code+=TEXT("act('P');");
+                if(Name.Contains("table"))Code+=TEXT("act('Tab');");
+                if(Name.Contains("done"))Code+=TEXT("r.time=299.995;run(.06);");
+                if(Name.Contains("zero"))Code+=TEXT("r.laps=[];r.time=299.995;r.me.s=2341;r.lapStart=0;run(.06);");
+            }
+        }else if(Name.StartsWith("fault")){
+            const bool Front=Name=="faultchip"||Name=="faultbare";
+            Code+=FString::Printf(TEXT("init({introVersion:1,quality:2,options:{opponents:1,laps:4,track:'spa',manual:false,wear:false,tuning:{sim:true}}});r.time=69;r.state='running';r.count=0;const c=r.me,o=r.cars[1];Object.assign(c,{s:1635,v:48,x:0,aim:0,gear:4});c.rig.ratio=4;Object.assign(o,{s:c.s+%d,v:%d,x:0,aim:0});r.collide(c,o);o.s=c.s+220;o.v=64;"),
+                Front?5:-5,Front?22:72);
+            if(Front){
+                Code+=TEXT("run(.187,.12);");
+                if(Name=="faultbare")Code+=TEXT("c.shatter=o.shatter=null;");
+            }else if(Name=="faultrear")Code+=TEXT("run(.145,.52);");
+            else if(Name=="faultservice"){
+                Code+=TEXT("c.s=6602;c.v=27;c.x=c.aim=1.5;c.damage.front=.6;c.damage.nose=.09;act('B');for(let j=0;j<6800&&c.pit.stage!=='box';j++)r.step({gas:.68,steer:0,brake:0});run(12.11,.12);");
+            }else{
+                Code+=TEXT("c.shatter=o.shatter=null;c.mechanical.temp=127.;run(.22);");
+                if(Name=="faulthot")Code+=TEXT("act('H');");
+                if(Name=="faultstop"||Name=="faultdnf")Code+=TEXT("c.mechanical.temp=134;c.mechanical.stress=.99999;run(.69,1);");
+                if(Name=="faultdnf")Code+=TEXT("run(5);");
+            }
+        }else if(Name.StartsWith("rig210")){
+            Code+=TEXT("init({quality:2,introVersion:1,options:{vehicle:'ferrari',manual:true,opponents:0,tuning:{sim:true,trim:2,balance:1,spring:-1,frontP:2,rearP:-2}}});");
+            if(Name.Contains("setup"))Code+=TEXT("act('G');act('Y');act('tune:10:1');");
+            else{
+                Code+=TEXT("r.state='running';r.time=56;r.count=0;Object.assign(r.me,{s:1443,v:75,aim:0,x:0});r.me.rig.ratio=6;for(let j=0;j<100;j++)r.step({gas:0,brake:.73,steer:.054});act('H');");
+                if(Name.Contains("seat"))Code+=TEXT("act('C');");
+            }
+        }else if(Name.StartsWith("stands")||Name.StartsWith("post")||Name.StartsWith("paddock")||Name.StartsWith("club")||Name.StartsWith("faneye")){
             const auto VenueName=Name.Contains("sarthe")?TEXT("sarthe"):Name.Contains("daytona")?TEXT("daytona"):TEXT("spa");
             Code+=FString::Printf(TEXT("init({quality:2,introVersion:1,options:{opponents:0,manual:false,track:'%s',weather:'%s'}});r.state='running';r.count=0;r.time=10;r.me.v=44;r.me.s=%d;"),VenueName,Name.Contains("rain")?TEXT("rain"):TEXT("clear"),Name.Contains("post")?290:Name.Contains("pit")?20:559);
             if(Name.EndsWith("late"))Code+=TEXT("r.time=10.41;");
@@ -373,7 +431,32 @@ void FApexSession::TestStep()
             Sound.OutputTap.Reset();
             Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
             Test.MovieFrames=300;
-            if(Name=="filmradiolobby"){
+            if(Name=="filmlearn"){
+                Code+=TEXT("init({quality:2,mode:'practice',introVersion:1,cam:1,completed:['sight','grip'],options:{minutes:15,manual:false,vehicle:'ferrari',tuning:{sim:true}}});");
+                Test.MovieFrames=780;
+            }else if(Name=="filmtrial"){
+                Code+=TEXT("init({quality:2,mode:'time',introVersion:1,music:{menu:{on:true,song:'parade',volume:38}},options:{track:'daytona',vehicle:'mustang',number:22,manual:false,weather:'clear',tuning:{sim:true}}});");
+                Test.MovieFrames=660;
+            }else if(Name=="filmheat"||Name=="filmrepair"){
+                Code+=TEXT("init({introVersion:1,quality:2,options:{opponents:1,laps:4,track:'spa',manual:false,wear:false,tuning:{sim:true}}});r.time=69;r.state='running';r.count=0;const c=r.me,o=r.cars[1];Object.assign(c,{s:1635,v:48,x:0,aim:0,gear:4});c.rig.ratio=4;Object.assign(o,{s:c.s-5,v:72,x:0,aim:0});r.collide(c,o);o.s=c.s+220;o.v=64;c.shatter=o.shatter=null;");
+                if(Name=="filmheat"){
+                    Code+=TEXT("c.mechanical.temp=128.3;act('H');");
+                    Test.MovieFrames=360;
+                }else{
+                    Code+=TEXT("c.s=6602;c.v=27;c.x=c.aim=1.5;c.damage.front=.6;c.damage.nose=.09;act('B');for(let j=0;j<6800&&c.pit.stage!=='box';j++)r.step({gas:.68,steer:0,brake:0});if(c.pit.stage!=='box'||!c.pit.cooling)throw Error('Service clock');");
+                    Test.MovieFrames=1014;
+                }
+            }else if(Name.StartsWith("filmchassis")){
+                const bool GT=Name=="filmchassisgt";
+                if(Name=="filmchassisboard"){
+                    Code+=TEXT("init({quality:2,introVersion:1,music:{menu:{on:true,song:'parade',volume:44}},options:{tuning:{sim:true}}});act('G');act('Y');");
+                    Test.MovieFrames=360;
+                }else{
+                    Code+=FString::Printf(TEXT("init({mode:'time',quality:2,introVersion:1,cam:%d,music:{race:{on:true,song:'arc',volume:26}},options:{track:'%s',manual:false,weather:'%s',compound:'%s',vehicle:'%s',tuning:{sim:true,spring:%d}}});r.state='running';r.time=24;r.count=0;Object.assign(r.me,{v:%d,s:%d,aim:0,x:0});r.me.rig.ratio=%d;act('H');"),
+                        GT?0:1,GT?TEXT("sarthe"):TEXT("spa"),GT?TEXT("drizzle"):TEXT("clear"),GT?TEXT("inter"):TEXT("medium"),GT?TEXT("499p"):TEXT("ferrari"),GT?-1:0,GT?51:63,GT?2250:1475,GT?4:5);
+                    Test.MovieFrames=480;
+                }
+            }else if(Name=="filmradiolobby"){
                 Code+=TEXT("init({quality:2,introVersion:1,music:{menu:{on:true,song:'parade',volume:47}}});");
                 Test.MovieFrames=420;
             }else if(Name=="filmradiorun"||Name=="filmradiovoice"){
@@ -497,6 +580,7 @@ void FApexSession::TestStep()
             if(Name=="audiomusicmute")Code+=TEXT("act('M');");
             if(Name=="audiomusicoff")Code+=TEXT("act('Backslash');");
         }
+        else if(Name=="audiolesson")Code+=TEXT("init({quality:1,introVersion:1,options:{manual:false,vehicle:'ferrari',opponents:0}});");
         else if(Name.StartsWith("audiopatch")){
             const double Across=Name=="audiopatchleft"?-7.61:Name=="audiopatchright"?7.61:0.;
             Code+=FString::Printf(TEXT("init({mode:'time',options:{manual:true}});r.state='running';r.count=0;r.time=10;Object.assign(r.me,{s:1640,x:%.3f,v:42,gear:4,rpm:7500});run(.01,0);"),Across);
@@ -543,6 +627,10 @@ void FApexSession::TestStep()
         else if(Name=="rainstar")Code+=TEXT("init({options:{weather:'rain',track:'sarthe',vehicle:'499p'}});act('O');run(164);");
         else if(Name=="tune")Code+=TEXT("act('G');act('tuning');act('tune:0:1');act('tune:1:1');");
         else if(Name=="rig")Code+=TEXT("init({options:{tuning:{sim:true,shift:true},manual:false}});act('W');run(4.6);act('E');run(1.4);act('H');");
+        else if(Name=="fulllapovalpractice"){
+            Code+=TEXT("init({quality:1,mode:'practice',introVersion:1,options:{track:'daytona',vehicle:'mustang',number:22,minutes:5,manual:false,wear:true,tuning:{sim:true}}});r.start();run(2.65);");
+            Test.Trace=TEXT("frame,time,s,kmh,delta_ms,wall_ms,rain,water,x,y,z,fov\n");
+        }
         else if(FullLap){
             const bool Oval=Name.Contains("oval"),Long=Name.Contains("long"),Storm=Name.Contains("storm");
             const int Q=Name.Contains("ultra")?2:Name.Contains("lumen")?3:1;
@@ -554,7 +642,12 @@ void FApexSession::TestStep()
         }
         else if(Record){
             Test.Trace=TEXT("frame,dt,actual_s,sim_s,speed_ms,cx,cy,cz,ex,ey,ez,yaw,pitch,roll,hfov,gas,lat,ax,boost\n");
-            if(Name=="motionbank")Code+=TEXT("init({options:{track:'daytona',vehicle:'mustang'}});act('O');run(7);");
+            if(Name.StartsWith("motionrack")){
+                G920.Connected=G920.Armed=true;
+                Code+=FString::Printf(TEXT("init({introVersion:1,mode:'practice',quality:1,controls:{mode:'wheel',wheel:{manual:true,range:360,source:900,feedback:80}},options:{minutes:5,manual:true,track:'spa',weather:'%s',compound:'medium',tuning:{sim:true}}});r.state='running';r.time=60;r.count=0;Object.assign(r.me,{s:1640,v:86,x:0,aim:0,gear:7});r.me.rig.ratio=7;"),
+                    Name.EndsWith("wet")?TEXT("rain"):TEXT("clear"));
+            }
+            else if(Name=="motionbank")Code+=TEXT("init({options:{track:'daytona',vehicle:'mustang'}});act('O');run(7);");
             else if(Name=="motionhill")Code+=TEXT("act('O');run(11);");
             else if(Name=="motionlive")Code+=TEXT("init({options:{opponents:11,manual:false}});act('W');run(2.65);r.cars.forEach((c,i)=>{c.s=1430+i*11;c.v=87});");
             else Code+=TEXT("init({mode:'time',options:{manual:false}});act('W');run(2.65);r.me.s=1450;r.me.v=90;r.time=19;");
@@ -658,6 +751,15 @@ void FApexSession::TestStep()
         return;
     }
     if(FullLap){
+        if(Name=="fulllapovalpractice"){
+            Gas=Num(Car,"v")<68.?1.:0.;
+            Brake=Num(Car,"v")>71.?.2:0.;
+            if(Str(F,"state")=="finished"){
+                const auto Session=Obj(F,"session"),Results=Obj(F,"summary");
+                const bool Good=Yes(Results,"practice")&&Yes(Results,"valid")&&I(Results,"laps")>=4&&Num(Session,"left")==0&&FMath::Abs(Num(F,"t")-300.)<.0001;
+                Test.Report+=FString::Printf(TEXT("%s  continuous practice laps=%d fast=%.4f t=%.3f\n"),Good?TEXT("PASS"):TEXT("FAIL"),I(Results,"laps"),Num(Results,"fast"),Num(F,"t"));
+            }
+        }
         // Accumulate actual elapsed frame times from the start to the finish line.
         // Exclude the stationary warm-up and the podium asset load from the driving sample.
         if(Test.Hold>=58&&Str(F,"state")=="running"){
@@ -687,6 +789,42 @@ void FApexSession::TestStep()
         static const double Pattern[]={.0086,.0135,.0064,.0093,.0186,.0102,.0089,.0124};
         Test.StepSeconds=Name=="motionlive"?World->GetDeltaSeconds():Name=="motion90"?1./90:Pattern[Test.Hold%8];
         Boost=Test.Hold>=89&&Test.Hold<274;
+        if(Name.StartsWith("motionrack")){
+            // A synthetic steering doublet with real input processing and the
+            // shipping car/camera. No physical device is acquired or actuated.
+            if(Test.Hold>2){
+                const auto Signal=Obj(F,"feedback"),Ctrl=Obj(F,"controls");
+                const bool Valid=Signal&&!G920.Device&&!G920.Playing&&!Yes(F,"off")&&Num(Car,"v")>65.&&
+                     Num(Signal,"coefficient")>0.&&Num(Signal,"axisScale")<=.9&&Yes(Obj(F,"options"),"manual")&&Obj(F,"rig");
+                Test.Report+=FString::Printf(TEXT("%s %s %d %.5f %.6f %.6f %.6f %.6f\n"),Valid?TEXT("steering"):TEXT("FAIL"),*Name,Test.Hold,
+                    Num(Ctrl,"degrees"),Num(Signal,"coefficient"),Num(Signal,"axisScale"),Num(Car,"x"),Num(Car,"v"));
+            }
+            const double Pulse=Sat((Test.Hold-80.)/240.);
+            G920.Turn=(2.3/450.)*FMath::Sin(UE_TWO_PI*Pulse)*FMath::Cos(UE_TWO_PI*2.*Pulse);
+        }
+    }
+    if(Name=="audiolesson"){
+        Test.StepSeconds=1./60.;
+        if(Test.Hold==12){Sound.OutputTap.Reset();Pending.Add("U");}
+        if(Test.Hold==60)Pending.Add("chapters");
+        if(Test.Hold==160)Pending.Add("Escape");
+        if(Test.Hold==213){Pending.Add("chapters");Pending.Add("chapter:7");Pending.Add("handsOn");}
+        if(Test.Hold==426){Pending.Add("T");Pending.Add("3");}
+        if(Test.Hold==771)Pending.Add("home");
+        if(Test.Hold==48||Test.Hold==110||Test.Hold==193||Test.Hold==255||Test.Hold==402||Test.Hold==468||Test.Hold==640||Test.Hold==742||Test.Hold==788){
+            const auto Task=Obj(F,"drill");
+            const bool Silent=Test.Hold==110||Test.Hold==402||Test.Hold==742||Test.Hold==788;
+            const bool ExpectMotor=Test.Hold==48||Test.Hold==193;
+            const bool Talk=Sound.VoiceIndex<Sound.Speech.Num();
+            const bool Good=(ExpectMotor?Sound.Level>.95:Sound.Level<.01)&&
+                (Test.Hold==110?Str(F,"ui")=="chapters":Talk!=Silent)&&
+                (Test.Hold!=640||(Talk&&Sound.VoiceIndex>51000))&&
+                (Test.Hold!=742||(Sound.VoiceIndex>60000&&Sound.VoiceIndex==Sound.Speech.Num()&&Yes(Task,"done")))&&
+                (Test.Hold!=468||(Yes(Task,"done")&&Str(F,"state")=="paused"&&Sound.VoiceIndex>9500&&Str(F,"subtitle").Contains(TEXT("胎温"))));
+            Test.Report+=FString::Printf(TEXT("%s  voice lesson frame=%d engine=%.4f play=%d samples=%d\n"),Good?TEXT("PASS"):TEXT("FAIL"),Test.Hold,Sound.Level,int(Talk),Sound.VoiceIndex);
+        }
+        if(++Test.Hold>=807)TakeShot(Name);
+        return;
     }
     if(Name.StartsWith("audiomusic")){
         if(Test.Hold==18){
@@ -776,6 +914,30 @@ void FApexSession::TestStep()
         if(Frame>=0){
             Test.StepSeconds=1./60;
             if(Frame==0){Sound.OutputTap.Reset();Sound.ServiceHead=-1;}
+            if(Name=="filmlearn"){
+                if(Frame==3)Pending.Add("U");
+                if(Frame==106)Pending.Add("K");
+                if(Frame==142||Frame==177)Pending.Add("Down");
+                if(Frame==249)Pending.Add("watch");
+                if(Frame==440)Pending.Add("handsOn");
+                Gas=Frame>=566&&Frame<=704?.94:0.;
+                Boost=Frame>=594&&Frame<676;
+                if(Frame>0)Test.Report+=FString::Printf(TEXT("school %d %s %s %s %.4f\n"),Frame-1,*Str(F,"ui"),*Str(Obj(F,"tutorial"),"stage"),*Str(Obj(F,"drill"),"id"),Num(Obj(F,"drill"),"progress"));
+            }
+            if(Name=="filmtrial"){
+                if(Frame==58)Pending.Add("Tab");
+                if(Frame==139)Pending.Add("G");
+                if(Frame==193||Frame==227)Pending.Add("Left");
+                if(Frame==280)Pending.Add("Enter");
+                if(Frame==343)Pending.Add("start");
+                Gas=Frame>=366?.93:0.;
+                if(Frame>0)Test.Report+=FString::Printf(TEXT("practice %d %s %.3f\n"),Frame-1,*Str(F,"state"),Num(Obj(F,"session"),"left"));
+            }
+            if(Name=="filmheat"||Name=="filmrepair"){
+                Gas=Name=="filmheat"&&Frame<167?.84:0.;
+                if(Frame>0)Test.Report+=FString::Printf(TEXT("thermal %s %d %.4f %.4f %s %.3f\n"),*Name,Frame-1,
+                    Num(Obj(Car,"mechanical"),"temp"),Num(Obj(Car,"mechanical"),"reduction"),*Str(Obj(Car,"pit"),"phase"),Num(Obj(Car,"damage"),"nose"));
+            }
             if(Name.StartsWith("filmwash")){
                 Gas=Frame<149?.92:Frame<215?.475:.18;Brake=Frame>215?.66:0.;
                 if(Frame>0)Test.Report+=FString::Printf(TEXT("water %s %d %.4f %.4f %.4f %.4f %.4f %.4f\n"),*Name,Frame-1,
@@ -785,6 +947,25 @@ void FApexSession::TestStep()
             if(Name.StartsWith("filmvenue")){
                 Gas=.56;
                 if(Frame>0)Test.Report+=FString::Printf(TEXT("venue %s %d %.3f %.3f\n"),*Name,Frame-1,Num(F,"t"),Num(Car,"s"));
+            }
+            if(Name.StartsWith("filmchassis")){
+                if(Name=="filmchassisboard"){
+                    if(Frame==24||Frame==65)Pending.Add("tune:7:1");
+                    if(Frame==116)Pending.Add("tune:8:1");
+                    if(Frame==193)Pending.Add("tune:9:-1");
+                    if(Frame==250)Pending.Add("tune:10:1");
+                    if(Frame==294)Pending.Add("tune:11:-1");
+                }else{
+                    const bool GT=Name=="filmchassisgt";
+                    Gas=GT?.87:Frame<304?1.:Frame>395?.64:0.;
+                    Brake=!GT&&Frame>304&&Frame<395?.79:0.;
+                    if(Frame>0){
+                        const auto Gauge=Obj(F,"rig");
+                        const auto& DataRow=Arr(Car,"sensors");
+                        if(DataRow.Num()==4)
+                            Test.Report+=FString::Printf(TEXT("chassis %s %d %.4f %.4f %.4f %.4f %.4f %.4f\n"),*Name,Frame-1,Num(Car,"v"),Num(Gauge,"frontG"),Num(Gauge,"pitch"),Num(Gauge,"roll"),D(DataRow[0]->AsArray(),0),D(DataRow[0]->AsArray(),1));
+                    }
+                }
             }
             if(Name.StartsWith("filmradio")){
                 if(Name=="filmradiolobby"){
@@ -1087,6 +1268,44 @@ void FApexSession::TestStep()
                 Ready?TEXT("PASS"):TEXT("FAIL"),*Name,EventSite.Count,Road.Count,LastBluePosts,LastCautionPosts);
         }
     }
+    if((Name.StartsWith("acad")||Name.StartsWith("rimacd"))&&Test.Hold==24){
+        const auto Exercise=Obj(F,"drill");
+        const bool Choose=Name.EndsWith("nodes")||Name=="acadgt",Watch=Name=="acadfilm";
+        bool Good=Choose?Str(F,"ui")=="chapters"&&Arr(F,"chapters").Num()==(Name=="acadgt"?9:10):
+            Watch?Str(Obj(F,"tutorial"),"stage")=="ers":Exercise.IsValid()&&!Yes(F,"demo");
+        if(Name.EndsWith("done"))Good&=Yes(Exercise,"done")&&Str(F,"state")=="paused"&&!RimOverlay();
+        if(Name.EndsWith("ers"))Good&=Yes(Car,"boost")&&Num(F,"power")<1.;
+        if(Name=="acadpit")Good&=Str(Car,"stage")=="box";
+        if(Name=="acadenter")Good&=Yes(Exercise,"waiting")&&!Obj(F,"feedback");
+        Test.Report+=FString::Printf(TEXT("%s  %s school step=%d progress=%.4f\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,I(Exercise,"step"),Num(Exercise,"progress"));
+    }
+    if((Name.StartsWith("stint")||Name.StartsWith("rimstint"))&&Test.Hold==24){
+        const auto Session=Obj(F,"session");
+        bool Good=Num(Session,"total")==300&&Arr(F,"cars").Num()==1&&I(F,"laps")==0;
+        if(Name.EndsWith("done")||Name=="stintzero")Good&=Str(F,"state")=="finished"&&Num(Session,"left")==0.&&I(Obj(F,"summary"),"laps")==((Name=="stintzero")?0:4);
+        if(Name.EndsWith("pause"))Good&=Str(F,"state")=="paused"&&Num(Session,"left")>20&&Num(Session,"left")<23;
+        if(Name=="stinttable")Good&=Arr(Session,"log").Num()==4;
+        Test.Report+=FString::Printf(TEXT("%s  %s practice remain=%.4f count=%d\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,Num(Session,"left"),I(Session,"completed"));
+    }
+    if(Name.StartsWith("fault")&&Test.Hold==24){
+        const auto Thermal=Obj(Car,"mechanical");
+        const bool Chips=Name=="faultchip"||Name=="faultrear";
+        const int Count=Debris&&Debris->IsVisible()&&Debris->GetNumSections()?Debris->GetProcMeshSection(0)->ProcVertexBuffer.Num():0;
+        int Pieces=0;
+        for(const auto& Entry:Arr(F,"cars"))Pieces+=Arr(Entry->AsObject(),"shards").Num();
+        bool Good=Chips?Count==Pieces*24&&Arr(Car,"shards").Num()>=6&&Pieces>Arr(Car,"shards").Num():Count==0&&Pieces==0;
+        if(Name=="faulthot")Good&=Num(Thermal,"reduction")>.20&&Num(Thermal,"temp")>118;
+        if(Name=="faultservice")Good&=Str(Obj(Car,"pit"),"phase")=="cooling"&&PitShop.Root&&!PitShop.Root->IsHidden();
+        if(Name=="faultstop"||Name=="faultdnf")Good&=Yes(Thermal,"failed")&&Str(Obj(Car,"crash"),"part")==TEXT("动力单元");
+        Test.Report+=FString::Printf(TEXT("%s  %s component fragments=%d temp=%.2f powerloss=%.2f\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,Count/24,Num(Thermal,"temp"),Num(Thermal,"reduction"));
+    }
+    if(Name.StartsWith("rig210")&&Test.Hold==19){
+        const auto VehicleRig=Obj(F,"rig");
+        const auto& Sensors=Arr(Car,"sensors");
+        const bool Good=Name.Contains("setup")?I(Obj(Obj(F,"draft"),"tuning"),"frontP")==4:
+            Sensors.Num()==4&&D(Sensors[0]->AsArray(),0)>120&&D(Sensors[0]->AsArray(),1)>45&&Num(VehicleRig,"frontG")>0.;
+        Test.Report+=FString::Printf(TEXT("%s  %s pressure roll %.4f aero %.4f\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,Num(VehicleRig,"roll"),Num(VehicleRig,"frontG"));
+    }
     if(Name=="controls")InputCheck();
     if((Name=="sprayleft"||Name=="sprayright")&&Test.Hold==33){
         for(int j=0;j<4;++j){
@@ -1096,7 +1315,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?534:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?620:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -1292,6 +1511,60 @@ void FApexSession::InputCheck()
     case 522:TestValue(!Yes(Obj(F,"music"),"open")&&State=="countdown","wheel leaves music");Tap(EKeys::Backslash);break;
     case 524:TestValue(!Yes(Obj(F,"music"),"on"),"race radio off");Dispatch("home");break;
     case 526:TestValue(Yes(Obj(F,"music"),"on")&&State=="ready","menu channel remained on");Tap(EKeys::Backslash);break;
+    case 528:Tap(EKeys::G);break;
+    case 530:Tap(EKeys::Y);break;
+    case 532:TestValue(U=="tune","extended chassis options");Click(1400,273,"tune:7:1");break;
+    case 534:TestValue(I(Obj(Obj(F,"draft"),"tuning"),"trim")==1,"aerodynamic setup click");Tap(EKeys::Down);break;
+    case 536:TestValue(I(F,"menu")==8,"select aero balance");Tap(EKeys::Right);break;
+    case 538:TestValue(I(Obj(Obj(F,"draft"),"tuning"),"balance")==1,"balance input");Tap(EKeys::Escape);break;
+    case 540:Tap(EKeys::Escape);break;
+    case 542:TestValue(State=="ready"&&U.IsEmpty(),"return after tuning");break;
+    case 544:
+        if(Str(F,"mode")=="race")Tap(EKeys::Tab);
+        if(Str(F,"mode")!="practice")Tap(EKeys::Tab);
+        break;
+    case 546:TestValue(Obj(F,"session")&&Arr(F,"cars").Num()==1&&Str(F,"mode")=="practice","time trial to practice");Tap(EKeys::G);break;
+    case 548:TestValue(U=="setup","practice options");Click(646,205,"option:0:-1");break;
+    case 550:TestValue(I(Obj(F,"draft"),"minutes")==10,"set practice clock");Tap(EKeys::Down);break;
+    case 552:TestValue(I(F,"menu")==3,"no opponents in practice");Tap(EKeys::Enter);break;
+    case 554:TestValue(Num(Obj(F,"session"),"left")==600,"saved practice length");Tap(EKeys::U);break;
+    case 556:TestValue(Obj(F,"tutorial").IsValid(),"school from practice");Click(1274,63,"chapters");break;
+    case 558:TestValue(U=="chapters"&&Arr(F,"chapters").Num()==10,"F1 chapter list");Click(281,356,"chapter:2");break;
+    case 560:TestValue(I(F,"menu")==2,"click ERS node");Click(1350,701,"watch");break;
+    case 562:TestValue(Str(Obj(F,"tutorial"),"stage")=="ers","watch selected ERS lesson");Click(1055,63,"handsOn");break;
+    case 564:TestValue(Yes(Obj(F,"drill"),"waiting")&&!Yes(F,"demo")&&!Obj(F,"feedback"),"start interactive hands-on drill");Tap(EKeys::K);break;
+    case 566:TestValue(U=="chapters"&&I(F,"menu")==2,"current objective remembered");Click(268,246,"chapter:0");break;
+    case 568:Click(872,702,"handsOn");break;
+    case 570:TestValue(Yes(Obj(F,"drill"),"waiting")&&Str(Obj(F,"drill"),"id")=="sight","wait for view action");Tap(EKeys::C);break;
+    case 572:TestValue(Yes(Obj(F,"drill"),"done")&&State=="paused"&&!Obj(F,"summary"),"actual action completes only one goal");Tap(EKeys::Enter);break;
+    case 574:TestValue(Str(Obj(F,"drill"),"id")=="grip","next exercise");Tap(EKeys::P);break;
+    case 576:TestValue(State=="paused","pause interactive lesson");Tap(EKeys::N);break;
+    case 578:TestValue(Yes(Obj(F,"drill"),"waiting")&&State=="running","retry current node");Tap(EKeys::Escape);break;
+    case 580:TestValue(State=="ready"&&Num(Obj(F,"session"),"left")==600,"restore practice after school");Dispatch("start");break;
+    case 582:Tap(EKeys::P);break;
+    case 584:TestValue(State=="paused"&&Obj(F,"session"),"pause timed session");Click(711,711,"sessionFinish");break;
+    case 586:TestValue(State=="finished"&&Yes(Obj(F,"summary"),"practice")&&!Yes(Obj(F,"summary"),"valid"),"zero lap result");Tap(EKeys::N);break;
+    case 588:TestValue(State=="countdown"&&Num(Obj(F,"session"),"left")==600,"restart clock");Dispatch("home");break;
+    case 590:Dispatch("control:wheel");break;
+    case 592:Tap(EKeys::U);break;
+    case 594:G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=64;SampleWheel();break;
+    case 596:TestValue(U=="chapters","G920 VIEW opens school nodes");G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=1;SampleWheel();break;
+    case 598:TestValue(Yes(Obj(F,"drill"),"waiting"),"G920 starts hands-on lesson");G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=8;SampleWheel();break;
+    case 600:TestValue(Yes(Obj(F,"drill"),"done"),"G920 camera completes lesson");G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=256;SampleWheel();break;
+    case 602:TestValue(Yes(Obj(F,"drill"),"waiting"),"G920 LSB retries current lesson");Dispatch("home");break;
+    case 604:Dispatch("start");break;
+    case 606:G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=2048;SampleWheel();break;
+    case 608:TestValue(State!="paused","shifter slot cannot open pause menu");G920.Connected=G920.Armed=true;G920.Held=G920.Pressed=1024;SampleWheel();break;
+    case 610:{
+        G920.Connected=G920.Armed=true;
+        const int Index=WheelCommands().IndexOfByPredicate([](const FRimCommand& Cmd){return Cmd.Action=="sessionFinish";});
+        TestValue(Index>=0&&State=="paused"&&RimOverlay(),"G920 Xbox opens practice menu");
+        if(Index>=0)SelectRimCommand(Index);
+        break;
+    }
+    case 612:TestValue(State=="finished"&&Yes(Obj(F,"summary"),"practice"),"G920 can end practice");Dispatch("home");break;
+    case 614:Dispatch("control:keyboard");break;
+    case 616:TestValue(!Obj(F,"drill")&&!Obj(F,"tutorial")&&State=="ready","academy inputs isolated");break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

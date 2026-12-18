@@ -1,10 +1,12 @@
+import {installSuspension} from '../Simulation/chassis.js';
 // Optional desktop tyre and driveline model. Units SI, forces normalized by sprung mass.
 // No track coordinates or steering targets enter the driveline or the four contact patches.
 const bound=(x,l=0,h=1)=>Math.max(l,Math.min(x,h));
-export const tuneDefaults={sim:false,stick:100,shift:false,bias:58,abs:true,tc:true,rumble:true};
+export const tuneDefaults={sim:false,trim:0,balance:0,spring:0,frontP:0,rearP:0,stick:100,shift:false,bias:58,abs:true,tc:true,rumble:true};
 export function tuneOptions(raw={}){
   const v={...tuneDefaults,...raw};
-  return {sim:!!v.sim,shift:!!v.shift,abs:v.abs!==false,tc:v.tc!==false,rumble:v.rumble!==false,
+  const setup=(n,m)=>bound(Math.round(Number(v[n])||0),-m,m);
+  return {sim:!!v.sim,trim:setup('trim',4),balance:setup('balance',3),spring:setup('spring',2),frontP:setup('frontP',20),rearP:setup('rearP',20),shift:!!v.shift,abs:v.abs!==false,tc:v.tc!==false,rumble:v.rumble!==false,
     bias:bound(Math.round(+v.bias||58),48,68),stick:bound(Math.round(+v.stick||100),55,140)};
 }
 // The classic chassis can use a driver-shifted transmission too. This box
@@ -23,6 +25,7 @@ export function equip(car,v,tune){
   if(!tune.sim){selectShift(car,v,tune.shift);return;}
   car.rig={...tune,ratio:1,cut:0,lockout:0,blip:0,rejected:0,torque:1,clutch:0,
     pedal:0,master:0,rpm:v.idle,disc:[65,65,58,58],absMod:0,tcMod:0};
+  installSuspension(car.rig,v);
 }
 const redSpeed=(v,i)=>i===v.gears.length?(v.category==='f1'?390:v.max*1.052):v.gears[i-1];
 // Shift overlap, transient launch torque and sustained wheel-power gain.
@@ -109,11 +112,11 @@ export function patch(c,t,v,alpha,cap,throttle,distribution,brakeForce,traction,
   const speed=Math.max(0,velocity-c.rate*offset);
   const rolling=t.radius;
   // Force relaxation is defined in distance, with a low-speed limit so restarts remain stable.
-  const distance=v.open?.34:v.body==='prototype'?.41:.56;
+  const distance=(v.open?.34:v.body==='prototype'?.41:.56)/(t.stiffness||1);
   const blend=1-Math.exp(-dt*Math.max(11,speed)/distance);
   t.relax=(t.relax||0)+(alpha-(t.relax||0))*blend;
   const angle=Math.abs(t.relax);
-  const corner=Math.sign(t.relax)*Math.sin(1.47*Math.atan((t.front?12.7:13.6)*angle))*(1-.12*bound((angle-.16)*2.8));
+  const corner=Math.sign(t.relax)*Math.sin(1.47*Math.atan((t.front?12.7:13.6)*angle*(t.stiffness||1)))*(1-.12*bound((angle-.16)*2.8));
   const brakeShare=(t.front?b.bias:100-b.bias)*.005;
   const thermal=b.disc[index],carbon=v.open||v.body==='prototype';
   const fade=1-(carbon?.21:.36)*bound((thermal-(carbon?890:520))/(carbon?320:226));

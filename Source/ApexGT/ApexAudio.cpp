@@ -104,16 +104,23 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const FString State=Str(F,"state");
     const bool Finish=State=="finished";
     const double Film=Num(Obj(F,"climate"),"water"),RainLevel=Num(Obj(F,"climate"),"rain");
-    const bool Active=(State=="running"||State=="countdown"||State=="retiring"||Finish)&&!Yes(F,"muted")&&!Yes(F,"rewind");
-    if(!Active||Yes(F,"reset")){
-        VoiceIndex=Speech.Num();VoicePhase=0;LastCount=-1;Shift=0;Crash=0;
+    const auto Exercise=Obj(F,"drill");
+    const bool Picker=Str(F,"ui")=="chapters";
+    const bool Enabled=!Yes(F,"muted")&&!Yes(F,"rewind");
+    const bool Active=(State=="running"||State=="countdown"||State=="retiring"||Finish)&&Enabled&&!Picker&&!Yes(Exercise,"waiting");
+    // A successful action freezes the car on the same tick that may have
+    // queued an engineer reply. Keep this voice separate from engine gain.
+    const bool Teaching=Exercise&&Enabled&&!Picker&&(State=="running"||Yes(Exercise,"done"));
+    if((!Active&&!Teaching)||Yes(F,"reset")){
+        if(!Picker||!Enabled||Yes(F,"reset")){VoiceIndex=Speech.Num();VoicePhase=0;}
+        LastCount=-1;Shift=0;Crash=0;
         if(Yes(F,"reset")){
             LastGear=-1;ServiceHead=-1;Pulse=0;PreviousHit=0;
-            if(Active&&Motor)Motor->ResetAudio();
+            if((Active||Teaching)&&Motor)Motor->ResetAudio();
         }
     }
     const auto& Words=Arr(F,"voice");
-    if(Active&&Words.Num()){
+    if((Active||Teaching)&&Words.Num()){
         Speech.Reset();VoiceIndex=0;
         Speech.AddZeroed(1750);
         for(const auto& W:Words){
@@ -215,8 +222,10 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     }
     const bool Modern=FieldLoaded&&Profile==0;
     const bool Workshop=FieldLoaded&&Active&&Str(Car,"stage")=="box";
+    const auto Pit=Obj(Car,"pit");
+    const bool FixWing=Workshop&&Yes(Pit,"replacingWing");
+    const int DuctStart=Workshop&&Yes(Pit,"cooling")?(FixWing?499200:124800):-1;
     if(Workshop){
-        const auto Pit=Obj(Car,"pit");
         const int Current=FMath::RoundToInt((Num(Pit,"duration")-Num(Pit,"remain")-Num(Pit,"delay"))*48000.);
         if(Current<0)ServiceHead=-1;
         else if(ServiceHead<0||FMath::Abs(ServiceHead-Current)>5136)ServiceHead=Current;
@@ -320,8 +329,9 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         const double Rival=Surround+FarEngine*(.037*(Sin(OppPhase*Fire)+.55*Sin(OppPhase*2))+
             .26*Play(14,.29+OppSpeed*.0043));
         double RoarCrowd=(Play(11,1)*.75+Play(16,.916)*.62)*Stand*(VoiceIndex<Speech.Num()?.46:1.);
-        const double Tx=VoiceIndex<Speech.Num()?FMath::Tanh(Speech[VoiceIndex]/12800.)*.41:0.;
-        if(VoiceIndex<Speech.Num()&&++VoicePhase==3){++VoiceIndex;VoicePhase=0;}
+        const bool Speaking=!Picker&&VoiceIndex<Speech.Num();
+        const double Tx=Speaking?FMath::Tanh(Speech[VoiceIndex]/12800.)*.41:0.;
+        if(Speaking&&++VoicePhase==3){++VoiceIndex;VoicePhase=0;}
         const double Radio=Tx+.109*Pulse*Sin(Tick*SignalHz);
         Level+=((Active?1.:0.)-Level)*.002;
         const double Dry=(Filter+Low*.22+Rival)*(VoiceIndex<Speech.Num()?.39:1.);
@@ -339,23 +349,29 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
             const double TightenR=ImpactAt(21,P-78720)+.59*ImpactAt(21,int((P-84966)*1.158));
             const double Socket=ImpactAt(22,P-44231)+.85*ImpactAt(22,int((P-67032)*1.106));
             const double Gain=(Cockpit?.24:.43)*(VoiceIndex<Speech.Num()?.58:1.);
-            const double Unbolt=ImpactAt(20,int((P-131520)*1.07))+.75*ImpactAt(22,P-153600);
-            const double Latch=ImpactAt(22,P-411840)+.68*ImpactAt(21,int((P-427200)*1.11));
+            const double Unbolt=FixWing?ImpactAt(20,int((P-131520)*1.07))+.75*ImpactAt(22,P-153600):0.;
+            const double Latch=FixWing?ImpactAt(22,P-411840)+.68*ImpactAt(21,int((P-427200)*1.11)):0.;
             Inward=Gain*(ReleaseL+TightenL+.24*Socket+.48*Unbolt+.32*Latch);
             Outward=Gain*(ReleaseR+TightenR+.24*Socket+.33*Unbolt+.55*Latch);
+            if(DuctStart>=0&&P>=DuctStart){
+                const int C=P-DuctStart;
+                Inward+=Gain*(.46*ImpactAt(22,C-37440)+.36*ImpactAt(22,int((C-135360)*.94)));
+                Outward+=Gain*(.38*ImpactAt(22,int((C-48768)*1.06))+.39*ImpactAt(22,C-148800));
+            }
         }
         if(Workshop)++ServiceHead;
         const double SurfaceGate=Finish?0.:VoiceIndex<Speech.Num()?.38:1.;
-        const double Mid=Dry+Radio;
+        const double Mid=Dry+(Teaching?0.:Radio);
+        const double Guidance=Teaching?Radio:0.;
         // Lower the music only, ahead of the spoken radio samples. Track
         // speed is clocked at 48 kHz even in accelerated lap playback.
-        const bool Talk=VoiceIndex<Speech.Num();
+        const bool Talk=Speaking;
         Duck+=((Talk?.17:1.)-Duck)*(Talk?.0027:.000072);
         const double MusicL=WithMusic?Duck*MusicBed[2*i]:0.;
         const double MusicR=WithMusic?Duck*MusicBed[2*i+1]:0.;
         const double LSide=SurfaceGate*(Surface[0]+Surface[1]*.21),RSide=SurfaceGate*(Surface[1]+Surface[0]*.21);
-        Output[2*i]=int16(FMath::Tanh(MusicL+Level*(Mid+LSide+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
-        Output[2*i+1]=int16(FMath::Tanh(MusicR+Level*(Mid+RSide+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
+        Output[2*i]=int16(FMath::Tanh(MusicL+Guidance+Level*(Mid+LSide+Inward+.21*Outward+Filter*FlyPan-Rival*OppSide+(.07+Stands*.136)*Bounce+RoarCrowd*(1-.38*Side)))*29000);
+        Output[2*i+1]=int16(FMath::Tanh(MusicR+Guidance+Level*(Mid+RSide+Outward+.21*Inward-Filter*FlyPan+Rival*OppSide+(.07+Stands*.136)*Tail+RoarCrowd*(1+.38*Side)))*29000);
         Pulse*=SignalHz>1010?.99979:.99957;
         Shift*=.99948;Crash*=.99975;
     }

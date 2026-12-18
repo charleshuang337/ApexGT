@@ -116,16 +116,16 @@ bool FApexG920::FResponse::Update(double Now,double Strength,double Centre){
     Offset+=(std::clamp(Centre,-.035,.035)-Offset)*(1.-std::exp(-Dt/.016));
     return true;
 }
-void FApexG920::Spring(double Now,double Strength,double Centre){
+void FApexG920::Spring(double Now,double Strength,double Centre,double AxisScale){
     if(!Device||!Feedback||!Device->Effect)return;
-    if(!Response.Update(Now,Armed?Strength:0.,Centre)){
+    if(!Response.Update(Now,Armed&&std::isfinite(AxisScale)?Strength:0.,Centre)){
         if(Playing)Device->Effect->Stop();
         Playing=false;NextForce=0;return;
     }
     if(Now<NextForce)return;
     NextForce=Now+.010;
     auto& C=Device->Condition;
-    C.lPositiveCoefficient=C.lNegativeCoefficient=long(Response.Level*5000.);
+    C.lPositiveCoefficient=C.lNegativeCoefficient=long(Response.Level*std::clamp(AxisScale,.5,.9)*10000.);
     C.lOffset=long(Response.Offset*10000.);
     Playing=SUCCEEDED(Device->Effect->SetParameters(&Device->Params,DIEP_TYPESPECIFICPARAMS|DIEP_START));
     if(!Playing){Device->Effect->Stop();Feedback=false;Response={};}

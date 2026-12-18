@@ -1,0 +1,160 @@
+APEX GT | Chassis • v2.1.0
+In-game UE5 Windows capture with staged controls and simulation states at 60 Hz. Cuts, audio fades and captions added in editing. No outside gameplay footage or commercial music.
+No endorsement by a manufacturer, racing team or championship is implied. Track data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), IGN France and Tomislav Bacinger. Unreal® Engine © 1998–2026 Epic Games, Inc. All rights reserved. Soundtrack edits and synced video are shared under CC BY-SA 4.0. Individual recording terms follow.
+
+Original game capture. Audio edits and field recordings are credited below. The F60 adaptations remain available under CC BY-SA 3.0.
+
+Apex GT / Engine recordings and track ambience
+
+Edited for in-game use. Selected intervals in seconds are given below.
+Edits include mono downmix, resampling, EQ, order tracking, gain control and crossfades.
+Each excerpt remains under its stated license. Images, music and video are not included.
+Audio edits by Apex GT contributors. No endorsement implied.
+
+McLaren P1 - engine and exhaust sound (YouTube M1xuT1ue10c).opus — Alfisti J
+https://commons.wikimedia.org/wiki/File:McLaren_P1_-_engine_and_exhaust_sound_(YouTube_M1xuT1ue10c).opus
+https://creativecommons.org/licenses/by/3.0/
+  idle  51.91–54.0 s
+  torque  54.36–55.64 s
+
+Honda S2000 - engine and exhaust sound (YouTube aTd8viYxxnU).opus — Y Racing
+https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus
+https://creativecommons.org/licenses/by/3.0/
+  clutch  12.77–13.91 s
+  honda  104.4–106.26 s
+  howl  107.1–109.27 s
+
+Jaguar F-Type R - engine and exhaust sound (YouTube Z31qQ7ptmsA).opus — Supercars of London
+https://commons.wikimedia.org/wiki/File:Jaguar_F-Type_R_-_engine_and_exhaust_sound_(YouTube_Z31qQ7ptmsA).opus
+https://creativecommons.org/licenses/by/3.0/
+  jag  153.12–154.84 s
+
+Ferrari FF - engine and exhaust sound (YouTube XEd7UY4MXeI).opus — MDS Sportcar
+https://commons.wikimedia.org/wiki/File:Ferrari_FF_-_engine_and_exhaust_sound_(YouTube_XEd7UY4MXeI).opus
+https://creativecommons.org/licenses/by/3.0/
+  rev12  34.1–35.77 s
+  twelve  38.06–39.02 s
+
+Ferrari 458 Speciale with Novitec exhaust - engine and exhaust sound (YouTube qlNhpCLAJR4).opus — Supercars67
+https://commons.wikimedia.org/wiki/File:Ferrari_458_Speciale_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_qlNhpCLAJR4).opus
+https://creativecommons.org/licenses/by/3.0/
+  cuda  14.36–15.95 s
+  pulse  71.84–73.78 s
+  shout  10.36–11.64 s
+
+Crowd Cheer — FoolBoyMedia
+https://slapalert.com/sounds/crowd-cheer
+https://creativecommons.org/publicdomain/zero/1.0/
+  crowd  0.08–4.1 s
+
+Ferrari F60 (2009).ogg — Edvvc
+https://commons.wikimedia.org/wiki/File:Ferrari_F60_(2009).ogg
+https://creativecommons.org/licenses/by-sa/3.0/
+  formula  5.012–5.788 s
+  paddock  6.04–6.73 s
+  flyby  7.09–7.93 s
+
+
+Apex GT / Race ambience and pneumatic tool sounds
+
+Separate edits from Wikimedia Commons recordings, downmixed, trimmed, equalized,
+denoised and gain adjusted by Apex GT contributors. Engine loops use crossfades
+and the harmonic layer also uses pitch stabilization. Only audio is included.
+Each of these sound edits is available under CC BY-SA 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+2021 Russian Grand Prix - start for warm-up.webm — rubin16
+https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  grid.wav   0.11 – 4.69 s   pack at low speed
+  pack.wav   9.18 – 12.54 s   accelerating traffic
+  hybrid.wav   12.64 – 15.414 s   engine harmonic layer
+
+Red Bull Racing Pit Stop Practice.webm — ProtoplasmaKid
+https://commons.wikimedia.org/wiki/File:Red_Bull_Racing_Pit_Stop_Practice.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  remove.wav   20.942 – 21.684 s   release and spin out
+  fasten.wav   21.746 – 22.644 s   second wheel-tool transient
+  snap.wav   29.69 – 29.984 s   short impact
+
+
+Apex GT / Road, tyre and weather recordings
+
+BigSoundBank • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts resampled, level matched, filtered and crossfaded for real-time mix. The gravel recording is from a bicycle. Grass is a wind texture. The two car recordings were made inside a vehicle. These are sound-design layers.
+
+shingle.wav  1.91–10.690 s   380–10700 Hz
+https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html
+Original SHA256  369a0502df6ddd49b4ac458d5a5965cb768d640e87109ab5367a68e4e6561a8f
+
+brush.wav  16.91–26.360 s   360–7250 Hz
+https://bigsoundbank.com/wind-in-tall-grass-s0908.html
+Original SHA256  153ec87a4b9889efa6c7fa3c9f7115d24a234f25d3178de0056d8cf7f30cd6c1
+
+screech.wav  4.585–5.885 s   530–5480 Hz
+https://bigsoundbank.com/screeching-tires-4-s2371.html
+Original SHA256  6648d208986d24fb5272710949422ee8c02bd868616a5759cd3f62d4c5ee6b07
+
+glass-rain.wav  12.02–25.220 s   195–8100 Hz
+https://bigsoundbank.com/rain-on-car-windshield-s1295.html
+Original SHA256  f40678cf909f21200e746478021b3be75a7e2a9aa88b0b6c279ce89dc012a42e
+
+roof-rain.wav  24.51–37.250 s   146–6640 Hz
+https://bigsoundbank.com/big-rain-on-car-roof-s1294.html
+Original SHA256  ff9e12b1e04a5f6dce2030bd659d2eda8fc8db91693fd72bf18b899d4177dca1
+
+splash.wav  8.46–18.560 s   670–11320 Hz
+https://bigsoundbank.com/rain-on-puddle-s1290.html
+Original SHA256  412c59465f8b2c1e0d6f5d44b5a38d3b916347d2de2f38f4c2c360cf6788c06c
+
+
+APEX GT PC    |    Spectators and track personnel
+
+Head, neck and hand geometry is derived from selected CC0 regions of the MakeHuman hm08 base mesh.
+Authors at release: Data Collection AB, Joel Palmius, Jonas Hauquier, 2020.
+Original asset: https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+Git blob SHA-1: d26635e9326e3cca30778fd7b9c00062b03cce09
+CC0 dedication: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation by APEX GT: extraction of the head, neck and left hand, retopology by reduction, proportions, new shading and vertex colours, face details, hair, headgear and instanced poses.
+The remaining clothing, seats, equipment and spectator movement are made for the PC game. No affiliation or endorsement is implied.
+
+
+APEX GT   /   原创音乐
+
+主菜单
+  晨雾发车  /  列阵时刻  /  最后一盏灯
+
+车载电台
+  霓虹线       弧光  /  沿海雷达
+  脉冲         隧道回声  /  燃点
+  极速频率     复合弯  /  零点信号
+  车库现场     锻造红线  /  云影公路
+
+These eleven instrumental pieces were composed, sequenced, synthesized and mixed for this project.
+All pitched and percussion sounds were generated mathematically. No recorded music, commercial radio streams,
+third-party instrument samples, artist performances or music from other games are included in these tracks.
+The game mixes these original tracks separately from engine, track and radio effects. See the other notices
+in the Credits directory for the licenses of those independent sound effects.
+
+Stereo Ogg Vorbis, 48 kHz. Track timing and SHA-256 checksums are kept in Drive/Music/program.json.
+
+
+APEX GT · Spa-Francorchamps · Ardennes environment
+Terrain and vegetation distribution based on Service public de Wallonie (SPW).
+Both datasets are used under CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+1. Service public de Wallonie (SPW) – Relief de la Wallonie – Modèle Numérique de Terrain (MNT) 2021-2022 (2024-01-23)
+https://geodata.wallonie.be/id/a004e570-99d6-4fe5-b83d-49b774409278
+https://geoportail.wallonie.be/catalogue/a004e570-99d6-4fe5-b83d-49b774409278.html
+2. Service public de Wallonie (SPW) – Orthophotos 2024 (2026-01-15)
+https://geodata.wallonie.be/id/a12b5915-e56e-4827-8e4c-1f774934a2b1
+https://geoportail.wallonie.be/catalogue/a12b5915-e56e-4827-8e4c-1f774934a2b1.html
+
+Changes by the APEX GT project
+The terrain uses the height classes in SPW's Lambert 2008 relief map, checked against sampled elevations. The published 50 cm relief model is derived from LiDAR. The game uses a smoothed 6 m landscape grid reconstructed from the display bands, separate from the existing racing surface. The track is not a laser-scanned replica.
+We sampled red and near-infrared channels of the 2024 B8 orthophoto coverage, classified tree cover and clearings, transformed both layers to the simulation and graded the racing corridor, grandstands and pit areas. The foliage and buildings are artist approximations. No endorsement or official affiliation is implied.
+
+中文说明
+斯帕外围地形和林地分布参考瓦隆大区公共服务部门（SPW）开放数据。高程从 2021–2022 地形分级图估算，林地覆盖根据 2024 年正射影像红光和近红外波段计算。使用 6 米场外网格，保留游戏既有赛道起伏、维修区和护墙边界。建筑、植被、赛道和赛车均为游戏模拟。

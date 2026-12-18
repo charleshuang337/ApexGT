@@ -138,5 +138,45 @@
     "sha256": "daae549c8982dfb30ef89812d034b302e1f63cee3225f345603b68ae485790f3",
     "exe": "b8a2a5d326088678e5c5ffebaf50e5dd913d67c320f457bf94fd2fe933e8cb54",
     "files": 58
+  },
+  {
+    "version": "v1.8.1",
+    "title": "进站和方向盘反馈",
+    "tag": "v1.8.1",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip",
+    "bytes": 1133997470,
+    "sha256": "7c8e059a3e400192d542cf6adf6c189784cb4bc9ef57ee9c4f900b57c2f7b038",
+    "exe": "a7d10761c574a65577521a59418eae63e36762492b1e2dec2c70273032f16aee",
+    "files": 58
+  },
+  {
+    "version": "v1.9.0",
+    "title": "赛场与看台",
+    "tag": "archive-win64-02",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.9.0-Win64.zip",
+    "bytes": 1163722177,
+    "sha256": "3830742e715d57af9f6295a7781a7d6b4b0bd59974d76b440675bca1599277b2",
+    "exe": "a28a3fbc53a5e1fa2ac284b0575c316bdd2cbe731699e51136691798e10e3237",
+    "files": 59
+  },
+  {
+    "version": "v2.0.0",
+    "title": "视听与界面",
+    "tag": "v2.0.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.0.0/ApexGT-v2.0.0-Win64.zip",
+    "bytes": 1200293051,
+    "sha256": "131910486659f17683cbe8392723c8d6f8cf57b6c2d3da48d63fb2647a06f7aa",
+    "exe": "73bdacce39cf088991b073a6772fb2d84c51b0f1c86f61ac606ded5d013a130c",
+    "files": 60
+  },
+  {
+    "version": "v2.1.0",
+    "title": "驾驶反馈",
+    "tag": "archive-win64-02",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v2.1.0-Win64.zip",
+    "bytes": 1200298595,
+    "sha256": "83d3635af7fc2804159757b972be91ef608269832bf42d7a6190f735107e39d8",
+    "exe": "6e6e889f548587c489ab742805e6e7b900fd7cd124d70afa812386e1e74f4010",
+    "files": 60
   }
 ]

@@ -5,6 +5,9 @@ const stateKeys=['time','rank','max','impact','lastHit','brakingFor','recoveries
 // four wheels, pit, brakes, climate, radio and passage history after rewinding.
 function snapshotCar(c){
  const d={...c,wheels:c.wheels.map(w=>({...w})),damage:{...c.damage},pit:{...c.pit}};
+ if(c.shatter)d.shatter={...c.shatter};
+ if(c.mechanical)d.mechanical={...c.mechanical};
+ if(c.goal)d.goal={...c.goal};
  if(c.box)d.box={...c.box};
  if(c.rig)d.rig={...c.rig,disc:c.rig.disc.slice()};
  if(c.passage)d.passage={...c.passage,marks:c.passage.marks.slice()};

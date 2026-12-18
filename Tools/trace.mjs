@@ -7,7 +7,9 @@ const mode=process.argv[2]||'after',report=[];
 const rms=a=>Math.sqrt(a.reduce((s,t)=>s+t*t,0)/a.length);
 const percentile=(a,k)=>a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*k)];
 const failures=[];
-for(const name of ['motion','motion90','motionbank','motionhill','motionlive']){
+const charts=['motion','motion90','motionbank','motionhill','motionlive'];
+if(process.argv.includes('--wheel'))charts.push('motionrack','motionrackwet');
+for(const name of charts){
   const file=name+'.csv';
   if(!existsSync(file))throw Error('No trace for '+name);
   const save=name+'-'+mode+'.csv';

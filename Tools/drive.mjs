@@ -1,21 +1,24 @@
+import {scatter} from '../Simulation/failures.js';
 import {initDeck,saveDeck,deckAction,deckView} from '../Simulation/music.js';
 import {controllerSettings,setControl,axisSample} from '../Simulation/control-profiles.js';
 import {grip,wheelButton,driverTick} from '../Simulation/driver-gestures.js';
 import viewpoints from '../Simulation/cameras.json' with {type:'json'};
 import {finishRunout,sceneCount,openMoment,takeControl,directedInputs,advanceMoment,momentView} from '../Simulation/moments.js';
 import {steeringFeel} from '../Simulation/steering-feel.js';
-import {beginCoach,coachTick,coachView,rimVoice} from '../Simulation/coach.js';
+import {positionLesson,sampleGoal,goalView,goalSummary} from '../Simulation/academy.js';
+import {coachTopics,beginCoach,coachTick,coachView,rimVoice} from '../Simulation/coach.js';
 import clips from '../Content/Drive/voice.json' with {type:'json'};
 // This is the pure simulation adapter used by ApexGT, the desktop HUD and the offline test runner.
 // JSON is only used for one input sample and one visual snapshot per rendered frame.
 import {tuneOptions,equip,gearRequest,selectShift} from './dynamics.mjs';
-import {Race,STEP,START,optionsFor,levels,gapTo} from '../Simulation/race.js';
+import {practiceMinutes,Race,STEP,START,optionsFor,levels,gapTo} from '../Simulation/race.js';
 import {spec,entries,vehicles,series,drivers} from '../Simulation/vehicles.js';
 import {startsWet,skyLabel,rainfall,fixedRain,recommendedWet} from '../Simulation/conditions.js';
 import {tyres,gripLoss,paceBand,paceGrip,frontEfficiency,AERO} from '../Simulation/physics.js';
 import {mod,clamp,frame,vehicleFrame,LEN,point,corners,circuit,circuits} from '../Simulation/track.js';
-import {racingLine,guideScale,guideColor} from '../Simulation/sprint.js';
-import {starGuide} from '../Simulation/optimal.js';
+import {advanceClimate,applyClimate} from '../Simulation/conditions.js';
+import {offset,racingLine,guideScale,guideColor} from '../Simulation/sprint.js';
+import {starGuide,followStar} from '../Simulation/optimal.js';
 import {pitEntry} from '../Simulation/pit.js';
 import {teamRadio,call} from '../Simulation/radio.js';
 
@@ -28,7 +31,7 @@ globalThis.structuredClone??=function clone(x){
   const y={};for(const k in x)y[k]=clone(x[k]);return y;
 };
 const settings=['laps','opponents','level','compound','manual','wear','damage','tow','dirty','line','weather','pattern','light'];
-const tuneKeys=['sim','shift','abs','tc','bias','stick','rumble'];
+const tuneKeys=['sim','shift','abs','tc','bias','stick','rumble','trim','balance','spring','frontP','rearP'];
 const groups=Object.keys(series),tracks=Object.keys(circuits);
 const rot=(a,k,d)=>a[(a.indexOf(k)+a.length+d)%a.length];
 const cycle=(a,k,d)=>a[(k+d+a.length)%a.length];
@@ -42,11 +45,13 @@ let lineKey='',guide,changed=true,showLine=true,lesson=1;
 let previous=null,trackside=false,handsView=false;
 const saveKey=()=>(race.me.weather==='drizzle'?'drizzle/':race.me.weather==='rain'?'wet/':race.climate.dynamic?'dynamic/'+race.climate.pattern+'/':'')+(race.me.rig?'pro/':'')+race.mode+'/'+circuit.id+'/'+(spec(race.me).category==='f1'?'f1':race.me.vehicle);
 let introVersion=0,coach=null,homeIndex=0,moment=null;
+let academy=null,drill=null,learnedSet=new Set();
 const tiles=['start','J','K','weatherMenu','G','mode','L','O','U'];
 function init(p={},startup=false){
   if(!p||typeof p!=='object')p={};
   introVersion=p.introVersion===1?1:0;coach=null;moment=null;
-  mode=p.mode==='time'?'time':'race';
+  academy=drill=null;learnedSet=new Set(Array.isArray(p.completed)?p.completed.filter(x=>typeof x==='string'&&x.length<=10).slice(0,10):[]);
+  mode=['practice','time'].includes(p.mode)?p.mode:'race';
   cam=[0,1,2,3,4,5].includes(p.cam)?p.cam:0;
   quality=[0,1,2,3].includes(p.quality)?p.quality:1;
   muted=!!p.muted;deck=initDeck(p.music);
@@ -63,7 +68,7 @@ function applyScheme(options){
   options.tuning={...options.tuning,shift:!!curr.shift};
 }
 function changeControl(k,d){
-  if(moment||race.demo||!['ready','paused'].includes(race.state))return;
+  if(drill||moment||race.demo||!['ready','paused'].includes(race.state))return;
   if(['scheme','wheel','keyboard'].includes(k))firstWheel=false;
   setControl(controls,k,d);applyScheme(race.options);applyScheme(draft);
   selectShift(race.me,spec(race.me),race.options.tuning.shift);
@@ -109,7 +114,9 @@ function selectClimate(k,v){
 function config(i,d){
   menu=i;
   const k=settings[i],a=draft[k];
-  if(i<2)draft[k]=clamp(a+d,i===0?1:0,i===0?20:11);
+  if(mode==='practice'&&i===0)draft.minutes=rot(practiceMinutes,draft.minutes,d);
+  else if(mode==='practice'&&(i===1||i===2))return;
+  else if(i<2)draft[k]=clamp(a+d,i===0?1:0,i===0?20:11);
   else if(i===2||i===3)draft[k]=rot(Object.keys(i===2?levels:tyres),a,d);
   else if(k==='weather'||k==='pattern'){
     selectClimate(k,rot(k==='weather'?['clear','overcast','drizzle','rain','dynamic']:['shower','front','clearing'],a,d));
@@ -121,13 +128,66 @@ function config(i,d){
 function back(){
   ui='';draft={...race.options,tuning:{...race.options.tuning}};numBuffer='';radio=false;homeIndex=0;
 }
-function guidedLap(){
-  introVersion=1;save=true;reset('star');race.start();
+function school(){
+  if(!academy)academy={home:{mode,cam,options:race.options},topics:coachTopics(race.me),index:0};
+  return academy;
+}
+function leaveSchool(){
+  const home=academy.home;
+  academy=drill=coach=null;mode=home.mode;cam=home.cam;
+  reset(mode,home.options);
+}
+function selectChapter(){
+  const a=school();
+  a.parent=ui;a.parentMenu=menu;
+  menu=a.index=Math.max(0,coach?.index??a.index);ui='chapters';
+  radio=false;voice=[];subtitle='';until=-1;acc=0;
+}
+function guidedLap(index=0){
+  const a=school();
+  introVersion=1;save=true;coach=drill=null;cam=a.home.cam;
+  reset('star',a.home.options);race.start();
   coach=beginCoach(race,cam);rate=coach.rate;
+  a.index=clamp(index,0,a.topics.length-1);
+  if(a.index){
+    const jump=coach.length*coach.cue[a.index]/coach.cue.at(-1)+.015;
+    race.time=jump;
+    if(race.me.weather==='dynamic')race.me.starElapsed=race.me.starClock=jump;
+    if(race.climate.dynamic){
+      advanceClimate(race.climate,jump,[],offset);
+      applyClimate(race.me,race.climate);
+    }
+    followStar(race.me,jump);
+    if(race.climate.dynamic)applyClimate(race.me,race.climate);
+    race.sectors=circuit.splits.filter(x=>x<=race.me.s&&x<LEN).map(()=>0);
+  }
+}
+function handsOn(index=0){
+  const a=school();
+  a.index=clamp(index,0,a.topics.length-1);
+  const id=a.topics[a.index][0],o=a.home.options;
+  introVersion=1;save=true;coach=null;cam=a.home.cam;
+  reset(id==='tow'?'race':'time',{...o,laps:3,opponents:id==='tow'?1:0,
+    manual:false,tow:true,damage:true,wear:false,compound:'medium',
+    line:'all',weather:id==='weather'?'drizzle':'clear',tuning:{...o.tuning,shift:false}});
+  positionLesson(race,id);
+  drill={...a,initialCam:cam};voice=['drill_'+id];
+}
+function chapterInput(key,n,d){
+  const count=academy.topics.length;
+  if(['Left','Right','Up','Down'].includes(key))menu=(menu+count+d)%count;
+  if(key==='chapter'&&Number.isInteger(n))menu=clamp(n,0,count-1);
+  if(key==='Escape'||key==='back'||key==='K'){
+    ui=academy.parent;menu=academy.parentMenu;
+    if(ui==='welcome')academy=null;
+  }
+  if(key==='home')leaveSchool();
+  else if(key==='handsOn'||key==='Enter')handsOn(menu);
+  else if(key==='SpaceBar'||key==='watch')guidedLap(menu);
 }
 function learningInput(key){
-  if(key==='Escape'||key==='home'||key==='back'||key==='U'){reset();return}
-  if(key==='practice'||key==='Enter'){reset();race.start();return}
+  if(key==='Escape'||key==='home'||key==='back'||key==='U'){leaveSchool();return}
+  if(key==='practice'||key==='Enter'){handsOn(Math.max(0,coach.index));return}
   if(key==='P'){race.pause();return}
   if(key==='C')cam=cam>=3?0:(cam+1)%3;
   else if(key==='F4')cam=cam===3?4:cam===4?0:3;
@@ -190,16 +250,39 @@ function act(a){
   }
   if(moment||ui==='moments')return momentInput(key,n,d);
   if(key==='F7'&&!ui&&race.state==='ready'){ui='moments';menu=0;return}
+  if(ui==='chapters')return chapterInput(key,n,d);
+  if(ui==='welcome'||ui==='learned'||coach||drill){
+    if(key==='chapters'||key==='K'){selectChapter();return}
+    if(key==='handsOn'){handsOn(ui==='learned'?0:Math.max(0,coach?.index??0));return}
+  }
+  if(drill){
+    const g=race.me.goal;
+    if(key==='home'||cancel&&!radio&&!table){leaveSchool();return}
+    if(key==='N'){handsOn(drill.index);return}
+    if(key==='SpaceBar'&&g.done){guidedLap(drill.index);return}
+    if(g.done){
+      if(enter||key==='next'){
+        if(drill.index+1<drill.topics.length)handsOn(drill.index+1);
+        else leaveSchool();
+      }
+      return;
+    }
+    if(enter&&(race.me.retired||race.state==='finished')){handsOn(drill.index);return}
+    if(race.state==='running'&&['C','F4','H','T','I','V','B'].includes(key))g.wait=false;
+    if(key==='3'&&radio&&race.state==='running')g.asked=true;
+  }
   if(ui==='welcome'){
+    if(key==='SpaceBar'){handsOn();return}
     if(left||up||right||down)menu=1-menu;
     if(key==='learn'||key==='U'||enter&&menu===0)guidedLap();
     else if(cancel||key==='skip'||enter&&menu===1){introVersion=1;save=true;back()}
     return;
   }
   if(ui==='learned'){
-    if(enter||key==='practice'){reset();race.start()}
+    if(key==='SpaceBar'){guidedLap();return}
+    if(enter||key==='practice'){handsOn()}
     else if(key==='U'||key==='learn')guidedLap();
-    else if(cancel||key==='home')reset();
+    else if(cancel||key==='home')leaveSchool();
     return;
   }
   if(coach)return learningInput(key);
@@ -210,8 +293,9 @@ function act(a){
     if(key==='tune'||left||right||key==='SpaceBar'){
       if(key==='tune')menu=clamp(n,0,tuneKeys.length-1);
       const k=tuneKeys[menu],v=draft.tuning;
-      if(k==='bias'||k==='stick'){
-        v[k]+=(k==='bias'?1:5)*(key==='tune'?Number(param):d);
+      if(k==='bias'||k==='stick'||menu>=7){
+        const step=k==='stick'?5:k==='frontP'||k==='rearP'?2:1;
+        v[k]=(v[k]||0)+step*(key==='tune'?Number(param):d);
       }else v[k]=!v[k];
       draft.tuning=tuneOptions(v);
     }
@@ -251,7 +335,8 @@ function act(a){
       if(key==='pattern'&&['shower','front','clearing'].includes(val)){
         draft.weather='dynamic';selectClimate('pattern',val);menu=11;return;
       }
-      if(up||down){const n=settings.length;menu=(menu+d+n)%n;if(menu===11&&draft.weather!=='dynamic')menu=(menu+d+n)%n;}
+      if(up||down){const n=settings.length;menu=(menu+d+n)%n;if(menu===11&&draft.weather!=='dynamic')menu=(menu+d+n)%n;
+        if(mode==='practice'&&(menu===1||menu===2))menu=d<0?0:3;}
       else if(left||right||key==='SpaceBar')config(menu,d);
       else if(key==='option'&&n>=0&&n<settings.length)config(n,Number(param)||1);
     }else if(ui==='lesson'){
@@ -271,6 +356,9 @@ function act(a){
   if(key==='F4'){trackside=false;cam=cam===3?4:cam===4?0:3;save=true;return}
   if(key==='C'){if(trackside){trackside=false;return;}cam=cam>=3?0:(cam+1)%3;save=true;return}
   if((cancel&&['finished','retired'].includes(race.state))||key==='home'||key==='back'){reset();return}
+  if(race.practice&&(key==='sessionFinish'||key==='End'&&race.state==='paused')){
+    race.finishPractice();tele=radio=table=false;return;
+  }
   if(key==='N'){reset(race.mode);race.start();return}
   if(race.state==='ready'){
     if(left||right||down){homeIndex=(homeIndex+d+tiles.length)%tiles.length;return}
@@ -281,7 +369,7 @@ function act(a){
     if(key==='K'||key==='G'||key==='J'){
       ui=({K:'track',G:'setup',J:'garage'})[key];menu=0;draft={...race.options,tuning:{...race.options.tuning}};return;
     }
-    if(key==='mode'||key==='Tab'){mode=mode==='race'?'time':'race';save=true;reset();return}
+    if(key==='mode'||key==='Tab'){mode=rot(['race','time','practice'],mode,1);save=true;reset();return}
     if(key==='O'||key==='L'){reset(key==='O'?'star':'demo');race.start();return}
     if(enter||key==='start'||key==='W'||up){race.start();return}
     return;
@@ -329,9 +417,13 @@ function endRace(){
   if(summary||race.state!=='finished')return;
   const timed=race.laps.slice(race.startOffset?1:0);
   const best=timed.length?timed.reduce((a,b)=>a.time<b.time?a:b):race.laps[0];
-  if(!best)return;
+  if(!best){
+    if(race.practice)summary={practice:true,laps:0,fast:0,valid:false,sectors:[],log:[],podium:[]};
+    return;
+  }
   const times=[0,...best.sectors];
   summary={pending:!!race.results,fast:best.time,valid:!!timed.length,sectors:times.slice(1).map((t,i)=>t-times[i]),podium:race.podium};
+  if(race.practice)Object.assign(summary,{practice:true,laps:timed.length,log:timed.slice(-8).map((t,i)=>[i+Math.max(1,timed.length-7),t.time])});
   const k=saveKey();
   if(!race.demo&&timed.length&&(!record[k]||best.time<record[k])){
     recordSet=true;record[k]=best.time;save=true;
@@ -407,14 +499,19 @@ function renderCar(c,packed=false){
   const visible=!c.id||(beyond<375&&d<600&&d>-350&&(!c.retired||c.retired.elapsed<4.8));
   const base={id:c.id,water:c.water||0,film:c.film||0,flow:c.flow||0,vehicle:c.vehicle,number:c.number,s:c.s,x:c.x,gap:d,stage:c.pit.stage,visible,finish:c.finish};
   if(c.retired)base.retired=true;
+  if(c.shatter&&visible){
+    base.shatter=c.shatter;
+    base.shards=scatter(c.shatter);
+  }
+  if(!c.id)base.mechanical=c.mechanical;
   if(!visible)return base;
   const p=vehicleFrame(beyond?{...c,s:c.s+beyond}:c);
   const rolling=(race.state==='running'||race.state==='retiring'||race.state==='countdown')&&!race.history.active;
-  const frontG=AERO*c.v*c.v*spec(c).aero*.454*frontEfficiency(c)*(1-(c.rig&&c.aero ? .18*c.aero:0))/9.81;
+  const frontG=c.rig?c.rig.frontG:AERO*c.v*c.v*spec(c).aero*.454*frontEfficiency(c)*(1-(c.rig&&c.aero ? .18*c.aero:0))/9.81;
   if(packed&&c.id>0&&c.id<=11)return sendRival(c,p,base,rolling,frontG);
   const wheels=c.wheels.map((w,i)=>[wheelAngle(c,w,i),w.wear,w.damage,w.temp,w.usage,w.surface,w.load,w.slip,+w.flat,c.id?0:gripLoss(tyres[c.compound],w),+!!w.locked,w.water??c.water??0,w.onRoadX??c.x,w.onRoadS??c.s,angularVelocity(c,w,rolling),compression(c,w,i)]);
   return {...base,frontG,xyz:[-p.z*100,p.x*100,p.y*100+.8],pose:[Math.atan2(p.dx,-p.dz),Math.atan(p.grade),p.bank,c.yaw],
-    wheels,handwheel:c.handwheel??undefined,compound:c.compound,aero:c.aero||0,v:c.v,brake:c.brake,angle:c.angle,acc:c.acc,lat:c.latAcc,damage:c.damage,
+    wheels,sensors:c.rig&&tele?c.wheels.map(t=>[t.pressure||0,t.core??t.temp,t.travel||0,t.targetPressure||0,t.mu||0]):undefined,handwheel:c.handwheel??undefined,compound:c.compound,aero:c.aero||0,v:c.v,brake:c.brake,angle:c.angle,acc:c.acc,lat:c.latAcc,damage:c.damage,
     pit:c.pit,crash:c.retired||false,boost:c.boost};
 }
 function broadcast(car){
@@ -472,7 +569,8 @@ function tick(msg){
   rim=!!data.wheelConnected&&controls.mode==='wheel';
   const axis=axisSample(controls,spec(race.me),data.wheel);
   const wheel=controls.mode==='wheel'&&Number.isFinite(data.wheel)&&!steer;
-  if(!ui&&['running','countdown','retiring'].includes(race.state)){
+  if(drill&&!ui&&race.state==='running'&&(gas>.05||brake>.05||Math.abs(steer)>.07||wheel&&Math.abs(axis.applied)>.07||boost))race.me.goal.wait=false;
+  if(!ui&&!race.me.goal?.wait&&['running','countdown','retiring'].includes(race.state)){
     acc+=clamp(dt,0,.2)*(race.demo&&!rewind?rate:1);
     const input={gas,brake,steer:wheel?axis.applied:steer,wheel,
       handwheel:axis.applied*axis.range*Math.PI/360,boost,clutch:clamp(data.clutch||0),rewind:!moment&&rewind};
@@ -484,6 +582,13 @@ function tick(msg){
       if(race.state==='running'&&!race.history.active){
         const c=race.me;
         driverTick(c,race.time,before,spec(c).manualERS&&(race.demo?c.boost||coach&&boost:command.boost));
+        if(drill){
+          const g=c.goal;
+          sampleGoal(race,g,command,STEP,tele,radio,cam,drill.initialCam);
+          if(g.done){
+            learnedSet.add(g.stage);save=true;race.pause();previous=null;acc=0;break;
+          }
+        }
       }
       if(moment){
         const ended=advanceMoment(moment,race);
@@ -492,24 +597,29 @@ function tick(msg){
       }
     }
   }
-  if(!moment)endRace();
+  if(!moment&&!drill)endRace();
   if(race.time>=until&&!voice.length)subtitle='';
-  if(coach){
+  if(coach&&ui!=='chapters'){
     if(race.state==='finished')ui='learned';
     else if(race.state==='running')coachTick(coach,race,word=>{
       radio=tele=false;subtitle='';until=-1;voice=[rim&&rimVoice[word]||word];
     });
-  }else if(!moment)engineer.update();
+  }else if(!moment&&!coach&&!ui&&!drill)engineer.update();
   const viewed=race.cars.map(visual);
   const c=race.me,model=spec(c),hint=race.hint,p=frame(viewed[0].s+4);
   globalThis.apexWater=race.climate.grid?.buffer??null;
   const renderTime=Math.max(0,race.time-(viewed[0]!==c?STEP-acc:0));
   const forecast=ui==='setup'?Array.from({length:61},(_,i)=>draft.weather==='dynamic'?rainfall(draft.pattern,i/60):fixedRain(draft)):null;
-  const info={state:race.state,music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
+  const session=race.practice?{total:race.sessionTime,left:race.remaining,completed:race.laps.length,
+    log:table?race.laps.slice(-8).map((t,i)=>[i+Math.max(1,race.laps.length-7),t.time]):undefined,
+    best:race.laps.length?Math.min(...race.laps.map(t=>t.time)):0,previous:race.laps.at(-1)?.time||0}:null;
+  const chapters=ui==='chapters'?academy.topics.map(([id,,title])=>({id,title,passed:learnedSet.has(id),
+    description:goalSummary(id,spec(race.me))})):null;
+  const info={state:race.state,session,chapters,drill:goalView(drill,race,rim),music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&!race.me.goal?.wait&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
     trackCam:handsView?null:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),screen:c.screen||0,spray:c.spray||0,streak:c.streak||0,sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
     manualBox:c.box||null,rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
-    cars:viewed.map(car=>renderCar(car,data.packed)),opponentStride:data.packed?rivalStride:undefined,renderTime,count:race.count,t:race.time,lap:race.lap,laps:race.length/LEN,lapTime:race.lapTime,
+    cars:viewed.map(car=>renderCar(car,data.packed)),opponentStride:data.packed?rivalStride:undefined,renderTime,count:race.count,t:race.time,lap:race.lap,laps:session?0:race.length/LEN,lapTime:race.lapTime,
     sector:race.sectors.length,lastSplit:race.lastSplit,flash:race.flash,best:record[saveKey()]||0,recordSet,summary,
     max:race.max,impact:race.impact,notice:race.notice,rpm:c.rpm,gear:String(c.gear),power:c.power,gas:c.gas,
     off:c.off,blocked:c.blocked||false,skid:c.skid,curb:c.curb,steer:viewed[0].steer,tow:c.tow,turbulence:c.turbulence,
@@ -517,8 +627,8 @@ function tick(msg){
     brakeDist:mod(hint.c[0]-(c.brakeStart||c.s)),pitDist:mod(pitEntry-c.s),guide:guideLine(),
     ahead:[Math.atan2(p.dx,-p.dz),p.grade,p.bank],demo:race.demo,star:race.star,
     rewind:race.history.active,available:race.history.frames.length*.05,
-    twilight:race.options.light==='sunset'?1:race.options.light==='day'?0:model.category==='lemans'?clamp(c.s/race.length*1.46-.25):0};
-  if(save)info.profile={mode,controls,music:saveDeck(deck),cam:moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:moment?.home.options??race.options,records:record};
+    twilight:race.options.light==='sunset'?1:race.options.light==='day'?0:model.category==='lemans'?clamp((session?race.time/race.sessionTime:c.s/race.length)*1.46-.25):0};
+  if(save)info.profile={mode,completed:[...learnedSet],controls,music:saveDeck(deck),cam:academy?.home.cam??moment?.home.cam??coach?.cam??cam,introVersion,muted,quality,options:academy?.home.options??moment?.home.options??race.options,records:record};
   return JSON.stringify(info);
 }
 globalThis.apexFrame=tick;

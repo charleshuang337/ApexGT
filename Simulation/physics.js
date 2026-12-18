@@ -1,3 +1,5 @@
+import {fracture} from './failures.js';
+import {suspension,tyreState,loadPatch} from './chassis.js';
 import {roadWheel} from './control-profiles.js';
 import {surfaces,surfaceAt,rolling,placeContact,wheelHubs} from './ground.js';
 export {surfaces,surfaceAt};
@@ -102,6 +104,7 @@ export function hit(c,part,speed,side=0){
   }else{
     for(const t of c.wheels)if(t.front===(part==='front'))t.damage=clamp(t.damage+amount*.38);
   }
+  fracture(c,part,speed,side);
   for(const t of c.wheels)checkFailure(c,t);
   return amount;
 }
@@ -117,7 +120,7 @@ export function pursuit(c,aim,p=frame(c.s)){
   const dx=q.x-aim*q.dz-(p.x-c.x*p.dz),dz=q.z+aim*q.dx-(p.z+c.x*p.dx);
   const yaw=direction(p)+c.yaw+.44*Math.atan2(c.lateral,Math.max(c.v,6));
   const curve=2*(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(20,dx*dx+dz*dz);
-  return clamp(Math.atan(base*curve)+curve*c.v*c.v*.00031+(curve*c.v-c.rate)*.032,-.44,.44);
+  return clamp(Math.atan((c.rig?.span||base)*curve)+curve*c.v*c.v*.00031+(curve*c.v-c.rate)*.032,-.44,.44);
 }
 
 const sharedWheelData=new Float64Array(96);
@@ -133,8 +136,10 @@ function contacts(c,p,throttle,braking,dt,field){
     clamp(verticalCurve*v2,-6.5,18.5)-v2*p.k*Math.sin(bank));
   const nf=normal*frontFraction+aero*.454*frontEfficiency(c)+pitch;
   const nr=normal*(1-frontFraction)+aero*.546*(1-.47*c.damage.rear)*(1-.18*c.turbulence)-pitch;
-  const frontSlip=c.angle-Math.atan2(c.lateral+frontArm*c.rate,Math.max(6,v));
-  const rearSlip=-Math.atan2(c.lateral-rearArm*c.rate,Math.max(6,v));
+  const armF=c.rig?c.rig.span*(1-c.rig.weight):frontArm,armR=c.rig?c.rig.span*c.rig.weight:rearArm;
+  if(c.rig)suspension(c,model,aero,normal,frontEfficiency(c),(1-.47*c.damage.rear)*(1-.18*c.turbulence),dt);
+  const frontSlip=c.angle-Math.atan2(c.lateral+armF*c.rate,Math.max(6,v));
+  const rearSlip=-Math.atan2(c.lateral-armR*c.rate,Math.max(6,v));
   const brakeForce=braking*(18.8*model.brake+v2*.0048*model.aero);
 // The optional ABS/TC model tracks angular momentum in the alternate solver.
 if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
@@ -175,14 +180,16 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   for(let i=0;i<4;i++){
     const t=c.wheels[i];
     checkFailure(c,t);
-    const ax=t.front?frontArm:-rearArm,offset=hubs[i][1];
+    const ax=t.front?armF:-armR,offset=hubs[i][1];
     placeContact(t,c,hubs[i],p.k,cos,sin,field);
     const road=surfaces[t.surface];
-    const axle=t.front?nf:nr;
+    const axle=c.rig?(t.front?c.rig.frontLoad:c.rig.rearLoad):(t.front?nf:nr);
+    if(c.rig)tyreState(c,t,i,model,tyre,dt);
     const transfer=clamp(c.latAcc*.055,-.34*axle,.34*axle);
-    t.load=axle*.5-transfer*t.side;
+    t.load=c.rig?loadPatch(c,t,axle,dt):axle*.5-transfer*t.side;
     const alpha=t.front?frontSlip:rearSlip;
     t.mu=tyreGrip(tyre,t)*waterGrip(c.compound,t.water,v,t.surface)*model.grip*clamp(1-.014*(t.load-2.45),.84,1.04);
+    if(c.rig&&!t.flat)t.mu*=t.inflation;
     const cap=t.mu*t.load;
     // Rear drive, front-biased brakes. The force vector cannot exceed the patch budget.
     const distribution=model.awd?(t.front?.19:.31):(t.front?0:.5);
@@ -209,7 +216,7 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
     if(t.flat)x-=clamp(v/4)*(.42*t.load+.0024*v2);
     fx+=x;fy+=y;moment+=ax*y-offset*x;
     if(t.water)resist+=waterDrag(v)*t.water*.25;
-    const drag=rolling(road,v)*(1+v2*.00022)*.25;
+    const drag=rolling(road,v)*(1+v2*.00022)*.25+(c.rig?t.rollingLoss:0);
     resist+=drag;
     moment+=offset*(drag+(t.water?waterDrag(v)*t.water*.25:0));
     conditionTyre(c,t,v,tyre,dt);
@@ -228,7 +235,7 @@ export function conditionTyre(c,t,v,tyre,dt){
     const ambient=27-5*(c.cloud??(c.weather==='clear'?0:1))-5*water;
     const cooling=(t.temp-ambient)*(.0046+v*.000092)*(t.surface==='grass'?1.6:1)
       +Math.max(0,t.temp-tyre.opt)*.047+water*(t.temp-17)*.0076*rate;
-    t.temp=clamp(t.temp+dt*(heating-cooling),25,154);
+    t.temp=clamp(t.temp+dt*(heating-cooling+(c.rig?t.coreFlux||0:0)),25,154);
     if(!t.flat&&c.wearEnabled!==false)t.wear=clamp(t.wear+dt*(1+dryStress*(tyre.tread===2?3:1.9))*tyre.wear*spec(c).wear*rate*(.00053+.0018*work+.0037*t.slip)*(1+Math.max(0,t.temp-108)*.032));
     checkFailure(c,t);
 }
@@ -273,16 +280,17 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   else if(c.handwheel!=null)c.handwheel=null;
   c.angle=lerp(c.angle,desired,1-Math.exp(-dt*response));
   c.steer=clamp(c.angle/steeringRange(v),-1,1);
-  const ratio=powertrain(c,model,dt);const drive=engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy)*(1-.43*c.damage.body);
+  const ratio=powertrain(c,model,dt);const drive=engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy)*(1-.43*c.damage.body)*(1-(c.mechanical?.reduction||0));
   const {fx,fy,moment,resist}=contacts(c,p,drive,c.rig?c.rig.master:c.brake,dt,field);
-  const drag=dragForce(model,v,c.tow)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(c.rig&&c.aero ? .088*c.aero:0))+resist+(c.gas?0:.72)+p.grade*9.81;
+  const drag=dragForce(model,v,c.tow)*(c.rig?c.rig.aeroDrag:1)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(c.rig&&c.aero ? .088*c.aero:0))+resist+(c.gas?0:.72)+p.grade*9.81;
   const dynamic=clamp((v-5)/6);
-  const kinematicRate=v*Math.tan(c.angle)/base;
-  const yawAcc=moment/2.12-.37*c.rate;
+  const kinematicRate=v*Math.tan(c.angle)/(c.rig?.span||base);
+  const inertia=c.rig?1.13+.087*c.rig.span*c.rig.span:2.12;
+  const yawAcc=moment/inertia-.37*c.rate;
   const angular=clamp(c.rate+yawAcc*dt,-2.6,2.6);
   const sideways=c.lateral+(fy-v*c.rate)*dt;
   c.rate=lerp(kinematicRate,angular,dynamic);
-  c.lateral=lerp(kinematicRate*rearArm,sideways,dynamic);
+  c.lateral=lerp(kinematicRate*(c.rig?c.rig.span*c.rig.weight:rearArm),sideways,dynamic);
   c.latAcc=lerp(c.latAcc,fy,1-Math.exp(-dt*11));
   const acc=fx-drag+c.lateral*c.rate*dynamic;
   c.acc=lerp(c.acc,acc,1-Math.exp(-dt*12));

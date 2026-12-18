@@ -1,5 +1,5 @@
-APEX GT | PC gameplay trailer • v1.5.0
-UE5 Windows PC gameplay captured at a fixed 60 Hz, using v1.5.0 simulation and capture harness. From 14 to 20 s, synchronised on-board and chase cameras follow the same simulation ticks. Cars run door-to-door at Daytona. At Le Mans the two timed finishes were 186.782373 and 186.687169 seconds. The edit preserves second place. Race situations include preset start positions, approach speeds and a worn front-left tyre. Passes, damage, tyre failure and tyre service are simulated by the game. Cuts combine separate sessions. Editorial cuts, titles and an original electronic score accompany in-game footage. No endorsement by a manufacturer, racing team or championship is implied. Track data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), IGN France and Tomislav Bacinger. Unreal® Engine © 1998–2026 Epic Games, Inc. All rights reserved. Soundtrack edits and synced video are shared under CC BY-SA 4.0. Individual recording terms follow.
+APEX GT | PC gameplay trailer • v2.2.0
+UE5 Windows PC gameplay captured at a fixed 60 Hz, using v2.2.0 simulation and capture harness. From 14 to 20 s, synchronised on-board and chase cameras follow the same simulation ticks. Cars run door-to-door at Daytona. At Le Mans the two timed finishes were 186.782373 and 186.687169 seconds. The edit preserves second place. Race situations include preset start positions, approach speeds and a worn front-left tyre. Passes, damage, tyre failure and tyre service are simulated by the game. Cuts combine separate sessions. Editorial cuts, titles and an original electronic score accompany in-game footage. No endorsement by a manufacturer, racing team or championship is implied. Track data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), IGN France and Tomislav Bacinger. Unreal® Engine © 1998–2026 Epic Games, Inc. All rights reserved. Soundtrack edits and synced video are shared under CC BY-SA 4.0. Individual recording terms follow.
 
 Original game capture. Audio edits and field recordings are credited below. The F60 adaptations remain available under CC BY-SA 3.0.
 
@@ -105,3 +105,37 @@ Original SHA256  ff9e12b1e04a5f6dce2030bd659d2eda8fc8db91693fd72bf18b899d4177dca
 splash.wav  8.46–18.560 s   670–11320 Hz
 https://bigsoundbank.com/rain-on-puddle-s1290.html
 Original SHA256  412c59465f8b2c1e0d6f5d44b5a38d3b916347d2de2f38f4c2c360cf6788c06c
+
+
+The pit work sequence combines shots from three stops. Tyre work, a front wing and cooling circuit service take 14.6 seconds when combined. Driver and tyre conditions are set for demonstration.
+
+APEX GT PC    |    Spectators and track personnel
+
+Head, neck and hand geometry is derived from selected CC0 regions of the MakeHuman hm08 base mesh.
+Authors at release: Data Collection AB, Joel Palmius, Jonas Hauquier, 2020.
+Original asset: https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+Git blob SHA-1: d26635e9326e3cca30778fd7b9c00062b03cce09
+CC0 dedication: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation by APEX GT: extraction of the head, neck and left hand, retopology by reduction, proportions, new shading and vertex colours, face details, hair, headgear and instanced poses.
+The remaining clothing, seats, equipment and spectator movement are made for the PC game. No affiliation or endorsement is implied.
+
+
+APEX GT · Spa-Francorchamps · Ardennes environment
+Terrain and vegetation distribution based on Service public de Wallonie (SPW).
+Both datasets are used under CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+1. Service public de Wallonie (SPW) – Relief de la Wallonie – Modèle Numérique de Terrain (MNT) 2021-2022 (2024-01-23)
+https://geodata.wallonie.be/id/a004e570-99d6-4fe5-b83d-49b774409278
+https://geoportail.wallonie.be/catalogue/a004e570-99d6-4fe5-b83d-49b774409278.html
+2. Service public de Wallonie (SPW) – Orthophotos 2024 (2026-01-15)
+https://geodata.wallonie.be/id/a12b5915-e56e-4827-8e4c-1f774934a2b1
+https://geoportail.wallonie.be/catalogue/a12b5915-e56e-4827-8e4c-1f774934a2b1.html
+
+Changes by the APEX GT project
+The terrain uses the height classes in SPW's Lambert 2008 relief map, checked against sampled elevations. The published 50 cm relief model is derived from LiDAR. The game uses a smoothed 6 m landscape grid reconstructed from the display bands, separate from the existing racing surface. The track is not a laser-scanned replica.
+We sampled red and near-infrared channels of the 2024 B8 orthophoto coverage, classified tree cover and clearings, transformed both layers to the simulation and graded the racing corridor, grandstands and pit areas. The foliage and buildings are artist approximations. No endorsement or official affiliation is implied.
+
+中文说明
+斯帕外围地形和林地分布参考瓦隆大区公共服务部门（SPW）开放数据。高程从 2021–2022 地形分级图估算，林地覆盖根据 2024 年正射影像红光和近红外波段计算。使用 6 米场外网格，保留游戏既有赛道起伏、维修区和护墙边界。建筑、植被、赛道和赛车均为游戏模拟。

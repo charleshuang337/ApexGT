@@ -14,14 +14,17 @@ const lessons=[
  ['weather','tutorialWeather','留意雨量和积水','I','切换走线','赛前按 G，选择赛道天气。选动态后可以设置天气过程。','雨停后常用走线先干。走线绿色合适、黄色预备减速、红色制动。'],
  ['box','tutorialBox','安排进站时机','V','试选轮胎','用 V 选胎，B 预约或取消进站。小雨用绿色 I，深水用蓝色 W。','这里可以练习操作，示范车仍会完成整圈。正式驾驶时留意 TR 的进站提示。']
 ];
-export function beginCoach(race,cam){
- const formula=spec(race.me).category==='f1'&&!!spec(race.me).manualERS;
+export function coachTopics(car){
+ const formula=spec(car).category==='f1'&&!!spec(car).manualERS;
  const topics=lessons.filter(l=>l[0]!=='ers'||formula).map(row=>[...row]);
- if(!spec(race.me).open){
+ if(!spec(car).open){
    const d=topics.find(row=>row[0]==='damage');
    d[1]='tutorialSplitter';d[2]='前部空气动力与车损';d[5]='前部气动件损坏会削弱前轮的抓地，进站可以修复气动件。';
  }
- const cue=[0];
+ return topics;
+}
+export function beginCoach(race,cam){
+ const topics=coachTopics(race.me),cue=[0];
  for(const t of topics)cue.push(cue.at(-1)+Math.max(6.2,(clips[t[1]]?.[1]||0)/16000+1.35));
  return {topics,cam,cue,index:-1,pit:false,tried:false,tyre:race.me.compound,
    rate:Math.min(1,race.solution.duration/cue.at(-1)),length:race.solution.duration,clock:0};

@@ -1,3 +1,4 @@
+import {COOL_SECONDS,coolingJob,fixCooling} from './failures.js';
 import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,pitFrame,frame,vehicleFrame,point,circuit,onCircuit} from './track.js';
 import {wheelHubs} from './ground.js';
 import {spec} from './vehicles.js';
@@ -205,11 +206,12 @@ function mergeBusy(c,cars){
 export const AUTO_WING=.25,TYRE_SECONDS=2.6,WING_SECONDS=7.8;
 export const wingService=c=>!!c.pit.wingRequested||c.damage.front>=AUTO_WING;
 export function stopDuration(c){
-  return TYRE_SECONDS+(wingService(c)?WING_SECONDS:0)+(c.pit.stage?c.pit.delay||0:0);
+  return TYRE_SECONDS+(wingService(c)?WING_SECONDS:0)+(coolingJob(c)?COOL_SECONDS:0)+(c.pit.stage?c.pit.delay||0:0);
 }
 export function servicePhase(p){
   const work=p.duration-p.remain-(p.delay||0);
   if(work<0)return 'waitingCrew';
+  if(p.cooling&&work>=TYRE_SECONDS+(p.replacingWing?WING_SECONDS:0))return 'cooling';
   if(!p.replacingWing||work<TYRE_SECONDS)return 'tyres';
   if(work<5.45)return 'remove';
   return work<8.97?'replace':'lock';
@@ -225,6 +227,7 @@ export function service(c,dt,cars=[c]){
       c.wheels=chassis(pit.next).wheels;
       c.compound=pit.next;
       if(pit.replacingWing)c.damage.front=0;
+      if(pit.cooling)fixCooling(c);
       pit.fitAt=c.s;pit.chosen=false;pit.weatherChoice=null;pit.proposal=null;
       pit.count++;pit.stage='waiting';pit.phase='';pit.wingRequested=false;
     }
@@ -288,7 +291,7 @@ export function service(c,dt,cars=[c]){
     c.x=lane+side*5.87*ease(t);
     if(pit.stop-c.s<.012){
       c.s=pit.stop;c.x=stallOffset(c.id);c.v=0;c.brake=1;pit.stage='box';
-      pit.replacingWing=wingService(c);
+      pit.replacingWing=wingService(c);pit.cooling=coolingJob(c);
       pit.duration=pit.remain=stopDuration(c);pit.phase=servicePhase(pit);
     }else if(t>0)pit.stage='in';
   }else if(pit.stage==='out'){

@@ -27,7 +27,7 @@ for(const key of input){
     assert.ok(x.frame===y.frame+1&&x.time>y.time&&Number.isFinite(x.wall_ms));
   }
   const worst=data.slice().sort((a,b)=>b.wall_ms-a.wall_ms).slice(0,15);
-  const bins=Array.from({length:Math.ceil(length/100)},(_,idx)=>{
+  const bins=Array.from({length:Math.ceil((key.endsWith('practice')?last.s:length)/100)},(_,idx)=>{
     const batch=data.filter(p=>p.s>=idx*100&&p.s<(idx+1)*100);
     return {s:idx*100,frames:batch.length,fps:batch.length?num(1000/mean(batch.map(p=>p.wall_ms))):null};
   });

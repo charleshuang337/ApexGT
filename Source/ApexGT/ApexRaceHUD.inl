@@ -102,9 +102,29 @@ void FBoard::DrawWheel(){
 }
 void FBoard::DrawTelemetry(){
     auto& Order=Arr(F,"order");
+    if(Order.Num()&&Obj(F,"session")){
+        const auto Session=Obj(F,"session");
+        const auto& Laps=Arr(Session,"log");
+        const double H=87+FMath::Max(1,Laps.Num())*40;
+        Box(36,175,430,H,Fade(Ink,.95));
+        Label(TEXT("本次练习   /   单圈成绩"),58,204,18,White);
+        Label("DELTA",438,204,16,Muted,3,1);
+        if(!Laps.Num())Label(TEXT("过线后显示本圈成绩"),57,260,17,Soft);
+        for(int k=0;k<Laps.Num();++k){
+            const auto& Row=Laps[k]->AsArray();
+            const double Y=249+40*k,Delta=D(Row,1)-Num(Session,"best");
+            const auto Tone=Delta<.0005?Green:White;
+            Box(56,Y-21,383,1,Stroke);
+            Label(Two(int(D(Row,0))),58,Y,17,Soft,3);
+            Label(Clock(D(Row,1)),139,Y,21,Tone,3);
+            Label(Delta<.0005?Cn(TEXT("最快")):FString::Printf(TEXT("+%.3f"),Delta),438,Y,17,Tone,0,1);
+        }
+        Hit(36,175,430,H,"rank");
+        return;
+    }
     if(Order.Num()){
         const int Count=Order.Num();
-        const double X=34,Y=(Num(F,"best")>0||Num(F,"flash")>0)?171:142,W=575;
+        const double X=34,Y=(Num(F,"best")>0||Num(Obj(F,"session"),"best")>0||Num(F,"flash")>0)?171:142,W=575;
         Box(X,Y,W,54+Count*36,Fade(Ink,.95));
         Label("POS",X+15,Y+21,14,Muted);Label(TEXT("车手"),X+77,Y+21,15,Muted);
         Label(TEXT("距首车"),X+288,Y+21,15,Muted,0,1);Label(TEXT("上圈"),X+428,Y+21,15,Muted,0,1);
@@ -133,11 +153,14 @@ void FBoard::DrawTelemetry(){
         return;
     }
     if(!Yes(F,"tele"))return;
-    const double X=34,Y=(Num(F,"best")>0||Num(F,"flash")>0)?171:143,W=418;
+    const double X=34,Y=(Num(F,"best")>0||Num(Obj(F,"session"),"best")>0||Num(F,"flash")>0)?171:143,W=418;
     const auto Rig=Obj(F,"rig");
     const bool ShowWater=Yes(Obj(F,"climate"),"dynamic")||Num(Obj(F,"climate"),"mean")>.003;
     const bool Wings=Str(V,"category")=="f1";
-    const double PanelH=403+(Rig?71:0)+(ShowWater?39:0)+(Wings?37:0);
+    const auto& Sensors=Arr(C,"sensors");
+    const bool Diagnostics=Rig&&Sensors.Num()==4;
+    const auto Cooling=Obj(C,"mechanical");
+    const double PanelH=403+(Cooling?29:0)+(Rig?71:0)+(Diagnostics?62:0)+(ShowWater?39:0)+(Wings?37:0);
     Box(X,Y,W,PanelH,Fade(Ink,.936));
     Label(TEXT("车辆数据"),X+18,Y+25,21);Label("TELEMETRY",X+W-18,Y+25,15,Muted,0,1);
     const TCHAR* Names[]={TEXT("左前"),TEXT("右前"),TEXT("左后"),TEXT("右后")};
@@ -179,6 +202,26 @@ void FBoard::DrawTelemetry(){
         }
         Label(TEXT("前制动 ")+Dig(I(Rig,"bias"))+TEXT("%    /    ")+(Yes(Rig,"shift")?TEXT("手动"):TEXT("自动"))+TEXT("    /    ABS ")+(Yes(Rig,"abs")?TEXT("开"):TEXT("关"))+TEXT("    TC ")+(Yes(Rig,"tc")?TEXT("开"):TEXT("关")),X+18,Y1+46,16,White,0,0,380);
     }
+    if(Diagnostics){
+        const double RowY=Y+403+(ShowWater?39:0)+71;
+        Label(TEXT("胎压 kPa"),X+17,RowY+11,15,Soft);
+        Label(TEXT("胎体 °C"),X+17,RowY+39,15,Soft);
+        for(int k=0;k<4;k++){
+            const auto& DataRow=Sensors[k]->AsArray();
+            const double Pressure=D(DataRow,0),Ideal=D(DataRow,3),Core=D(DataRow,1);
+            const auto Tone=Pressure<35?Red:FMath::Abs(Pressure-Ideal)>18.?Gold:Green;
+            Label(Pressure>0.?Dig(FMath::RoundToInt(Pressure)):Cn(D(Arr(C,"wheels")[k]->AsArray(),8)>0?TEXT("0"):TEXT("—")),X+113+k*79,RowY+11,16,Tone,3);
+            Label(Dig(FMath::RoundToInt(Core))+TEXT("°"),X+113+k*79,RowY+39,16,Core>106.?Red:White);
+        }
+    }
+    if(Cooling){
+        const double CT=Num(Cooling,"temp"),Drop=Num(Cooling,"reduction");
+        const auto Tone=Drop>0.?Red:Num(Cooling,"leak")>0.?Gold:Green;
+        const double Ycool=Y+PanelH-(Wings?58.:21.);
+        Label(TEXT("水温"),X+18,Ycool,16,Soft);
+        Label(Dig(FMath::RoundToInt(CT))+TEXT("°C"),X+111,Ycool,16,Tone);
+        Label(Drop>0.?TEXT("限功率  ")+Pct(Drop):Cn(Num(Cooling,"leak")>0.?TEXT("散热泄漏"):TEXT("散热正常")),X+W-20,Ycool,16,Tone,0,1);
+    }
     if(Wings){
         const double Q=Sat(Num(C,"aero"));
         const auto Tone=Q>.95?Green:Q>.01?Gold:Soft;
@@ -196,6 +239,7 @@ void FBoard::DrawStatus(){
     const bool Rewinding=Yes(F,"rewind"),Demo=Yes(F,"demo");
     auto Notice=[&](FString Msg,Col Color,double Y,double Width=488,int Size=22){
         const double X=800-Width*.5;
+        if(Obj(F,"drill")&&Y<170.)Y=174.;
         Box(X,Y-23,Width,48,Fade(Ink,.92),6);Box(X,Y-23,5,48,Color,6);
         Label(Msg,802,Y,Size,Color,0,.5,Width-24);
     };
@@ -218,7 +262,7 @@ void FBoard::DrawStatus(){
         bool Stop=Stage=="waiting"||Yes(Pit,"queue"),Exit=Stage=="exit"||Stage=="out";
         const auto Phase=Str(Pit,"phase");
         const auto Work=Phase=="waitingCrew"?TEXT("  未预约 · 等待车组  "):Phase=="remove"?TEXT("  拆除旧前翼  "):
-            Phase=="replace"?TEXT("  安装新前翼  "):Phase=="lock"?TEXT("  锁紧并检查前翼  "):TEXT("  更换轮胎  ");
+            Phase=="cooling"?TEXT("  修复散热回路  "):Phase=="replace"?TEXT("  安装新前翼  "):Phase=="lock"?TEXT("  锁紧并检查前翼  "):TEXT("  更换轮胎  ");
         auto Msg=Stage=="box"?TEXT("BOX ")+Two(I(C,"number"))+Work+FString::Printf(TEXT("剩余 %.1f s"),Num(Pit,"remain")):
             Stop?Cn(Str(Pit,"conflict")=="rear"?TEXT("红灯等待    /    后方来车"):TEXT("保持停车    /    等待通行道空出")):
             Stage=="in"?TEXT("驶入专属车位    BOX ")+Two(I(C,"number")):
@@ -244,9 +288,11 @@ void FBoard::DrawStatus(){
             Loss=FMath::Max(Loss,D(W,2));
         }
         if(!Flat.IsEmpty())Notice(Flat+TEXT("爆胎    /    减速进站换胎"),Red,208,484);
+        else if(Num(Obj(C,"mechanical"),"reduction")>.01)Notice(TEXT("动力单元过热   /   限功率  ")+Pct(Num(Obj(C,"mechanical"),"reduction"))+TEXT("    松油降温"),Red,207,495,20);
+        else if(Num(Obj(C,"mechanical"),"leak")>.08&&!Yes(Pit,"planned"))Notice(TEXT("散热回路泄漏    /    请进站检修"),Gold,207,424,20);
         else if(Loss>.7&&!Yes(Pit,"planned"))Notice(TEXT("严重车损   ")+Pct(Loss)+TEXT("    /    90% 强制退赛"),Red,207);
         else if(Num(Obj(C,"damage"),"front")>=.25&&!Yes(Pit,"planned"))Notice(Rim()?TEXT("前翼已备好    /    十字键下预约进站"):TEXT("前翼已备好    /    按 B 预约进站"),Gold,208);
-        if(J B=Obj(F,"blue"))Notice(TEXT("蓝旗   ")+HashNum(I(B,"number"))+TEXT("  即将套圈    ")+Dig(I(B,"gap"))+TEXT(" m   /   保持一侧，松油让行"),Blue,Flat.IsEmpty()&&Loss<.7?206:260,562,19);
+        if(J B=Obj(F,"blue"))Notice(TEXT("蓝旗   ")+HashNum(I(B,"number"))+TEXT("  即将套圈    ")+Dig(I(B,"gap"))+TEXT(" m   /   保持一侧，松油让行"),Blue,Flat.IsEmpty()&&Loss<.7&&Num(Obj(C,"mechanical"),"leak")<.08&&Num(Obj(C,"damage"),"front")<.25?206:260,562,19);
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>1.46)Notice(Rim()?TEXT("车辆失控     B 回溯     LSB 复位"):TEXT("车辆失控     [R]  回溯     [X]  复位"),Red,638);
         else if(Yes(F,"off"))Notice(TEXT("驶出赛道     /     减速回正"),Gold,638,371,20);
         else if(Num(F,"notice")>0)Notice(TEXT("已回到赛道，保留车辆损伤"),White,638);
@@ -346,22 +392,32 @@ void FBoard::DrawRace(){
     const double X=36,Y=34;
     bool Over=Hit(X,Y,132,88,"rank");
     Box(X,Y,132,88,Over?RGB(0x822435):Panel);Box(X,Y,5,88,Red);
+    const auto Session=Obj(F,"session");
+    if(Session){
+        const double Remain=Num(Session,"left");
+        const auto Tone=Remain<=30?Red:Remain<=60?Gold:Green;
+        Box(X,Y,5,88,Tone);
+        Label(TEXT("练习剩余"),X+65,Y+15,14,Soft,0,.5);
+        Label(Clock(FMath::CeilToDouble(Remain),0),X+66,Y+43,30,Tone,3,.5,116);
+        Label(Rim()?TEXT("圈速    RSB"):TEXT("圈速    TAB"),X+66,Y+74,12,Muted,0,.5);
+    }else{
     Label("P",X+19,Y+39,26,Red,1);
     Label(Dig(I(F,"rank")),X+47,Y+40,55,White,3,0,49);
     Label(TEXT("/ ")+Dig(Field.Num()),X+119,Y+50,17,Soft,0,1);
     Label(Demo?TEXT("排名"):Rim()?TEXT("排名    RSB"):TEXT("排名    TAB"),X+66,Y+74,12,Muted,0,.5);
+    }
     Box(172,Y,231,88,Panel);Box(172,Y,230,2,Stroke);
-    Label(TEXT("第 ")+Dig(I(F,"lap"))+TEXT(" / ")+Dig(I(F,"laps"))+TEXT(" 圈"),188,55,17,White);
+    Label(Session?TEXT("第 ")+Dig(I(F,"lap"))+TEXT(" 圈  ·  不限圈"):TEXT("第 ")+Dig(I(F,"lap"))+TEXT(" / ")+Dig(I(F,"laps"))+TEXT(" 圈"),188,55,17,White,0,0,143);
     Label(Clock(Num(F,"lapTime")),186,88,34,White,3);
     const auto Tyre=Str(C,"compound");
     Hit(332,Y,71,86,"H");
     Disk({365,76},23,TireColor(Tyre),32);Disk({365,76},20,Ink,32);
     Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),365,74,25,TireColor(Tyre),1,.5);
-    const double Best=Num(F,"best");
+    const double Best=Session?Num(Session,"best"):Num(F,"best");
     for(int j=0;j<3;j++)Box(173+j*78,119,74,4,I(F,"sector")>j?Green:Fade(White,.35));
     if(Best>0||Num(F,"flash")>0){
         Box(36,127,368,38,Panel);
-        Label(Num(F,"flash")>0?TEXT("分段用时"):TEXT("个人最佳"),50,145,16,Soft);
+        Label(Num(F,"flash")>0?TEXT("分段用时"):Session?TEXT("本次最快"):TEXT("个人最佳"),50,145,16,Soft);
         Label(Clock(Num(F,"flash")>0?Num(F,"lastSplit"):Best),388,145,21,Green,1,1);
     }
     const auto Job=Obj(C,"pit");
@@ -369,8 +425,8 @@ void FBoard::DrawRace(){
     if(Boxed){
         const double Time=Num(Job,"duration")-Num(Job,"remain");
         const double Delay=Num(Job,"delay");
-        const bool Wing=Yes(Job,"replacingWing");
-        const double W=Wing?508.:329.,X0=800-W*.5;
+        const bool Wing=Yes(Job,"replacingWing"),Cooling=Yes(Job,"cooling");
+        const double W=Cooling?560.:Wing?508.:329.,X0=800-W*.5;
         const bool Waiting=Time<Delay;
         const auto Accent=Waiting?Gold:Time<Delay+2.6?Green:Blue;
         Box(X0,32,W,70,Panel,5);Box(X0,32,4,70,Accent,5);
@@ -378,14 +434,17 @@ void FBoard::DrawRace(){
         Label(FString::Printf(TEXT("%.2f s"),Time),X0+116,60,24,White,3,0,121);
         Label(TyreName(Data,Str(Job,"next")),X0+W-19,60,18,TireColor(Str(Job,"next")),0,1,104);
         if(Wing)Label(TEXT("+  前翼"),X0+W-134,60,18,Blue,0,1,96);
-        const double Stops[]={0.,Delay,Delay+2.6,Delay+5.45,Delay+8.97,Delay+10.4};
-        for(int j=0;j<(Wing?5:2);j++){
+        if(Cooling)Label(TEXT("+  散热"),X0+W-(Wing?225:134),60,18,Gold,0,1,91);
+        double Stops[]={0.,Delay,Delay+2.6,Delay+5.45,Delay+8.97,Delay+10.4,0.};
+        const int Work=Wing?5:2;
+        if(Cooling)Stops[Work+1]=Num(Job,"duration");
+        for(int j=0;j<Work+int(Cooling);j++){
             const double A=Stops[j],B=Stops[j+1];
             if(B-A<=.001)continue;
             const double Step=(W-38)/Num(Job,"duration");
             const double Length=FMath::Max(1.,(B-A)*Step-3.);
             Box(X0+20+A*Step,88,Length,5,Stroke);
-            Box(X0+20+A*Step,88,Length*Sat((Time-A)/(B-A)),5,j==0?Gold:j==1?Green:Blue);
+            Box(X0+20+A*Step,88,Length*Sat((Time-A)/(B-A)),5,j==0||j==Work?Gold:j==1?Green:Blue);
         }
     }else if(!InLane){
         const auto& Turns=Arr(T,"corners");int TI=I(F,"turn");
@@ -395,7 +454,7 @@ void FBoard::DrawRace(){
         const double Remain=End?Num(T,"length")-Station:Num(F,"distance");
         const bool Slow=Yes(F,"slow")&&!End;
         Box(624,32,353,64,Panel,9);Box(623,32,6,64,Slow?Red:White,9);
-        Label(End?"FIN":TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
+        Label(End?Cn(Session?TEXT("LAP"):TEXT("FIN")):TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
         Label(End?(I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
         Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?TEXT(""):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
         if(!End){
@@ -502,7 +561,10 @@ void FBoard::DrawFinish(){
     if(!DNF)Label(Str(T,"full")+TEXT("    /    ")+Str(T,"country"),62,849,23,White,1,0,780,true);
 }
 void FBoard::Draw(){
-    if(Menu=="welcome"||Menu=="learned")DrawWelcome(Menu=="learned");
+    if(Menu=="chapters")DrawAcademy();
+    else if(Obj(F,"drill"))DrawExercise();
+    else if(Obj(F,"session")&&State=="finished")DrawStint();
+    else if(Menu=="welcome"||Menu=="learned")DrawWelcome(Menu=="learned");
     else if(Obj(F,"tutorial"))DrawCoach();
     else if(Menu=="moments"||Obj(F,"moment"))DrawMoments();
     else if(Menu=="tune")DrawTuning();

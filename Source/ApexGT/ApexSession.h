@@ -287,6 +287,7 @@ struct FApexSession
     double BladeCycle=0;
     UProceduralMeshComponent* Line=nullptr;
     UProceduralMeshComponent* Sparks=nullptr;
+    UProceduralMeshComponent* Debris=nullptr;
     UProceduralMeshComponent* Smoke=nullptr;
     TArray<Apex::FRig> Cars;
     Apex::FRig Road,Stage,DisplayCar,PitShop,EventSite;
@@ -329,6 +330,7 @@ struct FApexSession
     void Animate(Apex::FRig& Rig,const Apex::J& Driver,bool Seat,float Dt);
     void Dashboard();
     void UpdateTimingDisplay();
+    void Fragments();
     void Particles();
     void RainEffects();
     void ContactHistory();

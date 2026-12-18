@@ -206,14 +206,15 @@ void FBoard::DrawSetup(){
     Box(64,104,1469,1,Stroke);
     Label(TEXT("比赛与辅助"),70,147,28);
     Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),904,150,18,Green,0,1);
-    const FString Titles[]={TEXT("比赛圈数"),TEXT("对手数量"),TEXT("对手水平"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
-    const FString Notes[]={TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
+    const bool Timed=Mode=="practice";
+    const FString Titles[]={Timed?TEXT("练习时长"):TEXT("比赛圈数"),TEXT("对手数量"),TEXT("对手水平"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
+    const FString Notes[]={Timed?TEXT("5–90 分钟  ·  单人不限圈"):TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
     const FString Toggle[]={"wear","damage","tow","dirty"};
     const FString L=Str(Draft,"level"),K=Str(Draft,"compound"),Wth=Str(Draft,"weather"),Kind=Str(Draft,"pattern");
     const bool Dynamic=Wth=="dynamic";
     int RowIndex=0;
     for(int j=0;j<13;j++){
-        if(j==11&&!Dynamic)continue;
+        if((j==11&&!Dynamic)||(Timed&&(j==1||j==2)))continue;
         const double Y=183+RowIndex++*45;
         bool Current=j==I(F,"menu");
         bool Over=Hit(65,Y,850,43,TEXT("option:")+Dig(j)+TEXT(":1"));
@@ -222,7 +223,7 @@ void FBoard::DrawSetup(){
         Label(Titles[j],88,Y+21,20,Current?White:Soft);
         Label(j==3?(K=="wet"?TEXT("深水排水，干地磨耗快"):K=="inter"?TEXT("小雨或雨后过渡"):Notes[j]):Notes[j],300,Y+21,16,Current?Soft:Muted,2,0,306);
         FString Value;
-        if(j==0)Value=Dig(I(Draft,"laps"));
+        if(j==0)Value=Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"));
         else if(j==1)Value=Dig(I(Draft,"opponents"));
         else if(j==2)Value=L=="ace"?TEXT("神手"):L=="pro"?TEXT("专业"):L=="easy"?TEXT("新手"):TEXT("标准");
         else if(j==3)Value=TyreName(Data,K);
@@ -240,7 +241,7 @@ void FBoard::DrawSetup(){
     Box(X,133,W,629,RGB(0x101a28,.98f));
     Box(X,133,W,4,Blue);
     Label(TEXT("赛道天气"),X+29,182,29);
-    Label(Str(T,"code")+TEXT("     /     ")+Dig(I(Draft,"laps"))+TEXT(" 圈"),X+W-29,182,19,Soft,0,1);
+    Label(Str(T,"code")+TEXT("     /     ")+(Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"))+TEXT(" 圈")),X+W-29,182,19,Soft,0,1);
     FString Conditions[]={"clear","overcast","drizzle","rain","dynamic"};
     auto Tile=[&](int j,double Y,double Width,FString Title,FString Key,bool Active){
         const double Lx=X+28+j*(Width+8);
@@ -290,7 +291,7 @@ void FBoard::DrawSetup(){
 void FBoard::DrawHelp(){
     Backdrop(Fade(Ink,.86));
     Box(336,104,928,692,Panel);Box(336,104,928,4,Red);
-    Label(TEXT("比赛暂停"),390,166,39);
+    Label(Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),390,166,39);
     Flag(T,916,152,32);Label(Str(T,"full"),966,162,22,White,3,0,260);
     const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),TEXT("重新发车")};
     const FString B[]={TEXT("W / S"),TEXT("A / D"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("X"),TEXT("N")};
@@ -305,36 +306,55 @@ void FBoard::DrawHelp(){
     Label(TEXT("手柄  RT / LT  油门与制动    ·    Y  视角    ·    LB  回溯    ·    按左摇杆看手部"),395,613,15,Soft,2,0,605);
     Button(1027,594,170,40,TEXT("控制设置"),"F9","F9");
     Button(392,676,211,63,TEXT("返回发车区"),"home");
-    Button(618,676,199,63,TEXT("重新发车"),"N","N");
-    Button(851,676,346,63,TEXT("继续比赛"),"Enter","ENTER",true);
+    if(Obj(F,"session"))Button(618,676,217,63,TEXT("结束练习"),"sessionFinish","END");
+    else Button(618,676,199,63,TEXT("重新发车"),"N","N");
+    Button(851,676,346,63,Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"Enter","ENTER",true);
 }
 
 void FBoard::DrawTuning(){
-    Backdrop(Fade(Ink,.79));
-    Box(248,97,1104,705,RGB(0x0c121c,.985f));Box(248,97,1104,5,Red);
-    Label(TEXT("驾驶调校"),299,155,34);Label("DRIVING   /   SETUP",545,162,17,Muted,0);
-    Button(1102,132,198,44,TEXT("控制设置"),"F9","F9");
+    Backdrop(Fade(Ink,.856));
+    Box(126,74,1348,752,RGB(0x0d1420,.982f));Box(126,74,1348,4,Red);
+    Label(TEXT("驾驶调校"),167,146,34);Label("DRIVING   /   SETUP",409,151,16,Muted,3);
+    Button(1099,119,295,57,TEXT("控制设置"),"F9","F9");
     const auto Setup=Obj(Draft,"tuning");
     const bool Sim=Yes(Setup,"sim");
-    const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("振动与回正力")};
-    const TCHAR* Desc[]={TEXT("经典沿用网页版参数，模拟增加滑移和制动温度"),Rim()?TEXT("使用左右拨片，可在控制设置中对调"):TEXT("E 升、Z 降，方向盘用拨片，手柄用十字键"),TEXT("重刹时调节单轮制动力，降低车轮抱死风险"),TEXT("出弯时抑制过度驱动轮空转"),TEXT("过高易锁前轮，过低会减弱车尾稳定性"),TEXT("在摇杆死区之外调整转向增益"),TEXT("手柄反馈与 G920 方向盘回正力")};
-    const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble"};
-    for(int j=0;j<7;j++){
-        double Y=215+j*61;
-        bool On=j==I(F,"menu"),Disabled=!Sim&&j>1&&j<5;
-        bool Over=Hit(294,Y,1010,57,TEXT("tune:")+Dig(j)+TEXT(":1"));
-        Box(294,Y,1010,57,On?RGB(0x243548):Over?Panel2:RGB(0x131c29));
-        if(On)Box(294,Y,4,57,Red);
-        Label(Names[j],316,Y+27,18,Disabled?Muted:White);
-        Label(Desc[j],538,Y+27,16,Muted,2,0,428);
-        FString Value=j==0?(Sim?TEXT("模拟"):TEXT("经典")):
-            j==1?(Yes(Setup,"shift")?TEXT("手动"):TEXT("自动")):
-            j==4||j==5?Dig(I(Setup,Keys[j]))+TEXT("%"):Yes(Setup,Keys[j])?TEXT("开启"):TEXT("关闭");
-        Button(1003,Y+8,45,41,"<",TEXT("tune:")+Dig(j)+TEXT(":-1"));
-        Button(1240,Y+8,45,41,">",TEXT("tune:")+Dig(j)+TEXT(":1"));
-        Label(Value,1144,Y+28,20,Disabled?Muted:Green,0,.5,171);
+    const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("振动与回正力"),
+        TEXT("空气动力套件"),TEXT("气动平衡"),TEXT("悬架硬度"),TEXT("前轮胎压偏移"),TEXT("后轮胎压偏移")};
+    const TCHAR* Desc[]={TEXT("模拟模式计算瞬态载荷、胎压和制动温度"),Rim()?TEXT("左右拨片可在控制设置中对调"):TEXT("E 升挡，Z 降挡。手动挡保留降挡保护。"),
+        TEXT("重刹时分别调节各轮制动力，减少锁死。"),TEXT("出弯加速时限制驱动轮过度打滑。"),TEXT("调高时制动偏向前轴。过高会让前轮先抱死。"),
+        TEXT("只影响摇杆，方向盘转角请在控制设置中调整。"),TEXT("启用手柄振动和 G920 的抓地力反馈。"),
+        TEXT("增加下压力改善高速弯抓地，也会增加直道风阻。"),TEXT("向前分配增加前轴载荷，同时降低后轴载荷。"),
+        TEXT("偏软更容易吸收路肩起伏。偏硬可减小侧倾。"),TEXT("以默认值为基准。偏低增加滚阻，偏高减小抓地。"),TEXT("升温会抬高胎压。过高时后轮更容易打滑。")};
+    const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble","trim","balance","spring","frontP","rearP"};
+    const int Selected=FMath::Clamp(I(F,"menu"),0,11);
+    Label(TEXT("驾驶与辅助"),171,216,19,Soft);
+    Label(TEXT("底盘与轮胎"),828,216,19,Soft);
+    Label(Sim?TEXT("模拟"):TEXT("启用模拟驾驶后生效"),1429,216,16,Sim?Green:Gold,0,1);
+    for(int j=0;j<12;j++){
+        const double X=j<7?167:824,Y=249+(j<7?j:j-7)*59;
+        const bool On=j==Selected,Disabled=!Sim&&((j>=2&&j<=4)||j>=7);
+        const bool Hot=Hit(X,Y,609,54,TEXT("tune:")+Dig(j)+TEXT(":1"));
+        Box(X,Y,609,54,On?RGB(0x273a4a):Hot?Panel2:RGB(0x171f2d));
+        if(On)Box(X,Y,4,54,Red);
+        Label(Names[j],X+19,Y+26,18,Disabled?Muted:White);
+        const int N=I(Setup,Keys[j]);
+        FString Value;
+        if(j==0)Value=Sim?TEXT("模拟"):TEXT("经典");
+        else if(j==1)Value=Yes(Setup,"shift")?TEXT("手动"):TEXT("自动");
+        else if(j==4||j==5)Value=Dig(N)+TEXT("%");
+        else if(j>=10)Value=FString::Printf(TEXT("%+d kPa"),N);
+        else if(j>=7){
+            Value=N==0?Cn(TEXT("均衡")):Cn(j==7?(N>0?TEXT("高下压力"):TEXT("低阻")):j==8?(N>0?TEXT("偏前"):TEXT("偏后")):N>0?TEXT("偏硬"):TEXT("偏软"))+TEXT("  ")+Dig(FMath::Abs(N));
+        }else Value=Yes(Setup,Keys[j])?TEXT("开启"):TEXT("关闭");
+        Button(X+321,Y+7,47,40,"<",TEXT("tune:")+Dig(j)+TEXT(":-1"));
+        Button(X+546,Y+7,47,40,">",TEXT("tune:")+Dig(j)+TEXT(":1"));
+        Label(Value,X+457,Y+26,18,Disabled?Muted:Green,0,.5,167);
     }
-    Label(Sim?TEXT("两种驾驶模型的最快圈分开保存。"):TEXT("两种驾驶模型都能手动换挡。ABS、TC 和制动分配需开启模拟驾驶。"),301,708,18,Soft);
-    Label(TEXT("返回赛前设置后，选择保存设置以应用调校。"),301,748,16,Muted,2);
-    Button(980,685,318,64,TEXT("返回设置"),"confirm","ENTER",true);
+    Box(825,557,608,99,RGB(0x112539));
+    Label(Names[Selected],846,581,18,Blue);
+    Label(Desc[Selected],846,622,17,Soft,2,0,568);
+    Box(167,691,1266,1,Stroke);
+    Label(Rim()?TEXT("十字键上下选择，左右调整，A 返回。"):TEXT("上下选择，左右调整，回车返回。"),170,728,18,White);
+    Label(TEXT("在赛前设置中保存后生效。胎压和悬架只用于本游戏。"),170,770,16,Muted);
+    Button(1097,713,335,64,TEXT("返回设置"),"confirm","ENTER",true);
 }

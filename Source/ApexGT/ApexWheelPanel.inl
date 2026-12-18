@@ -27,7 +27,12 @@ void FBoard::DrawWheelPanel(bool Small)
         Box(X,Y,W,147,Fade(Ink,.88),5);Box(X,Y,4,147,Tint,5);
         Label("G920",X+20,Y+24,21,White,1);
         Disk({X+100,Y+24},3.7,Tint,12);Label(Status,X+113,Y+24,16,Tint);
-        Label(Rim()?"G920":"F9",X+W-20,Y+24,15,Soft,0,1);
+        const auto Force=Obj(F,"feedback");
+        if(Force&&D.Playing){
+            const auto Strength=Sat(Num(Force,"coefficient"));
+            Label(TEXT("回正"),X+249,Y+24,14,Soft);
+            Box(X+287,Y+22,62,5,Stroke);Box(X+287,Y+22,62*Strength,5,Strength<.3?Gold:Green);
+        }else Label(Rim()?"G920":"F9",X+W-20,Y+24,15,Soft,0,1);
         Box(X+20,Y+45,W-40,1,Stroke);
         Label(TEXT("转向"),X+20,Y+66,15,Soft);AxisBar(X+77,Y+63,171,5);
         Label(Readout,X+W-20,Y+66,16,White,0,1,92);
@@ -136,7 +141,7 @@ void FBoard::DrawWheelPanel(bool Small)
     Key(1123,554,TEXT("右拨片"),Reverse?TEXT("手动降挡"):TEXT("手动升挡"),4,Soft);
     Key(1123,598,TEXT("左拨片"),Reverse?TEXT("手动升挡"):TEXT("手动降挡"),5,Soft);
     Key(1123,642,"VIEW",TEXT("控制设置 / 后视"),6,Soft);
-    Key(1123,686,"XBOX",TEXT("菜单 / 继续   ·   同 MENU"),D.Held&128?7:D.Held&2048?11:10,Soft);
+    Key(1123,686,"XBOX",TEXT("菜单 / 继续   ·   同 MENU"),D.Held&128?7:10,Soft);
     Box(165,735,1269,1,Stroke);
     Label(TEXT("十字键选择和调整    ·    立即保存    ·    检查踏板时不会发车"),169,791,17,Soft,2,0,825);
     Button(1150,758,281,65,TEXT("返回"),"wheelClose","ESC",true);
@@ -148,7 +153,7 @@ void FBoard::DrawRimMenu(){
     Backdrop(Fade(Ink,.82));
     constexpr double X=180,Y=70,W=1240,H=760;
     Box(X,Y,W,H,Panel);Box(X,Y,W,4,Red);
-    Label(Grid?TEXT("发车区菜单"):TEXT("比赛暂停"),228,132,36);
+    Label(Grid?TEXT("发车区菜单"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),228,132,36);
     Label(Str(T,"code")+TEXT("     /     ")+Str(V,"name"),226,178,17,Soft,2,0,492);
     Label("G920",1346,137,27,White,1,1);
     Disk({1367,136},5,S.G920.Armed?Green:Gold,16);
@@ -164,7 +169,7 @@ void FBoard::DrawRimMenu(){
         Label(Items[j].Caption,246,Y0+Dy*.5-2,18,On?White:Soft,0,0,344);
     }
     const bool Swap=Yes(Obj(Obj(F,"controls"),"wheel"),"swap");
-    const FString Command[]={TEXT("转向"),TEXT("油门 / 制动"),TEXT("手动升挡"),TEXT("手动降挡"),TEXT("切换视角"),TEXT("按住后视"),TEXT("按住回溯"),TEXT("车队电台 TR"),TEXT("车辆数据"),TEXT("选择轮胎"),TEXT("预约或取消进站"),TEXT("建议走线"),TEXT("回到赛道"),TEXT("排名与圈速"),Yes(V,"manualERS")?TEXT("按住释放 ERS"):TEXT("控制设置"),TEXT("暂停与继续")};
+    const FString Command[]={TEXT("转向"),TEXT("油门 / 制动"),TEXT("手动升挡"),TEXT("手动降挡"),TEXT("切换视角"),TEXT("按住后视"),TEXT("按住回溯"),TEXT("车队电台 TR"),TEXT("车辆数据"),TEXT("选择轮胎"),TEXT("预约或取消进站"),TEXT("建议走线"),TEXT("回到赛道"),Obj(F,"session")?TEXT("最近八圈"):TEXT("排名与圈速"),Yes(V,"manualERS")?TEXT("按住释放 ERS"):TEXT("控制设置"),TEXT("暂停与继续")};
     const FString Buttons[]={TEXT("盘面"),TEXT("踏板"),Swap?TEXT("左拨片"):TEXT("右拨片"),Swap?TEXT("右拨片"):TEXT("左拨片"),"Y","VIEW","B","_U","_R","_L","_D","A","LSB","RSB",Yes(V,"manualERS")?"X":"VIEW","XBOX"};
     for(int j=0;j<16;j++){
         const double X0=705+340*(j/8),Y0=244+58*(j%8);
