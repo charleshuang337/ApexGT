@@ -4,9 +4,11 @@
 
 [下载 Windows 游戏](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-v1.4.1-Win64.zip) · [观看 60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-PhotoFinish-60s.mp4) · [操作说明](快速开始.txt) · [全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
-[![斯帕凯梅尔直道上的连续超车镜头。点击查看完整视频](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-PhotoFinish-60s.mp4)
+[![斯帕凯梅尔直道上的超车实机镜头。点击查看完整视频](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-PhotoFinish-60s.mp4)
 
 *UE5 单机赛车游戏，支持中文界面、中文车队电台、键盘和手柄。以上动图截自 PC 实机宣传片第 14–20 秒。*
+
+[查看历代画质演变和逐版实机截图](Images/History/) · [放大比较六处细节](Images/History/ApexGT-Details.jpg)
 
 ## 第一次上赛道
 
@@ -38,6 +40,12 @@
 | ![车轮与湿路](Images/wheelrain.jpg) | ![维修区换胎](Images/pit.jpg) |
 
 晴天和阴天都能用干胎。雨量增加后可换半雨胎或全雨胎。赛车经过会排开路面积水，雨停后常用走线先干。正赛可选 1–20 圈、最多 11 名对手，还可单独计时或观察示范圈。
+
+## 画质演变
+
+[![从首版开始的画面演变](Images/History/ApexGT-Evolution.jpg)](Images/History/)
+
+[按机位对照全部版本](Images/History/) · [放大比较看台、树木、车身、积水和轮胎](Images/History/ApexGT-Details.jpg)
 
 ## 开发与验证
 
