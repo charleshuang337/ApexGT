@@ -163,8 +163,14 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const double TargetVol=(.091+.097*Demand)*(Cockpit?.93:1.);
     const double Stall=Obj(Car,"crash")?Sat(1-Num(Obj(Car,"crash"),"elapsed")/.81):1.;
     const auto Camera=Obj(F,"trackCam");
-    const double GapToCamera=Num(Camera,"along");
-    const double Range=FMath::Sqrt(144+GapToCamera*GapToCamera);
+    double GapToCamera=0,Range=12;
+    if(Camera){
+        const FVector CameraDelta=(Vec(Arr(Camera,"pos"))-Vec(Arr(Car,"xyz")))*.01;
+        const auto& Pose=Arr(Car,"pose");
+        const FVector Travel=FRotator(Deg(D(Pose,1)),Deg(D(Pose,0)),0).Vector();
+        Range=FMath::Max(1.,CameraDelta.Size());
+        GapToCamera=FVector::DotProduct(CameraDelta,Travel);
+    }
     const double Doppler=Camera?343./(343.-GapToCamera/Range*Num(Car,"v")):1.;
     const double CamGain=Camera?FMath::Min(1.,19./Range):1.;
     const double FlyPan=Camera?Num(Camera,"side")*GapToCamera/Range*.46:0.;

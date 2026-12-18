@@ -191,6 +191,13 @@ def graph(kind):
             scattering=v3(.52,.584,.422,-611,-1144) if kind=='Meadow' else v3(.41,.475,.349,-611,-1144)
             end(mul(rgb,scattering,-185,-1155),'SUBSURFACE_COLOR')
             end(mul(rgb,val(.09,-604,-659),-245,-441),'EMISSIVE_COLOR')
+        if kind=='Pennant':
+            folds=hlsl('pennant',{'FlagUV':node('TextureCoordinate',-1689,820),
+                'LocalPoint':node('LocalPosition',-1654,1001),
+                'WindTime':scalar('WindTime',0,-1755,1271),
+                'WindLoad':scalar('WindLoad',.7,-1724,1501)},-1077,1336)
+            end(folds,'WORLD_POSITION_OFFSET')
+            end(mul(rgb,val(.115,-702,-612),-356,-600),'EMISSIVE_COLOR')
         if kind=='Fan':
             phase=node('PerInstanceRandom',-1440,790)
             drift=mul(node('Time',-1450,975),add(mul(phase,val(.43,-1420,1170),-1160,1020),val(.34,-1090,1210),-887,1060),-655,996)
@@ -238,6 +245,13 @@ def graph(kind):
                 rub=add(val(.303,-1846,-2191),mul((dust,'R'),val(.794,-2046,-2394),-1815,-2443),-1509,-2131)
                 dry_tint=mul(dry_tint,rub,-458,-2171)
                 dry_rough=mul(dry_rough,add(val(.661,-1245,-2407),mul((dust,'G'),val(.406,-1525,-2591),-1241,-2709),-961,-2387),-583,-2429)
+                # Alpha is inverse deposited rubber. Existing surfaces without
+                # the mask and all service lanes carry the neutral value 1.
+                clean=node('OneMinus',-2470,-3035)
+                link(color,clean,'','A')
+                sheen=mix(val(1,-2400,-2830),val(.716,-2400,-3040),clean,-1910,-2948)
+                dry_rough=mul(dry_rough,sheen,-1088,-2688)
+                gloss=mul(gloss,mix(val(1,-1290,2157),val(.79,-1234,2228),clean,-930,2192),-885,2033)
                 amount=mul(wet,add(val(.61,-870,2224),mul(puddle,val(.35,-991,2245),-782,2392),-555,2232),-311,2110)
                 rgb=mul(dry_tint,mix(v3(1,1,1,-658,-1248),v3(.34,.39,.46,-634,-1083),amount,-346,-1022),-32,-681)
                 norm=mix(norm,mul(puddle,val(.275,-1340,1925),-1027,1985),wet,-695,1934)
@@ -372,9 +386,9 @@ def graph(kind):
 import re
 selection=re.search(r'(?i)-ApexGraphs=([a-z0-9+]+)',ue.SystemLibrary.get_command_line())
 chosen=selection.group(1).split('+') if selection else []
-if not chosen:
+if not chosen or '-ApexTextures' in ue.SystemLibrary.get_command_line():
     textures()
-for item in ['Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
+for item in ['Pennant','Concrete','Glaze','Wake','Spin','Letter','Disc','Tyre','Visor','Crown','Meadow','Fan','Verge','Ballast','Barrier','Finish','Mask','Print','Foliage','Road','Light','Panel','Sky','Smoke','Paint']:
     if not chosen or item in chosen:
         graph(item)
 ue.log('APEX MATERIALS READY')

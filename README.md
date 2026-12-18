@@ -2,11 +2,23 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v1.5.1](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v1.6.0](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Gameplay-60s.mp4)
 
 *PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘和手柄。上方动图取自 v1.5.0 宣传片第 14–20 秒，点击可下载 1080p60 完整版。*
+
+## 从谷底跑上山顶
+
+[![斯帕红河弯、耐力塔和坡顶看台](Images/site_806_0.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Spa.mp4)
+
+在发车区按 **K** 选斯帕，按 **O** 开启星辰一圈，再按 **F3** 切到场边转播。过源泉弯下坡时，左侧看台的屋顶和右侧维修楼先进入视野。接近谷底，抬头能看到耐力塔的大屏幕和坡顶看台。按 **F3** 回到车上，用 **C** 切换座舱或车鼻。
+
+[观看 32 秒斯帕实机片段](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Spa.mp4)　·　[对照 5 处场景改动](Images/ApexGT-Spa-160.jpg)　·　[地形和植被数据](Credits/Spa-Terrain-Credits.txt)　·　[片段署名](Credits/ApexGT-v1.6.0-Spa-Credits.txt)
+
+| 低角度转播 | 黄昏的耐力直道 | 林间草坡 |
+|:---:|:---:|:---:|
+| ![从路边看赛车](Images/site_811_5.jpg) | ![黄昏的看台](Images/site_780_0_dusk.jpg) | ![护栏外的草坡](Images/site_3060_0.jpg) |
 
 ## 亲自跑一遍宣传片里的对决
 
@@ -22,7 +34,7 @@
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入会询问是否需要新手教学，按 **Enter** 开始「星辰一圈」教学，按 **Esc** 跳过。示范车自动驾驶。可以亲手尝试切换机位、查看轮胎状态、询问工程师或模拟预约进站。退出教学不会更改正式比赛策略。回到发车区后，按 **U** 可以重看。
 
@@ -66,17 +78,17 @@
 
 ## 画面演变
 
-8 个 Windows 版本，64 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
+9 个 Windows 版本，74 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
 
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-Visual-History-v1.5.1.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-Visual-History-v1.6.0.zip)
 
 ## 开发与测试
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.5.1 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.5.1.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v1.6.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v1.6.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 

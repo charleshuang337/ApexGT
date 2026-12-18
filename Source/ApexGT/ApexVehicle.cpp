@@ -36,6 +36,10 @@ void FApexSession::Label(FRig& Rig,const J& Driver)
     }
     for(auto& B:Rig.Materials){
         const FString Tag=B.Fx;
+        if(Tag=="eventboard"&&EventDisplay.IsValid()){
+            B.MID->SetTextureParameterValue("Base",EventDisplay.Get());
+            B.Color(FLinearColor(1.7f,1.72f,1.78f));continue;
+        }
         if(Tag=="mirror"||Tag=="dash"||Tag=="aux"){
             B.MID->SetTextureParameterValue("Base",Tag=="mirror"?Rear:Display);
             B.Color(Tag!="mirror"?FLinearColor(1.58f,1.67f,1.8f):FLinearColor(.83f,.86f,.88f));continue;
@@ -74,6 +78,63 @@ void FApexSession::Label(FRig& Rig,const J& Driver)
         UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(PC,Ctx);
         B.MID->SetTextureParameterValue("Base",RT);
     }
+}
+void FApexSession::UpdateTimingDisplay()
+{
+    if(!EventDisplay.IsValid()||Str(F,"track")!="spa")return;
+    // A single display drives the LED screens. Use the race clock, so the
+    // picture freezes when paused and can go backwards during flashback.
+    const int Tick=FMath::FloorToInt(Num(F,"t")*4);
+    const auto State=Str(F,"state");
+    if(Tick==LastBoardTick&&State==BoardState&&!Yes(F,"reset"))return;
+    BoardState=State;LastBoardTick=Tick;
+    const auto& Runners=Arr(F,"cars");
+    TArray<int32, TInlineAllocator<12>> Positions;
+    for(int k=0;k<Runners.Num();++k)Positions.Add(k);
+    Positions.StableSort([&](int32 A0,int32 B){
+        const auto ACar=At(Runners,A0),BCar=At(Runners,B);
+        if(Yes(ACar,"retired")!=Yes(BCar,"retired"))return !Yes(ACar,"retired");
+        if(Num(ACar,"finish")&&Num(BCar,"finish"))return Num(ACar,"finish")<Num(BCar,"finish");
+        return Num(ACar,"s")>Num(BCar,"s");
+    });
+    const double Rain=Num(Obj(F,"climate"),"rain");
+    const bool Wet=Rain>.05;
+    const auto Accent=Yes(F,"blue")?RGB(0x4487fa):Wet?RGB(0x53d3ff):RGB(0x43dca3);
+    const auto White=RGB(0xfff7e6),Muted=RGB(0xb3c6d4),Bright=RGB(0xfccd50);
+    FDrawToRenderTargetContext Context;
+    FVector2D Size;
+    UCanvas* C=nullptr;
+    UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(PC,EventDisplay.Get(),C,Size,Context);
+    if(C){
+        Fill(C,0,0,1024,512,RGB(0x09121c));
+        Fill(C,0,0,1024,13,Accent);
+        Fill(C,0,13,1024,90,RGB(0x1a2734));
+        Text(C,TEXT("SPA"),37,55,56,White,1);
+        Text(C,TEXT("LAP  ")+Dig(I(F,"lap"))+TEXT(" / ")+Dig(I(F,"laps")),500,56,46,White,3,.5);
+        Text(C,Wet?TEXT("WET"):TEXT("DRY"),975,54,41,Accent,3,1);
+        if(Runners.Num()<=1){
+            Text(C,Str(Model,"mark"),42,186,55,Muted,3,0,764);
+            Text(C,TEXT("#")+Two(I(Car,"number")),970,185,61,Bright,3,1);
+            Text(C,Clock(Num(F,"lapTime")),512,324,121,White,3,.5,955);
+        }else{
+            for(int n=0;n<FMath::Min(3,Positions.Num());n++){
+                const int K=Positions[n];
+                const auto Driver=At(Runners,K),Spec=Vehicle(Str(Driver,"vehicle"));
+                const double Row=164+103*n;
+                Fill(C,20,Row-47,984,97,K==0?RGB(0x243c48):RGB(0x121e2c));
+                Fill(C,160,Row-31,16,62,RGB(I(Spec,"color")));
+                Text(C,Dig(n+1),80,Row,65,n==0?Bright:White,3,.5);
+                Text(C,Str(Spec,"mark"),214,Row,51,White,1,0,506);
+                Text(C,TEXT("#")+Two(I(Driver,"number")),969,Row,61,White,3,1);
+            }
+        }
+        Fill(C,0,437,1024,2,Accent);
+        Text(C,Yes(F,"star")?TEXT("STAR LAP"):State=="ready"?TEXT("STARTING GRID"):TEXT("SPA  -  FRANCORCHAMPS"),512,474,35,Muted,3,.5);
+    }
+    UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(PC,Context);
+    // The canvas resolves mip zero. Refresh the smaller levels also sampled
+    // by screens 50-200 m ahead of the driver, retaining the drawing.
+    EventDisplay->UpdateResourceImmediate(false);
 }
 void FApexSession::Dashboard()
 {

@@ -83,8 +83,16 @@ void FRig::Show(bool Visible)
 }
 namespace
 {
-void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality)
+void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality,bool Broadcast=false)
 {
+    if(H->ComponentHasTag("Audience")){
+        // The telephoto view may fill the frame with seats 300 m away.
+        // Reserve that extra draw distance only for trackside coverage.
+        const int Limit=Broadcast?(Quality==0?33300:Quality==1?39900:46500):
+            (Quality==0?9800:Quality==1?17400:26500);
+        H->SetCullDistances(Limit*3/4,Limit);
+        return;
+    }
     bool Tree=H->ComponentHasTag("Canopy"),Meadow=H->ComponentHasTag("Meadow");
     const int Limit=H->ComponentHasTag("Shrubs")?(Quality==0?4300:Quality==1?8100:11600):Meadow?(Quality==0?3200:Quality==1?5200:7500):Tree?
         (Quality==0?11600:Quality==1?20300:28300):(Quality==0?8750:Quality==1?16400:25500);
@@ -121,7 +129,7 @@ void Vegetation(FRig& Road,const J& Manifest,int Quality)
     }
     UE_LOG(LogTemp,Display,TEXT("APEX VEGETATION %s %d instances"),*Road.Id,Rows.Num());
 }
-void SeatAudience(FRig& Road,const J& Manifest,int Quality)
+void SeatAudience(FRig& Road,const J& Manifest,int Quality,bool Broadcast)
 {
     const auto& Rows=Arr(Manifest,"terraces");
     if(!Rows.Num())return;
@@ -152,7 +160,7 @@ void SeatAudience(FRig& Road,const J& Manifest,int Quality)
         H->SetStaticMesh(Mesh);
         H->SetCastShadow(false);H->SetAffectDistanceFieldLighting(false);
         H->SetCollisionProfileName("NoCollision");
-        H->SetCullDistances(Quality==0?6000:12400,Quality==0?8750:Quality==1?16400:25500);
+        H->ComponentTags.Add("Audience");SetRange(H,Quality,Broadcast);
         H->InstancingRandomSeed=j*314+87;
         H->bAutoRebuildTreeOnInstanceChanges=false;
         H->AddInstances(Instances[j],false,false,false);
@@ -175,7 +183,8 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
     int Index=0;
     const bool Track=Id.StartsWith("track_");
     if(Track){
-        SeatAudience(Rig,Data,LastQuality);
+        LastBoardTick=INDEX_NONE;
+        SeatAudience(Rig,Data,LastQuality,Obj(F,"trackCam").IsValid());
         Vegetation(Rig,Data,LastQuality);
         Masts.Reset();
         for(const auto& R:Arr(Data,"lights")){
@@ -185,6 +194,9 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
             Masts.Add({D(L,0),P,(Vec(L,4)-P).Rotation()});
         }
     }
+    // Per-circuit surfaces with identical source materials share weather
+    // and wind inputs across mesh tiles. Car finishes remain independent.
+    TMap<UMaterialInterface*,UMaterialInstanceDynamic*> Shared;
     for(const auto& PV:Arr(Data,"parts")){
         const auto& Part=PV->AsObject();
         const FString Role=Str(Part,"role");
@@ -216,11 +228,20 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
             const auto Type=Str(S->AsObject(),"type");
             if(Fx.IsEmpty()&&Type=="Paint")Fx="clearcoat";
             if(Fx.IsEmpty()&&Type=="Road")Fx="road";
+            if(Type=="Pennant")Fx="flag";
             if(Fx.IsEmpty()&&(Type=="Ballast"||Type=="Verge"||Type=="Barrier"||Type=="Concrete"))Fx="porous";
             if(!Fx.IsEmpty()&&Fx!="camp"&&Fx!="post"){
                 const int Actual=Mesh->GetMaterialIndex(FName(*FString::Printf(TEXT("Surface_%02d"),Slot)));
-                auto* MID=Mesh->CreateDynamicMaterialInstance(Actual<0?Slot:Actual);
+                const int MaterialSlot=Actual<0?Slot:Actual;
+                auto* Source=Mesh->GetMaterial(MaterialSlot);
+                const bool Batch=Track&&(Fx=="road"||Fx=="porous"||Fx=="flag");
+                if(Batch&&Source&&Shared.Contains(Source)){
+                    Mesh->SetMaterial(MaterialSlot,Shared.FindChecked(Source));
+                    ++Slot;continue;
+                }
+                auto* MID=Mesh->CreateDynamicMaterialInstance(MaterialSlot);
                 if(MID){
+                    if(Batch&&Source)Shared.Add(Source,MID);
                     Rig.Materials.Add({Fx,MID,Wheel});
                     if(Fx=="clearcoat"){
                         const bool StudioCar=&Rig==&DisplayCar;
@@ -300,6 +321,7 @@ void FApexSession::MakeScene()
     Rear=UKismetRenderingLibrary::CreateRenderTarget2D(PC,640,160,RTF_RGBA16f);
     Display=UKismetRenderingLibrary::CreateRenderTarget2D(PC,1024,320,RTF_RGBA8);
     Display->AddToRoot();
+    EventDisplay.Reset(UKismetRenderingLibrary::CreateRenderTarget2D(PC,1024,512,RTF_RGBA8,FLinearColor::Black,true));
     Mirror=Add<USceneCaptureComponent2D>(Host);
     Mirror->TextureTarget=Rear;Mirror->FOVAngle=84;
     Mirror->bCaptureEveryFrame=false;Mirror->bCaptureOnMovement=false;
@@ -390,7 +412,7 @@ void FApexSession::MakeScene()
 void FApexSession::SetQuality(int Q)
 {
     LastQuality=Q;
-    if(Road.Root){TArray<UHierarchicalInstancedStaticMeshComponent*> Fans;Road.Root->GetComponents(Fans);for(auto* C:Fans)SetRange(C,Q);}
+    if(Road.Root){TArray<UHierarchicalInstancedStaticMeshComponent*> Fans;Road.Root->GetComponents(Fans);for(auto* C:Fans)SetRange(C,Q,Obj(F,"trackCam").IsValid());}
     auto Set=[](const TCHAR* Key,int Value){
         if(auto* C=IConsoleManager::Get().FindConsoleVariable(Key))C->Set(Value,ECVF_SetByCode);
     };
@@ -461,9 +483,12 @@ void FApexSession::SurfaceWater()
 {
     const auto Climate=Obj(F,"climate");
     const float Drop=Test.SkipRoadWater?0.f:Num(Climate,"rain");
-    if(Drop>.008f){
-        const float Rolling=Str(F,"state")=="ready"?float(Elapsed):float(Num(F,"renderTime"));
-        for(auto& B:Road.Materials)if(B.Fx=="road"){
+    const float Rolling=Str(F,"state")=="ready"?float(Elapsed):float(Num(F,"renderTime"));
+    for(auto& B:Road.Materials){
+        if(B.Fx=="flag"){
+            B.MID->SetScalarParameterValue("WindTime",Rolling);
+            B.MID->SetScalarParameterValue("WindLoad",.7f+.41f*Drop);
+        }else if(Drop>.008f&&B.Fx=="road"){
             B.MID->SetScalarParameterValue("TimeSeconds",Rolling);
             B.MID->SetScalarParameterValue("RainAmount",Drop);
         }
@@ -559,6 +584,7 @@ void FApexSession::UpdateScene(float Dt)
         Label(Road,Car);
         LastGrid=Grid;WaterRevision=-1;
     }
+    UpdateTimingDisplay();
     SurfaceWater();
     for(auto& Bind:Road.Materials){
         const FString& Fx=Bind.Fx;
@@ -577,6 +603,11 @@ void FApexSession::UpdateScene(float Dt)
     const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0);
     if(ShotAnchor!=Anchor||LastViewContext!=ViewContext)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     LastViewContext=ViewContext;
+    if((ShotAnchor==INDEX_NONE)!=(Anchor==INDEX_NONE)){
+        TArray<UHierarchicalInstancedStaticMeshComponent*> Seating;
+        Road.Root->GetComponents(Seating);
+        for(auto* H:Seating)if(H->ComponentHasTag("Audience"))SetRange(H,LastQuality,Anchor!=INDEX_NONE);
+    }
     ShotAnchor=Anchor;
     const bool Seat=!Photo.Active&&LastCam==1&&!Obj(Car,"crash")&&!LookRear&&Anchor==INDEX_NONE;
     for(int k=0;k<Cars.Num();k++){
@@ -698,8 +729,8 @@ void FApexSession::Camera(float Dt)
         const FVector Eye=Vec(Arr(TV,"pos"));
         const FVector Aim=Base+Up*(Open?57:76)+FW*Speed*31;
         const double D0=(Aim-Eye).Length();
-        const double Magnification=675.+D0*.026;
-        const float Angle=FMath::Clamp(float(2.*Deg(FMath::Atan(Magnification/D0))),9.f,99.f);
+        const double Magnification=100*Num(TV,"span",6.75)+D0*.016;
+        const float Angle=FMath::Clamp(float(2.*Deg(FMath::Atan(Magnification/D0))),4.75f,99.f);
         SetMatrix(Cam,Eye,Aim,WorldUp,Angle);
         return;
     }

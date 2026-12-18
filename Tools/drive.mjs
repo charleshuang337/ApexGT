@@ -1,3 +1,4 @@
+import viewpoints from '../Simulation/cameras.json' with {type:'json'};
 import {finishRunout,sceneCount,openMoment,takeControl,directedInputs,advanceMoment,momentView} from '../Simulation/moments.js';
 import {beginCoach,coachTick,coachView} from '../Simulation/coach.js';
 import clips from '../Content/Drive/voice.json' with {type:'json'};
@@ -8,7 +9,7 @@ import {Race,STEP,START,optionsFor,levels,gapTo} from '../Simulation/race.js';
 import {spec,entries,vehicles,series,drivers} from '../Simulation/vehicles.js';
 import {startsWet,skyLabel,rainfall} from '../Simulation/conditions.js';
 import {tyres,gripLoss,paceBand,paceGrip,frontEfficiency,AERO} from '../Simulation/physics.js';
-import {mod,clamp,frame,wallAt,vehicleFrame,LEN,point,corners,circuit,circuits} from '../Simulation/track.js';
+import {mod,clamp,frame,vehicleFrame,LEN,point,corners,circuit,circuits} from '../Simulation/track.js';
 import {racingLine,guideScale,guideColor} from '../Simulation/sprint.js';
 import {starGuide} from '../Simulation/optimal.js';
 import {pitEntry} from '../Simulation/pit.js';
@@ -372,6 +373,7 @@ function renderCar(c,packed=false){
   const beyond=finishRunout(c,race.time);
   const visible=!c.id||(beyond<375&&d<600&&d>-350&&(!c.retired||c.retired.elapsed<4.8));
   const base={id:c.id,water:c.water||0,vehicle:c.vehicle,number:c.number,s:c.s,x:c.x,gap:d,stage:c.pit.stage,visible,finish:c.finish};
+  if(c.retired)base.retired=true;
   if(!visible)return base;
   const p=vehicleFrame(beyond?{...c,s:c.s+beyond}:c);
   const rolling=(race.state==='running'||race.state==='retiring'||race.state==='countdown')&&!race.history.active;
@@ -384,12 +386,14 @@ function renderCar(c,packed=false){
 }
 function broadcast(car){
   if(!trackside||!race.demo)return null;
-  const index=Math.floor((car.s+10)/117);
-  const station=index*117+68;
-  const side=circuit.id==='daytona'?1:index%3===0?-1:1;
-  const x=side*(wallAt(station,side)-(circuit.id==='daytona'?.41:.93));
-  const p=point(station,x,index%4===1?4.1:index%3===0?1.45:2.68);
-  return {station,pos:[-100*p[2],100*p[0],100*p[1]],along:station-car.s,side};
+  const shots=viewpoints[circuit.id];
+  let lo=0,hi=shots.length;
+  while(lo+1<hi){
+    const k=(lo+hi)>>1;
+    if(shots[k][0]<=car.s)lo=k;else hi=k;
+  }
+  const [,station,x,h,span]=shots[lo],p=point(station,x,h);
+  return {station,pos:[-100*p[2],100*p[0],100*p[1]],along:station-car.s,side:Math.sign(x),span};
 }
 // Integrate the speed, not elapsed time multiplied by the current rain intensity.
 // An absolute integral is seekable and independent of replay speed and frame cadence.

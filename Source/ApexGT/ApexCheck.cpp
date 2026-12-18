@@ -177,6 +177,18 @@ void FApexSession::TestStep()
             if(Name=="curbdata")Code+=TEXT("r.me.s=1532;r.me.x=7.34;");
             if(Name=="concretedata")Code+=TEXT("r.me.s=1530;r.me.x=-9.58;");
             Code+=TEXT("run(.01);");
+        }else if(Name.StartsWith("site_")){
+            // A fixed station and camera are shared by the before/after runs.
+            TArray<FString> Tokens;Name.ParseIntoArray(Tokens,TEXT("_"),true);
+            const int Station=Tokens.Num()>1?FCString::Atoi(*Tokens[1]):-1;
+            const int View=Tokens.Num()>2?FCString::Atoi(*Tokens[2]):-1;
+            const bool Wet=Name.Contains("rain");
+            if(Station<0||Station>=7004||View<0||View>5){Failure=TEXT("Invalid station or view");return;}
+            HideUI=true;
+            Code+=FString::Printf(TEXT("init({mode:'time',quality:2,cam:%d,options:{vehicle:'ferrari',track:'spa',compound:'%s',weather:'%s',light:'%s'}});r.state='running';r.count=0;r.time=41;Object.assign(r.me,{s:%d,v:44,gear:4,rpm:7250});"),
+                View,Wet?TEXT("wet"):TEXT("medium"),Wet?TEXT("rain"):TEXT("clear"),Name.Contains("dusk")?TEXT("sunset"):TEXT("day"),Station);
+            if(Name.Contains("wind"))Code+=TEXT("r.time=41.47;");
+            if(View==5)Code+=FString::Printf(TEXT("r.state='ready';act('L');act('F3');act('I');r.me.s=%d;r.me.v=65;r.time=15;"),Station);
         }else if(Name.StartsWith("venue")){
             const bool LeMans=Name.Contains("ford")||Name.Contains("dunlop")||Name.Contains("wheel");
             const bool Daytona=Name.Contains("oval")||Name.Contains("palm")||Name.Contains("speedway");
@@ -210,7 +222,16 @@ void FApexSession::TestStep()
             Sound.OutputTap.Reset();
             Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
             Test.MovieFrames=300;
-            if(Name.StartsWith("filmepisode")){
+            if(Name.StartsWith("filmspa")){
+                HideUI=true;
+                const bool Rain=Name.Contains("rain");
+                const int View=Name.Contains("seat")?1:Name.Contains("hood")?2:0;
+                Test.MovieFrames=Name.Contains("full")?1380:Name.Contains("short")?270:667;
+                Code+=FString::Printf(TEXT("init({quality:2,cam:%d,options:{weather:'%s',light:'%s'}});act('O');act('I');run(%.3f);"),
+                    View,Rain?TEXT("rain"):TEXT("clear"),Name.Contains("dusk")?TEXT("sunset"):TEXT("day"),
+                    Name.Contains("full")?0.:Name.Contains("grid")?.1:Name.Contains("late")?51.:Rain?10.55:9.33);
+                if(Name.Contains("tv"))Code+=TEXT("act('F3');");
+            }else if(Name.StartsWith("filmepisode")){
                 const int Id=Name=="filmepisode2"?2:Name=="filmepisode1"?1:0;
                 Test.MovieFrames=Id==2?390:Id==1?300:510;
                 Code+=FString::Printf(TEXT("init({quality:2,introVersion:1});act('F7');act('moment:%d');"),Id);
@@ -602,6 +623,18 @@ void FApexSession::TestStep()
     if(Test.Hold==4&&Name=="teachdata")Pending.Add("H");
     if(Test.Hold==4&&Name=="teachtr")Pending.Add("T");
     if(Test.Hold==4&&Name=="teachpit"){Pending.Add("V");Pending.Add("B");}
+    if(Name.StartsWith("site_")&&Test.Hold==12){
+        int Faces=0;
+        UTexture* Board=nullptr;
+        for(auto& B:Road.Materials)if(B.Fx=="eventboard"){
+            UTexture* Target=nullptr;
+            if(B.MID&&B.MID->GetTextureParameterValue(FMaterialParameterInfo("Base"),Target)&&
+                Cast<UTextureRenderTarget2D>(Target)&&(!Board||Board==Target)){Board=Target;Faces++;}
+        }
+        Test.Report+=FString::Printf(TEXT("%s  %s timing screens %d\n"),Faces>=3?TEXT("PASS"):TEXT("FAIL"),*Name,Faces);
+        if(Name.EndsWith("_5"))Test.Report+=FString::Printf(TEXT("%s  %s active track camera %d\n"),
+            Obj(F,"trackCam").IsValid()?TEXT("PASS"):TEXT("FAIL"),*Name,I(Obj(F,"trackCam"),"station"));
+    }
     if(Name=="controls")InputCheck();
     if((Name=="sprayleft"||Name=="sprayright")&&Test.Hold==33){
         for(int j=0;j<4;++j){

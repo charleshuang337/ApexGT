@@ -31,6 +31,10 @@ if ($Task -in "build","shipping","develop") {
 } elseif ($Task -eq "mesh") {
     & $editor $project -run=ApexBake -nullrhi "-Subset=$Scenario" @common @Extra
 } elseif ($Task -eq "materials") {
+    if ($Scenario -ne 'tour') {
+        if ($Scenario -notmatch '^[A-Za-z0-9+]+$'){ throw 'Expected a list of material graphs' }
+        $Extra+=@("-ApexTextures","-ApexGraphs=$Scenario")
+    }
     & $editor $project -run=pythonscript "-script=$base\Tools\materials.py" -nullrhi @common @Extra
 } elseif ($Task -in "package","packdev","cook") {
     $config=if ($Task -eq "packdev") { "Development" } else { "Shipping" }

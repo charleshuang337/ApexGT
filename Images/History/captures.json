@@ -538,5 +538,86 @@
       "sample": "momentbank 1920x1080 OK state=running track=daytona car=mustang t=10.183 kmh=286.62",
       "source": "8a6644bc721a4244b155d94ee4cba1e2e4e772f07b8504f9daab73b5aa6d3ac0"
     }
+  },
+  {
+    "v": "v1.6.0",
+    "version": "1.6.0",
+    "topic": "斯帕与电视转播",
+    "description": [
+      "重建起伏、林线、看台及耐力塔",
+      "动态计时屏和三条赛道的转播位"
+    ],
+    "sha": "D9C3039E8546027D52C3F67E21AA9F806F6957E8158DB66AC9B31036363BDE17",
+    "motion90": {
+      "name": "motion90",
+      "frames": 398,
+      "kmh": 341,
+      "freeze": 0,
+      "fps": 120,
+      "p95ms": 8.334,
+      "carRMS": 0.046,
+      "eyeRMS": 0.06,
+      "eyeP99": 0.172,
+      "peakFOV": 0.083,
+      "pitchP99": 0.02,
+      "yawP99": 0.158,
+      "cameraJump99": 0.242
+    },
+    "frames": {
+      "ready": {
+        "file": "v1.6.0-ready.jpg",
+        "source": "9dd39f5af4451ef63e609421f1869f4b01e4fc55df49473a7360b214b92a6051",
+        "sample": "ready 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "chase": {
+        "file": "v1.6.0-chase.jpg",
+        "source": "dd8740b25b1fecbd6e4f679dfcb7c32a2e8329e22acf503b5dae99e5f8acbfd3",
+        "sample": "chase 1920x1080 OK state=running track=spa car=ferrari t=2.508 kmh=105.54"
+      },
+      "cockpit": {
+        "file": "v1.6.0-cockpit.jpg",
+        "source": "e61ae218d295bfd4d5a6ee933e62a8f75f52f42ab749013081a206aaf19bdc92",
+        "sample": "cockpit 1920x1080 OK state=running track=spa car=ferrari t=2.858 kmh=120.55"
+      },
+      "star": {
+        "file": "v1.6.0-star.jpg",
+        "source": "82547adb647b627865c53e2d90e11721dda490aed9d2015ece4e2a863d766615",
+        "sample": "star 1920x1080 OK state=running track=spa car=ferrari t=11.800 kmh=345.73"
+      },
+      "garage": {
+        "file": "v1.6.0-garage.jpg",
+        "source": "64a5ed0763014812080050abb4131e03b9df7b5b734541c02b25ab3a96f9257b",
+        "sample": "garage 1920x1080 OK state=ready track=spa car=ferrari t=0.000 kmh=0.00"
+      },
+      "storm": {
+        "file": "v1.6.0-storm.jpg",
+        "source": "39722abc9bb8039b775f25df80ce105782f83d54074affbf2aa1d8cc67a73406",
+        "sample": "storm 1920x1080 OK state=running track=spa car=ferrari t=159.447 kmh=184.45"
+      },
+      "wheel": {
+        "file": "v1.6.0-wheel.jpg",
+        "source": "65503a9ad83dacfbfc4ac33d5996a3a93fb27dde000795e9bc6f16d4d5ebfbb4",
+        "sample": "wheel 1920x1080 OK state=running track=spa car=ferrari t=13.100 kmh=352.81"
+      },
+      "guide62": {
+        "file": "v1.6.0-guide62.jpg",
+        "source": "8bec3bc8f7860c8e5565158fe7cef9dee4775ff69f78621e0c8d01bb9140699a",
+        "sample": "guide62 1920x1080 OK state=running track=spa car=ferrari t=6.000 kmh=62.00"
+      },
+      "photowet": {
+        "file": "v1.6.0-photowet.jpg",
+        "source": "3c56aa0a0907422d0c89d8e41915ad0341c485809ef90b745cb82e18fcd119f9",
+        "sample": "photowet 1920x1080 OK state=running track=spa car=499p t=13.167 kmh=266.57"
+      },
+      "photowheelfocus": {
+        "file": "v1.6.0-photowheelfocus.jpg",
+        "source": "6e3a54e3ecf0593e7d7c99c450f35c581f1b3ac71d4c5fa4d15bcf0f24768f8a",
+        "sample": "photowheelfocus 1920x1080 OK state=running track=spa car=ferrari t=13.167 kmh=352.93"
+      }
+    },
+    "poster": {
+      "sample": "site_806_0 1920x1080 OK state=running track=spa car=ferrari t=41.000 kmh=158.40",
+      "source": "55249bbd158c188f4f6c543caec16586c9fa7942c749fa85eef5f7aea7d7677f"
+    }
   }
 ]

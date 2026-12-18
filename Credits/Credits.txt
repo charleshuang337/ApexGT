@@ -1,8 +1,8 @@
-APEX GT • 赛道极速 • Windows v1.5.1
+APEX GT • 赛道极速 • Windows v1.6.0
 Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.
 Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States and elsewhere.
 Unofficial simulation. Manufacturer and team names identify vehicle configurations. No endorsement is implied.
-The engine, tracks and car settings are for entertainment. No real telemetry or laser scan is claimed.
+The engine, tracks and car settings are for entertainment. Vehicle performance is not calibrated to manufacturer telemetry.
 
 Supplementary textures, adapted plant geometry & HDRI environments, Poly Haven CC0 1.0
 https://polyhaven.com/license
@@ -40,3 +40,4 @@ Engine audio, track ambience and derivative clip licenses are listed in Audio-Cr
 The separately licensed Ferrari F60 loop adaptations are supplied in the CC-BY-SA-3.0 folder.
 Six independent track and pit sound excerpts by rubin16 and ProtoplasmaKid are provided in ApexGT/Content/FieldRecordings under CC BY-SA 4.0. See Field-Recordings-CC-BY-SA-4.0.txt.
 Six additional tyre, road and rain recordings from BigSoundBank are used under CC0. See Track-Sounds.txt.
+Spa landscape derived from Service public de Wallonie terrain and orthophotos. CC BY 4.0. See Spa-Terrain-Credits.txt for sources and changes.

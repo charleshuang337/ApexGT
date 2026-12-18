@@ -226,6 +226,9 @@ struct FApexSession
     USceneCaptureComponent2D* Mirror=nullptr;
     UTextureRenderTarget2D* Rear=nullptr;
     UTextureRenderTarget2D* Display=nullptr;
+    TStrongObjectPtr<UTextureRenderTarget2D> EventDisplay;
+    int LastBoardTick=INDEX_NONE;
+    FString BoardState;
     TStrongObjectPtr<UTexture2D> Swept[3];
     UMaterialInstanceDynamic* VisorGlass=nullptr;
     int PrevRows=-1;
@@ -267,6 +270,7 @@ struct FApexSession
     void Label(Apex::FRig& Rig,const Apex::J& Driver);
     void Animate(Apex::FRig& Rig,const Apex::J& Driver,bool Seat,float Dt);
     void Dashboard();
+    void UpdateTimingDisplay();
     void Particles();
     void RainEffects();
     void ContactHistory();
