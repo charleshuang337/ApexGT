@@ -131,6 +131,8 @@ struct FBoard
         if(Act=="F7")return Menu=="momentend"?"Y":Obj(F,"moment")?"VIEW":"X";
         if(Act=="C"||Act=="tuning")return "Y";
         if(Act=="take"||Act=="watch")return Normal=="ENTER"?"A":"X";
+        if(Act=="nextQual"||Act=="toRace")return "A";
+        if(Act=="N"&&State=="qualResults")return "X";
         if(Act=="N")return Obj(F,"drill")||(Obj(F,"moment")&&Menu!="momentend")?"LSB":"A";
         if(Act=="P")return "MENU";
         if(Act=="D"||Act=="rotate")return "X";
@@ -252,13 +254,15 @@ struct FBoard
     void DrawSetup();
     void DrawGarage();
     void DrawRace();
+    void DrawQualTiming();
+    void DrawQualTable();
+    void DrawQualResults();
     void DrawTuning();
     void Visor();
     void DrawRimMenu();
     void DrawHelp();
     void DrawFinish();
     void DrawDemo();
-    void DrawOptions();
     void DrawMusic();
     void DrawTelemetry();
     void DrawStatus();
@@ -268,179 +272,7 @@ struct FBoard
     void Draw();
 };
 
-void FBoard::DrawOptions(){
-    const auto Music=Obj(F,"music");
-    const bool Enabled=Yes(Music,"on")&&!Yes(F,"muted");
-    if(Hit(844,31,196,54,"F10"))Box(844,31,196,54,Panel2);
-    const Col Tone=Enabled?Green:Soft;
-    for(int j=0;j<5;j++){
-        const double Amp=Enabled?5.+18.*S.Sound.MusicMeter[j]:6.+5.*(2-FMath::Abs(2-j));
-        Box(855+j*4.7,57-Amp*.5,2.8,Amp,Tone);
-    }
-    Label(Enabled?Str(Music,"title"):Cn(TEXT("音乐与电台")),890,57,17,Enabled?Green:White,0,0,96);
-    if(!Rim())Keycap(990,57,"F10",42,Soft);
-    else RimGlyph(983,57,"RSB",48);
-    if(Rim()){
-        Disk({1073,57},4,S.G920.Armed?Green:Gold);
-        Label(S.G920.Armed?Cn(TEXT("G920")):Cn(TEXT("松开踏板")),1088,57,17,S.G920.Armed?Green:Gold,3,0,98);
-        Button(1256,31,280,49,TEXT("更多设置"),"rimMenu");
-    }else{
-        const bool Quiet=Yes(F,"muted");
-        auto Tiny=[&](double X,const FString& Act,const FString& Key,const FString& Caption,double W){
-            const bool Hot=Hit(X,32,W,49,Act);
-            if(Hot)Box(X,32,W,49,Panel2);
-            Label(Caption,X+10,57,16,Hot?White:Soft,2,0,W-50);
-            Keycap(X+W-36,57,Key,31,Soft,23);
-        };
-        Tiny(1051,"quality","F1",I(F,"quality")==3?TEXT("LUMEN"):I(F,"quality")==2?TEXT("极致"):I(F,"quality")==1?TEXT("高清"):TEXT("流畅"),101);
-        Tiny(1158,"F5","F5",TEXT("摄影"),86);
-        Tiny(1249,"M","M",Quiet?TEXT("静音"):TEXT("声音"),82);
-        Tiny(1334,"F","F",TEXT("全屏"),82);
-    }
-    if(!Rim()&&State=="ready"&&Menu.IsEmpty()){
-        const bool Hot=Hit(1417,31,139,50,"rimMenu");
-        Box(1417,31,139,50,Hot?RGB(0x354454):Panel2);
-        Label(TEXT("更多设置"),1426,56,16,White,0,0,72);
-        Keycap(1503,56,"ESC",42,Soft,24);
-    }
-}
-void FBoard::DrawReady(){
-    const bool Race=Mode=="race",Timed=Mode=="practice",Dyn=Str(Opt,"weather")=="dynamic";
-    const auto Id=Str(T,"id"),WeatherKey=Str(Opt,"weather");
-    const auto Circuit=Id=="spa"?Cn(TEXT("斯帕")):Id=="sarthe"?Cn(TEXT("勒芒 · 萨尔特")):Cn(TEXT("戴通纳"));
-    const auto& Results=Arr(Obj(Data,"lapData"),Id+TEXT("/")+Str(C,"vehicle")+LapKey(Opt));
-    const int Focus=I(F,"homeIndex");
-    const Col Back=RGB(0x080e17),Signal=RGB(0xff273f);
-    Gradient(Left,Top,Wide,181-Top,Fade(Back,.93),Fade(Back,0),true);
-    Gradient(Left,Top,327-Left,Tall,Fade(Back,.976),Fade(Back,.814));
-    Gradient(327,Top,405,Tall,Fade(Back,.814),Fade(Back,0));
-    Gradient(Left,499,Wide,242,Fade(Back,0),Fade(Back,.952),true);
-    Box(Left,741,Wide,159-Top,Fade(Back,.974));
-    Box(Left,Top,Wide,102-Top,RGB(0x0b111b,.638f));
-    Box(64,101,1472,1,Stroke);
-    Insignia(63,56,.98);Box(280,40,1,33,Stroke);
-    Label(TEXT("发车区"),305,57,20,White);
-    Box(304,98,65,4,Signal,2);
-    auto TopLink=[&](double X,double W,const FString& Title,const FString& Key,const FString& Hint){
-        const bool Over=Hit(X,29,W,54,Key);
-        if(Over){Box(X,29,W,54,Fade(White,.1),4);Box(X,98,W,3,White);}
-        Label(Title,X+17,57,18,White,0,0,W-68);
-        if(Rim())RimGlyph(X+W-63,57,Hint,52);
-        else Keycap(X+W-56,57,Key,40,Soft,24);
-    };
-    TopLink(409,192,TEXT("实战演示"),"F7","X");
-    TopLink(623,190,TEXT("控制设置"),"F9","VIEW");
-    DrawOptions();
-
-    // Hero view. All setup details are live, including per-car tyre and weather.
-    Flag(T,66,163,40);
-    Label(Str(T,"country")+TEXT("    /    ")+Str(T,"code"),124,175,20,Soft,3);
-    Label(Circuit,59,250,Id=="sarthe"?64:84,White,0,0,566);
-    Label(Str(T,"full"),65,316,26,Soft,1,0,560);
-    Box(67,362,461,1,Stroke);
-    TrackMap(T,63,381,203,119,3.1,false,true);
-    Box(298,395,1,90,Stroke);
-    Label(Km(Num(T,"length")),324,402,23,White,3);
-    Label(Dig(Arr(T,"corners").Num())+TEXT(" 个弯道"),325,440,17,Soft);
-    Label(Timed?Dig(I(Opt,"minutes"))+TEXT(" 分钟   ·   不限圈"):Race?Dig(I(Opt,"laps"))+TEXT(" 圈   ·   ")+Dig(I(Opt,"opponents"))+TEXT(" 辆对手"):TEXT("单人计时"),325,479,17,Soft);
-    const auto Tyre=Str(C,"compound");
-    Box(66,538,5,74,Signal,3);
-    Label(Str(V,"label")+TEXT("    /    ")+HashNum(I(C,"number")),89,551,19,Soft,3);
-    Disk({271,550},11,TireColor(Tyre),26);Disk({271,550},8,Ink,26);
-    Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),271,550,12,TireColor(Tyre),1,.5);
-    Label(TyreName(Data,Tyre),290,551,17,Soft);
-    if(Cat(V)=="f1")Button(393,526,184,46,Obj(F,"rig")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"F6","F6");
-    Label(Str(V,"name"),87,593,36,White,0,0,521);
-    if(Rim()){
-        if(Hit(1282,603,201,44,"C"))Box(1282,603,201,44,Panel);
-        RimGlyph(1316,624,"Y",29);Label(TEXT("切换视角"),1358,624,16,Soft);
-    }else{
-        auto View=[&](double X,const FString& Key,const FString& Name){
-            const bool Hot=Hit(X,608,143,40,Key);
-            Box(X,608,143,40,Hot?Panel2:Fade(Back,.63));
-            Keycap(X+7,628,Key,33,White,23);Label(Name,X+48,628,15,White);
-        };
-        View(1238,"C",TEXT("切换视角"));View(1389,"F4",TEXT("高位 / 轮侧"));
-    }
-
-    auto Glyph=[&](int Index,double X,double Y,Col Tone){
-        auto L=[&](double AX,double AY,double BX,double BY,double Weight=2.){Line({X+AX,Y+AY},{X+BX,Y+BY},Weight,Tone);};
-        auto Arc=[&](double U,double D0,double Radius,double a,double b){
-            for(int j=0;j<18;j++){
-                const double t=a+(b-a)*j/18.,z=a+(b-a)*(j+1)/18.;
-                L(U+Radius*FMath::Cos(t),D0+Radius*FMath::Sin(t),U+Radius*FMath::Cos(z),D0+Radius*FMath::Sin(z),2.);
-            }
-        };
-        if(Index==1){
-            L(-16,5,-14,-2);L(-14,-2,-7,-8);L(-7,-8,6,-8);
-            L(6,-8,11,-3);L(11,-3,16,-1);L(16,-1,16,5);L(-5,5,6,5);
-            L(-16,5,-13,5);L(13,5,16,5);L(-3,-7,-3,-3);L(-8,-2,8,-2);
-            for(const int U:{-9,10})Arc(U,5,3.5,0,UE_TWO_PI);
-        }else if(Index==2){
-            L(-10,-11,-10,12);for(int y=0;y<3;y++)for(int k=0;k<5;k++)if((k+y)%2==0)Box(X-9+k*4.7,Y-11+y*4.7,4.7,4.7,Tone);
-            L(-9,-11,14,-11,1.);L(-9,3,14,3,1.);
-        }else if(Index==3){
-            if(WeatherKey=="clear"){
-                Arc(0,0,5.8,0,UE_TWO_PI);
-                for(int j=0;j<8;j++){const double A1=j*UE_PI*.25;L(9*FMath::Cos(A1),9*FMath::Sin(A1),13*FMath::Cos(A1),13*FMath::Sin(A1));}
-            }else{
-                Arc(-8,-1,5.,1.57,4.7);Arc(-1,-4,7.,3.33,6.);Arc(7,-1,5.2,4.3,7.85);L(-8,4,7,4);
-                if(WeatherKey!="overcast")for(int i=0;i<(WeatherKey=="drizzle"?2:3);i++)L(-5+i*6,8,-7+i*6,12);
-            }
-        }else if(Index==4){
-            for(int j=0;j<3;j++){
-                const int Q=j==1?4:-6+j*2;
-                L(-12,-8+j*8,Q-4,-8+j*8);L(Q+4,-8+j*8,12,-8+j*8);
-                Arc(Q,-8+j*8,3.,0,UE_TWO_PI);
-            }
-        }else{
-            Arc(0,1,11.,0,UE_TWO_PI);L(0,1,5,-4);L(-3,-13,3,-13);L(0,-13,0,-10);L(-11,-7,-8,-6);
-        }
-    };
-    const double Y=676,H=108;
-    auto Tile=[&](int Index,double X,double W,const FString& Title,const FString& Note,const FString& Hint,const FString& Action){
-        const bool Hot=Hit(X,Y,W,H,Action),FocusOn=Focus==Index;
-        const auto Accent=Index==3&&(WeatherKey=="rain"||WeatherKey=="drizzle")?Blue:Index==3&&WeatherKey=="clear"?Gold:White;
-        Box(X,Y,W,H,Hot?RGB(0x354454):FocusOn?RGB(0x2c3a49):RGB(0x151f2b,.96f));
-        Box(X,Y,W,3,Hot?White:FocusOn?Signal:Fade(White,.16));
-        Glyph(Index,X+31,Y+37,Accent);
-        Label(Title,X+58,Y+36,20,White,0,0,W-116);
-        Label(Note,X+21,Y+78,17,Soft,2,0,W-40);
-        if(Rim()){
-            if(FocusOn)RimGlyph(X+W-45,Y+37,"A",29);
-        }else Keycap(X+W-44,Y+37,Hint,34,Soft,23);
-    };
-    const bool Hot=Hit(62,Y,331,H,"start");
-    Box(62,Y,323,H,Hot?RGB(0xff4958):RGB(0xed1733),12);
-    for(int k=0;k<3;k++)Box(69+k*7,Y+17,3,72,Fade(White,.16+.13*k),9);
-    Label(Timed?TEXT("开始练习"):Race?TEXT("开始比赛"):TEXT("开始计时"),107,Y+38,30,White);
-    Label(Yes(Opt,"manual")?TEXT("手动转向"):TEXT("辅助转向"),109,Y+80,17,White);
-    if(Rim()){if(Focus==0)RimGlyph(308,Y+54,"A",40,White,33);}
-    else Keycap(288,Y+53,"ENTER",74,White,30);
-    Tile(1,408,209,TEXT("选择赛车"),Str(V,"engine"),"J","J");
-    Tile(2,627,206,TEXT("选择赛道"),Circuit,"K","K");
-    FString Condition=ClimateName(Opt);
-    if(Dyn&&Str(Opt,"pattern")=="random")Condition+=TEXT(" · ")+Str(F,"startWeather");
-    else if(Dyn)Condition=Cn(TEXT("动态 · "))+Condition;
-    if(Str(Opt,"light")!="auto")Condition+=TEXT(" · ")+TimeOfDayName(Str(Opt,"light"));
-    const FString LevelNote=Race?(I(Opt,"opponents")?Cn(TEXT("AI "))+AILevelName(Str(Opt,"level"))+TEXT("  ·  ")+Dig(I(Opt,"opponents"))+TEXT(" 辆"):Cn(TEXT("无 AI 对手"))):
-        Yes(Obj(Opt,"tuning"),"sim")?Cn(TEXT("模拟驾驶")):Cn(TEXT("经典驾驶"));
-    Tile(3,843,224,TEXT("赛道天气"),Condition,"Y","weatherMenu");
-    Tile(4,1077,220,TEXT("赛前设置"),LevelNote,"G","G");
-    Tile(5,1307,229,TEXT("比赛模式"),Timed?TEXT("练习赛"):Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
-    Box(65,806,1470,1,Stroke);
-    for(int j=0;j<3;j++){
-        const double X=61+326*j,W=j==2?252.:307.;
-        const bool Over=Hit(X,812,W,57,j==0?"L":j==1?"O":"U");
-        const auto Tint=j==0?Green:j==1?Blue:Gold;
-        if(Over||Focus==6+j){Box(X,812,W,57,Panel2);Box(X,866,W,3,Tint);}
-        if(Rim())RimGlyph(X+10,841,Focus==6+j?"A":"_+",30,Tint);
-        else Keycap(X+10,841,j==0?"L":j==1?"O":"U",30,Tint);
-        Label(j==0?TEXT("神手示范"):j==1?TEXT("星辰一圈"):TEXT("新手教学"),X+55,840,19,White);
-        if(j<2)Label(Dyn?Cn(TEXT("动态天气")):Clock(D(Results,j)),X+W-18,840,20,Tint,3,1,119);
-    }
-    Label(Rim()?TEXT("十字键选择    /    A 确认    /    踩油门发车"):TEXT("左右选择     /     回车确认     /     W 直接发车"),1534,840,17,Muted,0,1,470);
-}
+#include "ApexLobby.inl"
 
 void FBoard::DrawWelcome(bool Done){
     const auto Tint=Done?Green:Blue;
@@ -459,7 +291,7 @@ void FBoard::DrawWelcome(bool Done){
     Label(Done?TEXT("现在，轮到你了"):TEXT("先熟悉赛道吗？"),67,338,62,White,0,0,710);
     Label(Done?TEXT("选一段亲自驾驶，完成动作就能进入下一关。"):TEXT("跟着示范车跑一圈，听工程师讲解。"),72,432,25);
     Label(Done&&Rim()?TEXT("十字键向右查看数据，向上呼叫工程师。"):Done?TEXT("随时按 H 查看车辆数据，按 T 呼叫工程师。"):TEXT("试着切换视角，查看四轮抓地和下压力。"),72,481,23,Soft);
-    Label(Done&&Rim()?TEXT("赛前设置可更换轮胎、调整辅助和天气。"):Done?TEXT("赛前按 G 可以更换轮胎、调整辅助和天气。"):
+    Label(Done&&Rim()?TEXT("赛前设置可更换轮胎、调整辅助和天气。"):Done?TEXT("在赛前设置中更换轮胎、调整辅助和天气。"):
       Yes(V,"manualERS")?TEXT("还可以练习 ERS、车队电台和进站操作。"):TEXT("还可以练习车队电台和进站操作。"),72,525,23,Soft);
     const FString Detail=Str(V,"name")+TEXT("   /   ")+Str(T,"full");
     Label(Detail,73,596,19,Muted,3,0,646);
@@ -467,7 +299,7 @@ void FBoard::DrawWelcome(bool Done){
     Button(433,645,250,61,Done?TEXT("回发车区"):TEXT("跳过教学"),Done?"home":"skip","ESC",Skip);
     Button(71,717,346,56,Done?TEXT("再看一次"):TEXT("亲自操作学习"),Done?"learn":"handsOn","SPACE");
     Button(433,717,250,56,TEXT("选择教学关卡节点"),"chapters","K");
-    Label(Rim()?TEXT("G920    A 确认    /    B 返回    /    VIEW 选择关卡"):TEXT("在发车区按 U，可以随时重新开始教学。"),74,821,17,Soft,2);
+    Label(Rim()?TEXT("G920    A 确认    /    B 返回    /    VIEW 选择关卡"):TEXT("在「赛道学习准备」中选择「赛道演示」，可重新学习。"),74,821,17,Soft,2);
     if(!Done)Label(Rim()?TEXT("十字键选择    /    X 亲自操作"):TEXT("手柄    A 确认    /    B 跳过"),1525,821,17,Soft,2,1);
 }
 
@@ -527,6 +359,7 @@ void FBoard::DrawCoach(){
 #include "ApexWheelPanel.inl"
 #include "ApexMenus.inl"
 #include "ApexAcademy.inl"
+#include "ApexQualifying.inl"
 #include "ApexRaceHUD.inl"
 }
 void FApexSession::Interface(UCanvas* Canvas)

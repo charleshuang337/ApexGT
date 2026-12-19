@@ -9,7 +9,7 @@ function test(name,fn){
 const check=(ok,condition)=>{if(!ok)throw Error(condition)};
 test('Red lights / manual start / ERS / incident / undo',()=>{
   apex.init({mode:'time'});
-  const a=input(['W'],.2,{gas:1});
+  const a=input(['prepare','modes','start'],.2,{gas:1});
   for(let j=0;j<8;j++)input([],.2,{gas:1});
   check(!r.me.v&&r.me.rpm>9500,'stationary warmup');
   for(let j=0;j<18;j++)input([],.2,{gas:1,boost:true});
@@ -67,7 +67,7 @@ test('Pit service / wing / rear traffic / safe exit on three layouts',()=>{
 });
 test('Complete assisted Daytona time trial / record boundaries and reload',()=>{
   apex.init({mode:'time',options:{vehicle:'mustang',number:22,manual:false,laps:1,track:'daytona'}});
-  let info=input(['W']),profile;
+  let info=input(['prepare','modes','start']),profile;
   for(let k=0;k<1000&&info.state!=='finished';k++){
     info=input([],.1,{gas:r.me.v<68?1:0,brake:r.me.v>71?.2:0});
     if(info.profile)profile=info.profile;

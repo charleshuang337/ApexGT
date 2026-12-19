@@ -1,3 +1,4 @@
+import {releaseVelocity} from './slide.js';
 import {COOL_SECONDS,coolingJob,fixCooling} from './failures.js';
 import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,pitFrame,frame,vehicleFrame,point,circuit,onCircuit} from './track.js';
 import {wheelHubs} from './ground.js';
@@ -15,7 +16,7 @@ const shiftLength=10.4,stallSnap=.012,headway=7.45,launch=8.4,turnSpeed=8.6;
 const boxBrake=9.5,entryBrake=29;
 const parked=car=>car.pit.stage==='box'||car.pit.stage==='waiting';
 export function pitState(compound){
-  return {planned:false,strategyLap:0,wingRequested:false,unscheduled:false,gateHold:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
+  return {planned:false,strategyLap:0,wingRequested:false,unscheduled:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
 }
 // Hysteresis keeps one shower near a crossover from producing alternate calls.
 export function strategyTyre(c,climate,time,length){
@@ -158,6 +159,13 @@ export function bookService(c,climate,time,length){
   }
   p.planned=true;
 }
+// A cooling lap can make a set look safer than it is on a second flyer.
+export function tyreWearRate(c,t,stint){
+ const average=t.wear/Math.max(1,stint);
+ const flying=c.q?.phase==='hot'?c.s-c.q.flyStart:0;
+ if(!(flying>=.45*LEN&&Number.isFinite(t.flyWear)))return average;
+ return Math.max(average,(t.wear-t.flyWear)/flying);
+}
 // Extrapolate each fitted tyre to the next finish line, reserving 5% for traffic.
 export function forecastStop(c,length,startOffset=0,climate=null,time=0){
   const pit=c.pit,pos=mod(c.s),lap=Math.floor(c.s/LEN);
@@ -166,7 +174,7 @@ export function forecastStop(c,length,startOffset=0,climate=null,time=0){
   const stint=c.s-(pit.count?pit.fitAt:startOffset);
   if(stint<LEN*.45)return;
   const distance=(lap+2)*LEN-c.s;
-  const projected=c.wheels.map(t=>t.wear*(1+distance/stint));
+  const projected=c.wheels.map(t=>t.wear+distance*tyreWearRate(c,t,stint));
   const peak=Math.max(...projected);
   if(peak<.95)return;
   pit.advised=lap;pit.riskWheel=projected.indexOf(peak);
@@ -241,9 +249,13 @@ export function enterPit(c,time=0,direct=false){
   if(!c.id)holdFuture(c);
   Object.assign(pit,{stage:'entry',strategyLap:0,activated:false,start:c.s,from:c.x,stop:lap+stall(c.id),
     planned:false,queue:false,afterBox:0,previousCompound:c.compound,arrival:time,arrivalS:c.s,join,entryYaw:c.yaw,
+    // Predicted crossing order at a common merge point. The value has
+    // units of metres and is fixed for the life of the reservation.
+    ticket:laneMetres(localStation(c))+.86*c.v+.25*circuit.side*c.x-45*time,blending:false,
     unscheduled:late,delay:late?crewDelay(c,time):0,phase:'',replacingWing:false,duration:0,remain:0});
   // Take ownership of the visual steering axis at the actual gate.
   c.handwheel=clamp(c.handwheel??c.angle*6.8,-1.31,1.31);
+  if(c.axial!=null)releaseVelocity(c);
   c.lateral=c.rate=c.side=c.shunt=c.tow=c.turbulence=0;
   c.boost=c.off=c.curb=c.blocked=false;c.skid=0;
   if(direct)c.yaw=0;
@@ -255,34 +267,38 @@ export function approachPit(c,cars,time){
   const pos=mod(c.s);
   const scheduled=c.pit.planned&&pos>=pitCommit&&pos<=pitEntry+1;
   const direct=!scheduled&&inPitMouth(c);
-  if(!scheduled&&!direct&&!(c.pit.queue&&c.pit.gateHold))return false;
-  const {free}=laneGap(c,cars);
-  if(free<.01){
-    c.pit.queue=true;
-    if(direct)c.pit.gateHold=true;
-    c.v=0;c.gas=0;c.brake=1;
-    return false;
-  }
-  enterPit(c,time,direct||!!c.pit.gateHold);
-  c.pit.gateHold=false;
+  if(!scheduled&&!direct)return false;
+  // A booked gate cannot rescue a sideways car. Continue on the tyre
+  // solver until the chassis and the direction of motion can both turn in.
+  if(c.blocked||c.axial!=null&&(c.axial<c.v*.86||Math.abs(c.rate)>1.3)||Math.cos(c.yaw)<.54)return false;
+  enterPit(c,time,direct);
   return true;
 }
 
 // A car owns a private box while stationary. Any car turning into or out of a
 // box also reserves the through lane. Pit traffic has priority over a release.
 function laneGap(c,cars){
-  let free=Infinity,speed=0;
+  let free=Infinity,speed=0,opening=false,parallel=Infinity;
   for(const o of cars){
     if(o===c||o.finish||o.retired||!o.pit.stage||parked(o))continue;
     const d=laneMetres(localStation(o))-laneMetres(localStation(c));
-    const sameGate=c.pit.stage==='entry'&&o.pit.stage==='entry'&&Math.abs(d)<1;
-    if(!c.pit.stage&&o.pit.stage==='entry'&&Math.abs(d)<headway){free=0;continue}
-    const first=o.pit.arrival<c.pit.arrival||
-      (o.pit.arrival===c.pit.arrival&&(o.pit.arrivalS>c.pit.arrivalS||
-       (o.pit.arrivalS===c.pit.arrivalS&&o.id<c.id)));
-    if((sameGate?first:d>0)&&d-headway<free){free=d-headway;speed=o.v}
+    // Adjacent cars may still be on parallel paths. A fixed ordering
+    // covers three-abreast arrivals as well as two cars sharing a gate.
+    const both=c.pit.stage==='entry'&&o.pit.stage==='entry';
+    if(both&&Math.abs(d)<15){
+      parallel=Math.min(parallel,Math.abs(d));
+      const first=o.pit.ticket>c.pit.ticket||o.pit.ticket===c.pit.ticket&&o.id<c.id;
+      if(d< -12||d<12&&!first){
+        if(-d<headway+1.6)opening=true;
+        continue;
+      }
+    }else if(d<=0)continue;
+    if(d-headway<free){
+      free=d-headway;
+      speed=Math.max(0,o.v-(both?Math.max(0,headway+1.65-d)*1.9:0));
+    }
   }
-  return {free:Math.max(0,free),speed};
+  return {free:Math.max(0,free),speed,opening,parallel};
 }
 export function releaseConflict(c,cars){
   // Reserve enough space to finish the turn AND accelerate to the lane limit.
@@ -434,7 +450,7 @@ export function service(c,dt,cars=[c]){
   }
   const before=c.v,oldX=c.x;
   const turningIn=pit.stage==='approach'||pit.stage==='in';
-  const {free,speed}=laneGap(c,cars);
+  const {free,speed,parallel,opening}=laneGap(c,cars);
   const station=localStation(c);
   const onExit=pit.stage==='lane'||pit.stage==='exit';
   const hold=mergeStart-4;
@@ -456,15 +472,21 @@ export function service(c,dt,cars=[c]){
     else if(le)laneSpeed+=21*ramp(circuit.limitEnd,pitExit,station);
     else laneSpeed+=14*ramp(mergeStart,pitExit,station)-11.7*ramp(161,214,station)*(1-ramp(248,288,station));
   }
+  if(opening&&station<circuit.limitStart){
+    const toLimit=laneMetres(circuit.limitStart)-laneMetres(station);
+    laneSpeed=Math.max(laneSpeed,Math.min(c.v,Math.sqrt(pitLimit**2+2*entryBrake*Math.max(0,toLimit-2))));
+  }
   const desired=Math.min(laneSpeed,Math.sqrt(toStop*2*boxBrake),Math.sqrt(free*27+speed*speed),Math.sqrt(exitGap*27),
     pit.stage==='in'||pit.stage==='out'?turnSpeed:Infinity);
   c.v=clamp(desired,Math.max(0,c.v-dt*entryBrake),c.v+dt*launch);
   if(station<circuit.limitEnd&&laneMetres(station)+c.v*dt>=laneMetres(circuit.limitStart)){
     c.v=Math.min(c.v,pitLimit);
   }
-  const ds=Math.min(c.v*dt,toStop,room);
+  // In the fan-in, headway is a target for the brake controller. The
+  // single-file lane becomes a hard stop constraint only after the merge.
+  const ds=Math.min(c.v*dt,toStop,pit.stage==='entry'?Infinity:room);
   if(ds<c.v*dt)c.v=ds/dt;
-  if(room<.04)pit.queue=true;
+  if(room<.04&&(pit.stage!=='entry'||c.v<.6))pit.queue=true;
   c.brake=+(c.v<before||pit.queue);c.gas=+(c.v>before);c.acc=(c.v-before)/dt;
   const joining=pit.join&&pit.stage==='entry'&&c.s-pit.start<pit.join;
   if(joining){
@@ -478,7 +500,15 @@ export function service(c,dt,cars=[c]){
   const pos=localStation(c),lane=pitOffset(pos),side=circuit.side;
   if(pit.stage==='entry'){
     const t=ramp(pit.start,pit.start+(pit.join||(day?74:le?48:26)),c.s);
-    c.x=lerp(pit.from,lane,t);
+    const target=lerp(pit.from,lane,t);
+    if(!pit.join&&(Number.isFinite(parallel)||pit.blending)){
+      // Track separation in the local lane frame. On the Ford split
+      // and Bus Stop the main track itself turns away from the lane.
+      const base=oldX+(lane-pitOffset(station));
+      const move=dt*11*ramp(6,9.3,parallel);
+      c.x=clamp(target,base-move,base+move);
+      pit.blending=Math.abs(c.x-target)>.01;
+    }else c.x=target;
     if(pos>=circuit.limitStart-(le?16:0))pit.stage='approach';
   }else if(turningIn){
     const t=clamp(1-(toStop-ds)/shiftLength);

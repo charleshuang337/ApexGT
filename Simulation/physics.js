@@ -1,3 +1,4 @@
+import {beginSlide,flowEfficiency,slidingPatch,advanceSlide,fromTrack,railContact,releaseVelocity} from './slide.js';
 import {nativePatches} from './fast-formula.js';
 import {axleRequest,splitDrive,loadResponse,brakeLimit,settleBattery} from './formula.js';
 import {fracture} from './failures.js';
@@ -132,7 +133,8 @@ function contacts(c,p,throttle,braking,dt,field){
   const formula=!!c.rig&&model.category==='f1';
   const cos=Math.cos(c.yaw),sin=Math.sin(c.yaw),hubs=wheelHubs(model);
   // Dynamic axle loads include downforce, pitch and roll transfer.
-  const aero=AERO*v2*model.aero*(1-(c.rig&&c.aero ? .18*c.aero:0)),pitch=clamp(-c.acc*.06,-1.35,2.25);
+  const flow=flowEfficiency(c);
+  const aero=flow*AERO*v2*model.aero*(1-(c.rig&&c.aero ? .18*c.aero:0)),pitch=clamp(-c.acc*.06,-1.35,2.25);
   const verticalCurve=(gradeAt(c.s+17)-gradeAt(c.s-17))/(34*(1+p.grade**2)**1.5);
   const bank=circuit.id==='daytona'&&c.x< -halfRoad?0:p.bank;
   // Project gravity and centripetal acceleration onto the cross slope.
@@ -141,12 +143,15 @@ function contacts(c,p,throttle,braking,dt,field){
   const nf=normal*frontFraction+aero*.454*frontEfficiency(c)+pitch;
   const nr=normal*(1-frontFraction)+aero*.546*(1-.47*c.damage.rear)*(1-.18*c.turbulence)-pitch;
   const armF=c.rig?c.rig.span*(1-c.rig.weight):frontArm,armR=c.rig?c.rig.span*c.rig.weight:rearArm;
-  if(c.rig)suspension(c,model,aero,normal,frontEfficiency(c),(1-.47*c.damage.rear)*(1-.18*c.turbulence),dt);
+  if(c.rig){
+    const factor=formula?flow:1;
+    suspension(c,model,aero,normal,frontEfficiency(c)*factor,(1-.47*c.damage.rear)*(1-.18*c.turbulence)*factor,dt);
+  }
   const frontSlip=c.angle-Math.atan2(c.lateral+armF*c.rate,Math.max(6,v));
   const rearSlip=-Math.atan2(c.lateral-armR*c.rate,Math.max(6,v));
   const brakeForce=braking*(formula?brakeLimit*model.brake:18.8*model.brake+v2*.0048*model.aero);
 // The optional ABS/TC model tracks angular momentum in the alternate solver.
-if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
+if(c.axial==null&&!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   const d=sharedWheelData;
   d[0]=v;d[1]=c.angle;d[2]=c.rate;d[3]=c.latAcc;d[4]=nf;d[5]=nr;
   d[6]=frontSlip;d[7]=rearSlip;d[8]=throttle;d[9]=brakeForce;
@@ -179,7 +184,7 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   return {fx:d[24],fy:d[25]/Math.cos(bank)-9.81*Math.tan(bank)*clamp(v/7),moment:d[26]+dragYaw,resist:d[27]};
 }
 
-  if(formula&&globalThis.apexFormula&&c.wheels.length===4){
+  if(c.axial==null&&formula&&globalThis.apexFormula&&c.wheels.length===4){
     const forces=nativePatches(c,c.rig,model,tyre,hubs,armF,armR,throttle,brakeForce,p.k,cos,sin,field,dt,checkFailure);
     forces.fy=forces.fy/Math.cos(bank)-9.81*Math.tan(bank)*clamp(v/7);
     return forces;
@@ -197,7 +202,7 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
     t.mu=tyreGrip(tyre,t)*waterGrip(c.compound,t.water,v,t.surface)*model.grip*
       (formula?loadResponse(t):clamp(1-.014*(t.load-2.45),.84,1.04));
     if(formula){
-      t.rolling=v-c.rate*hubs[i][1];
+      t.rolling=(c.axial??v)-c.rate*hubs[i][1];
       t.contactAngle=(t.front?c.angle:0)-Math.atan2(c.lateral+(t.front?armF:-armR)*c.rate,Math.max(6,t.rolling));
     }
     if(c.rig&&!t.flat)t.mu*=t.inflation;
@@ -212,7 +217,12 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
     const longitudinal=throttle*distribution-brakeForce*(t.front?.29:.21);
     const traction=longitudinal>0&&model.kw&&!model.awd?
       1+(model.body==='coupe'?.23:.095)*(1-ramp(25,44,v)):1;
-    let x,y;if(c.rig){[x,y]=patch(c,t,model,alpha,cap,formula?(t.front?0:t.drive):throttle,formula?1:distribution,brakeForce,traction,offset,dt);slip=Math.max(slip,t.slip);if(!t.front)burnout=Math.max(burnout,clamp(t.kappa-.095));}else{const ratio=longitudinal/(cap*traction);
+    let x,y;
+    if(c.axial!=null){
+      [x,y]=slidingPatch(c,t,model,ax,offset,formula?(t.front?0:t.drive):throttle*distribution,brakeForce,dt);
+      slip=Math.max(slip,t.slip);
+      if(!t.front)burnout=Math.max(burnout,clamp(t.kappa-.095));
+    }else if(c.rig){[x,y]=patch(c,t,model,alpha,cap,formula?(t.front?0:t.drive):throttle,formula?1:distribution,brakeForce,traction,offset,dt);slip=Math.max(slip,t.slip);if(!t.front)burnout=Math.max(burnout,clamp(t.kappa-.095));}else{const ratio=longitudinal/(cap*traction);
     const corner=Math.tanh(alpha*(t.front?17:21))*(t.front?.963:1)*(1-.14*clamp((Math.abs(alpha)-.15)*2.3));
     const drive=clamp(ratio,-1,1)*Math.sqrt(1-corner*corner*(t.front?.38:.97));
     const norm=Math.hypot(drive,corner);
@@ -229,7 +239,7 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
       [x,y]=[a*x-b*y,b*x+a*y];
     }
     // Collapsed carcass scrubs on the road and pulls toward the failed corner.
-    if(t.flat)x-=clamp(v/4)*(.42*t.load+.0024*v2);
+    if(t.flat&&c.axial==null)x-=clamp(v/4)*(.42*t.load+.0024*v2);
     fx+=x;fy+=y;moment+=ax*y-offset*x;
     if(t.water)resist+=waterDrag(v)*t.water*.25;
     const drag=rolling(road,v)*(1+v2*.00022)*.25+(c.rig?t.rollingLoss:0);
@@ -238,6 +248,12 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
     conditionTyre(c,t,v,tyre,dt);
   }
   c.skid=slip;c.wheelSlip=burnout;
+  if(c.axial!=null){
+    // Banking is fixed to the road, even through a 90 or 180 degree spin.
+    const cross=fx*sin+fy*cos;
+    const banking=cross*(1/Math.cos(bank)-1)-9.81*Math.tan(bank)*clamp(v/7);
+    return {fx:fx+sin*banking,fy:fy+cos*banking,moment,resist};
+  }
   return {fx,fy:fy/Math.cos(bank)-9.81*Math.tan(bank)*clamp(v/7),moment,resist};
 }
 
@@ -272,8 +288,9 @@ export function dragForce(model,v,tow){
   return drag*packageDrag*v*v*(1-.23*tow);
 }
 export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)){
-  const v=c.v,model=spec(c);
   if(c.blocked){c.boost=false;c.brake=1;c.gas=0;c.skid=0;return 0}
+  const sliding=beginSlide(c);
+  const v=c.v,model=spec(c);
   c.contact=Math.max(0,c.contact-dt);
   c.gas=input.brake?0:clamp(input.gas);c.brake=clamp(input.brake);
   const requested=model.manualERS?!!input.boost:model.hybrid&&c.gas>.78;
@@ -301,37 +318,46 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   const output=formula?axleRequest(c,model,deploy,engagement,ratio):
      engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy);
   const drive=output*(1-.43*c.damage.body)*(1-(c.mechanical?.reduction||0));
-  const {fx,fy,moment,resist}=contacts(c,p,drive,c.rig?c.rig.master:c.brake,dt,field);
+  const forces=contacts(c,p,drive,c.rig?c.rig.master:c.brake,dt,field);
+  const {fx,fy,moment,resist}=forces;
   if(formula){
     c.rig.contactAX=fx-resist;
     settleBattery(c,dt);
   }
-  const drag=dragForce(model,v,c.tow)*(formula?.95:1)*(c.rig?c.rig.aeroDrag:1)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(!formula&&c.rig&&c.aero ? .088*c.aero:0))+resist+(formula||c.gas?0:.72)+p.grade*9.81;
-  const dynamic=clamp((v-5)/6);
-  const kinematicRate=v*Math.tan(c.angle)/(c.rig?.span||base);
+  const airDrag=dragForce(model,v,c.tow)*(formula?.95:1)*(c.rig?c.rig.aeroDrag:1)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(!formula&&c.rig&&c.aero ? .088*c.aero:0));
   const inertia=c.rig?1.13+.087*c.rig.span*c.rig.span:2.12;
-  const yawAcc=moment/inertia-.37*c.rate;
-  const angular=clamp(c.rate+yawAcc*dt,-2.6,2.6);
-  const sideways=c.lateral+(fy-v*c.rate)*dt;
-  c.rate=lerp(kinematicRate,angular,dynamic);
-  c.lateral=lerp(kinematicRate*(c.rig?c.rig.span*c.rig.weight:rearArm),sideways,dynamic);
-  c.latAcc=lerp(c.latAcc,fy,1-Math.exp(-dt*11));
-  const acc=fx-drag+c.lateral*c.rate*dynamic;
-  c.acc=lerp(c.acc,acc,1-Math.exp(-dt*12));
-  // A tow reduces actual drag. Only the final-drive rev limit bounds wheel speed.
-  const limit=(model.category==='f1'?390:model.max*1.052)/3.6;
-  c.v=clamp(v+dt*acc,0,limit);
-  if(c.v<.1&&!c.gas)c.v=0;
+  let forward,rotation;
+  if(sliding){
+    const motion=advanceSlide(c,p,forces,airDrag,inertia,dt);
+    forward=motion.forward;c.side=motion.side;rotation=motion.rotation;
+  }else{
+    const drag=airDrag+resist+(formula||c.gas?0:.72)+p.grade*9.81;
+    const dynamic=clamp((v-5)/6);
+    const kinematicRate=v*Math.tan(c.angle)/(c.rig?.span||base);
+    const yawAcc=moment/inertia-.37*c.rate;
+    const angular=clamp(c.rate+yawAcc*dt,-2.6,2.6);
+    const sideways=c.lateral+(fy-v*c.rate)*dt;
+    c.rate=lerp(kinematicRate,angular,dynamic);
+    c.lateral=lerp(kinematicRate*(c.rig?c.rig.span*c.rig.weight:rearArm),sideways,dynamic);
+    c.latAcc=lerp(c.latAcc,fy,1-Math.exp(-dt*11));
+    const acc=fx-drag+c.lateral*c.rate*dynamic;
+    c.acc=lerp(c.acc,acc,1-Math.exp(-dt*12));
+    // A tow reduces actual drag. Only the final-drive rev limit bounds wheel speed.
+    const limit=(model.category==='f1'?390:model.max*1.052)/3.6;
+    c.v=clamp(v+dt*acc,0,limit);
+    if(c.v<.1&&!c.gas)c.v=0;
 
-  // Project the free vehicle velocity into circuit coordinates. Subtract the exact
-  // road heading change so an unsteered vehicle preserves its world heading.
-  const heading=c.yaw+c.rate*dt*.5;
-  const forward=c.v*Math.cos(heading)-c.lateral*Math.sin(heading);
-  c.side=c.v*Math.sin(heading)+c.lateral*Math.cos(heading);
+    // Project the free vehicle velocity into circuit coordinates. Subtract the exact
+    // road heading change so an unsteered vehicle preserves its world heading.
+    const heading=c.yaw+c.rate*dt*.5;
+    forward=c.v*Math.cos(heading)-c.lateral*Math.sin(heading);
+    c.side=c.v*Math.sin(heading)+c.lateral*Math.cos(heading);
+    rotation=c.rate*dt;
+  }
   c.shunt*=Math.exp(-dt*6);
   const ds=forward*dt/Math.max(.23,1-p.k*c.x*Math.cos(p.bank));
   const end=Math.max(0,c.s+ds),q=frame(end);
-  c.yaw=wrap(c.yaw+c.rate*dt+direction(p)-direction(q));
+  c.yaw=wrap(c.yaw+rotation+direction(p)-direction(q));
   c.x+=dt*(c.side+c.shunt);
   c.s=end;c.distance+=c.v*dt;
   c.blocked=false;
@@ -344,22 +370,24 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
     edge=Math.min(edge,wallAt(c.s+reach,sideSign)-1.17-swing,wallAt(c.s-reach,sideSign)-1.17+swing);
   }
   if(Math.abs(c.x)>edge){
-    const side=Math.sign(c.x),normal=Math.max(0,c.side*side);
-    const hard=Math.sin(c.yaw)*side>.48;
-    c.x=side*(edge-.015);
-    if(c.contact<=0&&normal>.5){
-      const part=hard?'front':Math.sin(c.yaw)*side<-.16?'rear':'body';
-      impact=hit(c,part,normal,side);
-      c.contact=.33;
-      c.v*=hard?.11:clamp(.9-normal*.021,.29,.9);
-      c.shunt=-side*Math.min(4,normal*.39);
-      c.lateral*=.14;c.rate*=.38;
-    }
-    if(hard){
-      c.v=0;c.lateral=0;c.rate=0;c.blocked=true;
-    }else if(normal>0){
-      c.v*=Math.exp(-dt*(.54+normal*.55));
-      c.lateral-=side*normal*.46;
+    const side=sideSign;
+    c.x=side*(edge-.006);
+    // At the La Source runoff, Ford split or Dunlop merge the wall is not
+    // parallel to the road. The contact normal follows its actual slope.
+    const span=Math.max(.27,1-q.k*c.x*Math.cos(q.bank));
+    const slope=(wallAt(c.s+.5,side)-wallAt(c.s-.5,side))/span;
+    const touch=railContact(c,side,slope,inertia);
+    if(touch){
+      if(c.contact<=0&&touch.closing>.5){
+        impact=hit(c,touch.part,touch.closing,side);
+        c.contact=.33;
+      }
+      fromTrack(c,touch.along,touch.side);
+      c.rate=touch.omega;
+      // Report a pinned car only after it has actually come to rest.
+      if(touch.facing>.82&&c.v<.36&&Math.abs(c.rate)<.25){
+        c.v=c.lateral=c.rate=0;releaseVelocity(c);c.blocked=true;
+      }
     }
   }
   c.off=Math.abs(c.x)>halfRoad+.7;

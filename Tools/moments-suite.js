@@ -56,6 +56,6 @@
  f=frame(['blur'],.01);
  check(f.state==='paused','blur did not pause');
  f=frame(['N']);check(!f.moment.drive&&f.cars[0].s===1420,'watch restart');
- f=frame(['Escape','W']);check(!f.moment&&f.state==='countdown'&&f.options.vehicle==='s2000','ordinary start after episode');
+ f=frame(['Escape','prepare','modes','start']);check(!f.moment&&f.state==='countdown'&&f.options.vehicle==='s2000','ordinary start after episode');
  return JSON.stringify({times,close,final:0.095204});
 })()

@@ -30,7 +30,7 @@ function compare(){
 }
 for(const weather of ['clear','rain','dynamic']){
  apex.init({options:{opponents:11,manual:false,weather,compound:weather==='rain'?'wet':'medium'}});
- text(true,0,{actions:['W']});
+ text(true,0,{actions:['prepare','modes','start']});
  for(let i=0;i<64;i++){text(true,.083);if(i%5===0)compare()}
  const car=r.cars[2];car.wheels[0].flat=true;car.damage.front=.34;car.damage.nose=.12;
  text(true,.096);compare();car.s=r.me.s+1450;compare();

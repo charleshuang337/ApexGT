@@ -35,4 +35,4 @@ for(const id of ['spa','sarthe','daytona']){
 }
 console.table(radii.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='number'?+v.toFixed(3):v]))));
 assert(radii.filter(r=>!r.radius).every(r=>r.dark===0&&r.ratio<5&&r.p95<6));
-writeFileSync('Checks/night-illumination-250.json',JSON.stringify(radii,null,2)+'\n');
+writeFileSync('Checks/night-illumination-'+(process.argv.includes('--260')?'260':'250')+'.json',JSON.stringify(radii,null,2)+'\n');

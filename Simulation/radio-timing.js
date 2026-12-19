@@ -65,7 +65,7 @@ export function stopLoss(m){
 }
 export function updateTiming(race){
  const m=race.me;
- if(race.state!=='running'||race.demo||m.retired||race.cars.length<=1||race.history.active)return null;
+ if(race.state!=='running'||race.qual||race.demo||m.retired||race.cars.length<=1||race.history.active)return null;
  const h=passage(m,race.time);
  const [ahead,behind]=rivals(race);
  // Record only our current target. Never interpolate over time spent in a

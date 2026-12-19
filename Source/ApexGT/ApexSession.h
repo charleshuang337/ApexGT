@@ -215,7 +215,9 @@ struct FRunCheck
     bool SkipFloods=false,SkipRoadWater=false,NoRoadReflections=false;
     double FrameSim=0,FrameScene=0,FrameWater=0,FrameMix=0;
     int SoakLap=0,SoakWorking=0,SoakPrivate=0,SoakAvailable=0;
-    FString Name,Output,Report;
+    FString Name,Output,Report,Still;
+    TSet<FString> Stills;
+    int RankForStart=0,Settle=0;
     int Shot=0,Hold=0,Frames=0,Wait=0,MovieFrames=0;
     double Start=0,Time=0,StepSeconds=0,PhotoTime=0,PhotoFov=0;
     FString Trace;

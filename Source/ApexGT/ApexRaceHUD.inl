@@ -112,6 +112,7 @@ void FBoard::DrawWheel(){
 }
 void FBoard::DrawTelemetry(){
     if(Yes(F,"radio"))return;
+    if(Yes(Obj(F,"qual"),"table")){DrawQualTable();return;}
     auto& Order=Arr(F,"order");
     if(Order.Num()&&Obj(F,"session")){
         const auto Session=Obj(F,"session");
@@ -164,7 +165,7 @@ void FBoard::DrawTelemetry(){
         return;
     }
     if(!Yes(F,"tele"))return;
-    const double X=34,Y=(Num(F,"best")>0||Num(Obj(F,"session"),"best")>0||Num(F,"flash")>0)?171:143,W=418;
+    const double X=34,Y=(Obj(F,"qual")||Num(F,"best")>0||Num(Obj(F,"session"),"best")>0||Num(F,"flash")>0)?171:143,W=418;
     const auto Rig=Obj(F,"rig");
     const bool ShowWater=Yes(Obj(F,"climate"),"dynamic")||Num(Obj(F,"climate"),"mean")>.003;
     // A single scale for the four contact patches. Side force points to the
@@ -302,6 +303,9 @@ void FBoard::DrawStatus(){
     const auto Pit=Obj(C,"pit");
     const auto Stage=Str(C,"stage");
     const double Seconds=Num(F,"t");
+    const auto Qual=Obj(F,"qual");
+    const auto Traffic=Obj(Qual,"traffic");
+    const bool Warn=Traffic&&Num(Traffic,"gap")>0&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty()&&Stage.IsEmpty()&&State=="running";
     const bool Rewinding=Yes(F,"rewind"),Demo=Yes(F,"demo");
     auto Notice=[&](FString Msg,Col Color,double Y,double Width=488,int Size=22){
         const double X=800-Width*.5;
@@ -314,7 +318,18 @@ void FBoard::DrawStatus(){
         Box(610,229,380,5,Stroke);Box(610,229,380*Sat(Num(F,"available")/12.),5,Blue);
         return;
     }
-    if(State=="countdown"){
+    if(Warn){
+        const auto Side=Yes(Traffic,"behind")?(I(Traffic,"side")>0?TEXT("靠右让行"):TEXT("靠左让行")):
+            (I(Traffic,"side")>0?TEXT("正向右让行"):TEXT("正向左让行"));
+        const auto CarId=HashNum(I(Traffic,"number"));
+        const auto Gap=Dig(FMath::CeilToInt(Num(Traffic,"gap")))+TEXT(" m");
+        const auto TrafficText=Yes(Traffic,"behind")?TEXT("后方 ")+Gap+TEXT("    ")+CarId+TEXT(" 飞驰圈    /    ")+Side:
+            TEXT("前方 ")+Gap+TEXT("    ")+CarId+TEXT(" 慢车    /    ")+Side;
+        Notice(TrafficText,Blue,142,515,19);
+    }
+    if(State=="countdown"&&Qual){
+        Notice(Yes(Qual,"short")?TEXT("准备出场    /    过线开始计时"):TEXT("维修区发车    /    自动驶出车位"),White,173,532,20);
+    }else if(State=="countdown"){
         const int Lit=FMath::Min(5,1+FMath::FloorToInt((2.6-Num(F,"count"))/.432));
         Box(586,84,428,92,Fade(Ink,.95));
         for(int k=0;k<5;k++){
@@ -323,7 +338,7 @@ void FBoard::DrawStatus(){
         }
         Notice(Yes(F,"rolling")?TEXT("滚动发车   /   80 KM/H"):Rim()?TEXT("踩油门预热引擎，熄灯发车"):TEXT("按住 W 预热引擎，熄灯发车"),White,218,433,19);
     }
-    if(Seconds>0&&Seconds<.82&&!Demo&&State=="running")Notice("G O",Green,150,169,32);
+    if(Seconds>0&&Seconds<.82&&!Demo&&!Qual&&State=="running")Notice("G O",Green,150,169,32);
     else if(!Stage.IsEmpty()||Yes(Pit,"queue")){
         bool Stop=Stage=="waiting"||Yes(Pit,"queue"),Exit=Stage=="exit"||Stage=="out";
         const auto Phase=Str(Pit,"phase");
@@ -362,7 +377,7 @@ void FBoard::DrawStatus(){
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>1.46)Notice(Rim()?TEXT("车辆失控     B 回溯     LSB 复位"):TEXT("车辆失控     [R]  回溯     [X]  复位"),Red,638);
         else if(Yes(F,"off"))Notice(TEXT("驶出赛道     /     减速回正"),Gold,638,371,20);
         else if(Num(F,"notice")>0)Notice(TEXT("已回到赛道，保留车辆损伤"),White,638);
-        else if(Yes(F,"slow")&&Num(F,"distance")<600&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty())Notice(TEXT("制动    /    建议  ")+Dig(I(F,"target"))+TEXT(" KM/H"),Red,155,332,22);
+        else if(!Warn&&Yes(F,"slow")&&Num(F,"distance")<600&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty())Notice(TEXT("制动    /    建议  ")+Dig(I(F,"target"))+TEXT(" KM/H"),Red,155,332,22);
     }
     if(!Str(F,"spokenLine").IsEmpty()&&(!Yes(F,"radio")||Obj(F,"strategy"))){
         const FString Msg=Str(F,"spokenLine");
@@ -392,8 +407,9 @@ void FBoard::DrawStatus(){
     if(Yes(F,"radio")){
         const bool Auto=Num(Obj(C,"damage"),"front")>=.25;
         const bool Locked=Stage=="box"||Stage=="waiting"||Stage=="out"||Stage=="lane"||Stage=="exit";
-        const TCHAR* Titles[]={TEXT("车损与轮胎"),TEXT("差距与圈速"),TEXT("进站策略"),
-            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼"),TEXT("天气预报")};
+        const TCHAR* Titles[]={TEXT("车损与轮胎"),Qual?TEXT("最快圈与晋级差距"):TEXT("差距与圈速"),TEXT("进站策略"),
+            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼"),TEXT("天气预报"),
+            !Stage.IsEmpty()?TEXT("出站后可选圈型"):Str(Qual,"phase")=="hot"?TEXT("放弃计时，转入冷却"):Yes(Qual,"next")?TEXT("下一圈继续冷却"):TEXT("下一圈开始飞驰")};
         const int Count=S.RadioChoices();
         const auto Plan=Obj(F,"strategy");
         const double Rx=46;
@@ -506,10 +522,12 @@ void FBoard::DrawRace(){
     const auto& Field=Arr(F,"cars");const bool Demo=Yes(F,"demo");
     Gradient(Left,Top,Wide,156-Top,Fade(Ink,.46),Fade(Ink,0),true);
     Gradient(Left,745,Wide,155-Top,Fade(Ink,0),Fade(Ink,.52),true);
+    const auto Session=Obj(F,"session"),Qual=Obj(F,"qual");
+    if(Qual)DrawQualTiming();
+    else{
     const double X=36,Y=34;
     bool Over=Hit(X,Y,132,88,"rank");
     Box(X,Y,132,88,Over?RGB(0x822435):Panel);Box(X,Y,5,88,Red);
-    const auto Session=Obj(F,"session");
     if(Session){
         const double Remain=Num(Session,"left");
         const auto Tone=Remain<=30?Red:Remain<=60?Gold:Green;
@@ -536,6 +554,7 @@ void FBoard::DrawRace(){
         Box(36,127,368,38,Panel);
         Label(Num(F,"flash")>0?TEXT("分段用时"):Session?TEXT("本次最快"):TEXT("个人最佳"),50,145,16,Soft);
         Label(Clock(Num(F,"flash")>0?Num(F,"lastSplit"):Best),388,145,21,Green,1,1);
+    }
     }
     const auto Job=Obj(C,"pit");
     const bool Boxed=Str(C,"stage")=="box",InLane=!Str(C,"stage").IsEmpty();
@@ -571,8 +590,8 @@ void FBoard::DrawRace(){
         const double Remain=End?Num(T,"length")-Station:Num(F,"distance");
         const bool Slow=Yes(F,"slow")&&!End;
         Box(624,32,353,64,Panel,9);Box(623,32,6,64,Slow?Red:White,9);
-        Label(End?Cn(Session?TEXT("LAP"):TEXT("FIN")):TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
-        Label(End?(I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
+        Label(End?Cn(Session||Qual?TEXT("LAP"):TEXT("FIN")):TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
+        Label(End?(!Qual&&I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
         Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?Cn(TEXT("")):Yes(F,"unrestricted")?Cn(TEXT("    /    高速弯")):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
         if(!End){
             const double Side=D(Turn,3);
@@ -585,7 +604,8 @@ void FBoard::DrawRace(){
     Flag(T,1330,226,23);Label(Str(T,"code"),1368,233,17,White,1);
     Label(Km(Num(T,"length")),1523,234,16,Soft,0,1);
     Button(Rim()?1103:1197,35,Rim()?153:59,42,Demo?TEXT("返回"):Rim()?TEXT("菜单"):TEXT("II"),Demo?"home":"P");
-    if(!Demo){
+    // The D-pad and A/B belong to radio selection while the G920 list is open.
+    if(!Demo&&!(Rim()&&Yes(F,"radio"))){
         const auto Next=TyreName(Data,Str(Obj(C,"pit"),"next"));
         if(!S.TouchMode){
             Button(39,805,152,48,TEXT("无线电"),"T","T",false,Yes(F,"radio"));
@@ -605,7 +625,7 @@ void FBoard::DrawRace(){
             Button(681,785,224,53,TEXT("回到赛道"),"X","X");
     }
     const auto Tunes=Obj(F,"music");
-    if(Yes(Tunes,"on")&&!Yes(F,"muted")&&!Yes(F,"radio")&&!Yes(F,"tele")&&!Arr(F,"order").Num()&&!S.WheelDock()&&!Demo){
+    if(!Qual&&Yes(Tunes,"on")&&!Yes(F,"muted")&&!Yes(F,"radio")&&!Yes(F,"tele")&&!Arr(F,"order").Num()&&!S.WheelDock()&&!Demo){
         const double Bar=Yes(F,"rolling")&&State=="countdown"?231:183;
         Box(38,Bar,286,46,Fade(Ink,.83),4);
         const bool Hot=Hit(38,Bar,286,46,"F10");
@@ -761,6 +781,7 @@ void FBoard::Draw(){
     else if(Menu=="garage")DrawGarage();
     else if(Menu=="setup")DrawSetup();
     else if(Menu=="track")DrawTrack();
+    else if(State=="qualResults"||(State=="running"&&Yes(Obj(F,"qual"),"waiting")))DrawQualResults();
     else if(State=="ready")DrawReady();
     else if(State=="finished"||State=="retired"||State=="retiring")DrawFinish();
     else if(State=="paused"&&!Yes(F,"demo"))DrawHelp();

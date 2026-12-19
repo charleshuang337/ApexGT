@@ -22,7 +22,7 @@
  f=at('Y','light:day','pattern:clearing','Escape');
  check(f.options.light==='night'&&r.climate.sequence===initial,'cancel must discard changes');
  f=at('G','option:3:1');const override=f.draft.compound;
- f=at('Enter','W');check(f.state==='countdown'&&f.night&&f.cars[0].compound===override&&override!==tyre,'explicit tyre override');
+ f=at('Enter','prepare','modes','start');check(f.state==='countdown'&&f.night&&f.cars[0].compound===override&&override!==tyre,'explicit tyre override');
  r.state='running';r.count=0;r.time=2;
  f=frame([],1/60);
  check(f.radar?.plot?.length===25&&r.climate.sequence===initial,'ingame weather data');

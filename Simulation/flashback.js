@@ -12,6 +12,7 @@ function snapshotCar(c){
  if(c.rig)d.rig={...c.rig,disc:c.rig.disc.slice()};
  if(c.passage)d.passage={...c.passage,marks:c.passage.marks.slice()};
  if(c.director)d.director={...c.director};
+ if(c.q)d.q={...c.q};
  if(c.blue)d.blue={...c.blue};
  if(c.retired)d.retired={...c.retired};
  return d;
@@ -33,6 +34,7 @@ export class Flashback{
       snapshot.sectors=race.sectors.slice();
       snapshot.laps=race.laps.map(l=>({...l,sectors:l.sectors.slice()}));
       snapshot.cars=race.cars.map(snapshotCar);
+      if(race.qual)snapshot.qual={...race.qual};
       snapshot.climate={...race.climate,grid:race.climate.grid?.slice()??null};
       this.frames.push(snapshot);
       if(this.frames.length>240)this.frames.shift();

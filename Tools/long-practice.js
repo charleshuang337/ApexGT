@@ -4,7 +4,7 @@
  const r=apex.race,frame=(actions=[],dt=0)=>JSON.parse(apexFrame(JSON.stringify({actions,dt})));
  apex.init({introVersion:1,mode:'practice',options:{track:'daytona',vehicle:'mustang',number:22,
    minutes:90,manual:false,laps:1,weather:'clear',wear:false,tuning:{sim:true}}});
- frame(['W']);
+ frame(['prepare','modes','start']);
  let steps=0,frames=0,checks=0,maxV=0;
  while(r.state!=='finished'&&steps<120*5410){
     r.step({gas:r.me.v<68?1:0,brake:r.me.v>71?.2:0,steer:0});

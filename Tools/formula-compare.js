@@ -12,9 +12,9 @@
      compared++;maxDelta=Math.max(maxDelta,Math.abs(a-b));
    }
  };
- const state='s x gear v power rpm angle steer skid rate lateral latAcc wheelSlip acc boost off blocked aero'.split(' ');
+ const state='s x gear v power rpm angle steer skid rate axial slide gripWait scrubTime lateral latAcc wheelSlip acc boost off blocked aero'.split(' ');
  const sensors='axleNm leftNm rightNm axleKW drawKW regenKW recoveredKJ tcHold tcMod absMod diff frontG rearG pitch roll coupling'.split(' ');
- const tyre='front side flat locked pressure targetPressure airTemp core temp coreFlux inflation rollingLoss stiffness travel bump bumpV load mu contactAngle rolling drive kappa relax fx fy usage rollSpeed slip spin wear rotorWork coastWork surface water damage'.split(' ');
+ const tyre='front side flat locked pressure targetPressure airTemp core temp coreFlux inflation rollingLoss stiffness travel bump bumpV load mu contactAngle rolling drive kappa relax fx fy usage rollSpeed slip spin scrub wear rotorWork coastWork surface water damage'.split(' ');
  const simulate=(track,compound,weather,V,x,assists,flat,accelerated)=>{
     globalThis.apexFormula=accelerated?function(buf){invocations++;native(buf)}:null;
     apex.init({mode:'time',introVersion:1,options:{track,vehicle:'ferrari',compound,manual:true,weather,wear:true,tuning:{sim:true,tc:assists,abs:assists,diffDrive:65,diffCoast:15,bias:56,frontP:6,rearP:-4,trim:2,spring:-1}}});
@@ -36,7 +36,10 @@
  };
  try{
    const levels=[['soft','clear'],['medium','overcast'],['hard','dynamic'],['inter','drizzle'],['wet','rain'],['soft','rain']];
-   for(const track of ['spa','sarthe','daytona'])for(const [compound,weather] of levels)for(const [V,x,assist,flat]of [[325,0,true,0],[139,-.5,false,0],[82,6.82,true,0],[105,-7.7,false,0],[98,8.65,true,0],[132,-1.1,true,3],[185,.22,false,2],[0,0,false,0]]){
+   // Include the two remaining puncture positions and a warm rolling
+   // start. Large slides run the signed, shared contact model rather
+   // than the accelerator. Record both comparisons and native calls.
+   for(const track of ['spa','sarthe','daytona'])for(const [compound,weather] of levels)for(const [V,x,assist,flat]of [[325,0,true,0],[139,-.5,false,0],[82,6.82,true,0],[105,-7.7,false,0],[98,8.65,true,0],[132,-1.1,true,3],[185,.22,false,2],[0,0,false,0],[65,.09,true,0],[218,-.24,true,0],[124,.75,true,1],[176,-.75,false,4]]){
       const args=[track,compound,weather,V,x,assist,flat],a=simulate(...args,false),b=simulate(...args,true);
       if(a.length!==b.length)throw Error('different driving duration '+args);
       for(let j=0;j<a.length;j++){

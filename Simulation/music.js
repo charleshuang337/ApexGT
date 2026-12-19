@@ -9,7 +9,7 @@ const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 const volume=(n,d)=>Number.isFinite(n)?clamp(Math.round(n),0,100):d;
 const playlist=(id,selection)=>id==='menu'?menu:selection.station?songs.filter(t=>t.station===selection.station):songs;
 const spin=(list,n,d)=>list[(list.indexOf(n)+list.length+d)%list.length];
-const channelFor=r=>r.state==='ready'||r.state==='finished'?'menu':'race';
+const channelFor=r=>r.state==='ready'||r.state==='finished'||r.state==='qualResults'?'menu':'race';
 function readChannel(id,s){
   const draft={on:s?.on===true,volume:volume(s?.volume,id==='menu'?48:24),
     station:id==='race'&&stations.includes(s?.station)?s.station:''};

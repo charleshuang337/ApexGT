@@ -49,7 +49,7 @@
   launch({mode:'time',cam:2,options:{vehicle:'gt3rs',line:'corners',compound:'hard',weather:'overcast',laps:6}});
   const f=screen(['learn']);ok(f.tutorial&&f.star,'not started');
   const preview=screen(['V','B']);ok(!preview.cars[0].pit.planned&&preview.tutorial.pit,'real pit was booked');
-  screen(['C']);const back=screen(['home']);ok(back.mode==='time'&&back.cam===2&&back.options.line==='corners'&&back.options.laps===6&&back.options.compound==='hard','race setup changed');
+  screen(['C']);const back=screen(['home']);ok(back.mode==='qualifying'&&back.qual?.round===1&&back.cam===2&&back.options.line==='corners'&&back.options.laps===6&&back.options.compound==='hard','race setup changed');
  });
  if(failures.length)throw Error(failures.length+' tutorial checks failed\n'+failures.join('\n'));return checks.join('\n');
 })()

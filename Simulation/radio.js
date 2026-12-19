@@ -1,3 +1,4 @@
+import {qualifyingOrder} from './qualifying.js';
 import {radarView,radarCall,noteRadar,radarAuto} from './radar.js';
 import {pitPlan,strategyCall,tyreLife} from './box-plan.js';
 import {paceCall,updateTiming,orderOf,liveGap} from './radio-timing.js';
@@ -68,7 +69,7 @@ export function forecastTip(race){
   const fit=q.current===q.now;
   const due=life.due;
   if(!p.stage&&q.reason!=='finish'&&due<=1&&due<(q.laps??Infinity)&&
-     (race.practice?race.remaining>(due+1-mod(m.s)/LEN)*(m.lastLap||race.climate.nominalLap||120):race.options.laps>q.lap+due)){
+     (race.practice||race.qual?race.remaining>(due+1-mod(m.s)/LEN)*(m.lastLap||race.climate.nominalLap||120):race.options.laps>q.lap+due)){
     if(q.laps!==null){q.follow=q.next;q.followLaps=q.laps}
     q.laps=due;q.missed=life.first===1;q.reason='wear';q.next=q.current;
   }
@@ -166,7 +167,88 @@ function timingReport(race){
  else pages.push(laps);
  return combine(pages);
 }
+// Radio alerts use traffic positions, not race-lap blue flags. The role
+// and last announced target live in the rewindable qualifying snapshot.
+function qLap(t){
+ const ticks=Math.round(t*1000),whole=Math.floor(ticks/1000);
+ const n=Math.floor(whole/60),s=whole%60,frac=String(ticks%1000).padStart(3,'0');
+ return [n+':'+String(s).padStart(2,'0')+'.'+frac,[...(n?[...spoken(n),'minute']:[]),s,'decimal',...frac,'second']];
+}
+function qualReport(race){
+ const q=race.qual,m=race.me.q;
+ if(!m.best)return ['还没有有效的排位成绩。',['qNoTime']];
+ const order=qualifyingOrder(race);
+ const rank=order.indexOf(race.me)+1,cut=order[q.cutoff-1]?.q.best,lead=order[0].q.best;
+ const [time,tokens]=qLap(m.best);
+ const words=['qBest',...tokens,'qRemaining',rank,'place'];
+ let text='个人最快圈 '+time+'，目前第 '+rank+'。';
+ const delta=(other,id,desc)=>{
+   const n=Math.max(0,Math.round(m.best*1000)-Math.round(other*1000)),frac=String(n%1000).padStart(3,'0');
+   words.push(id,...spoken(Math.floor(n/1000)),'decimal',...frac,'second');
+   text+=desc+(n/1000).toFixed(3)+' 秒。';
+ };
+ if(rank===1){text+='暂列第一。';words.push('qPole')}
+ else delta(lead,'qToPole','落后最快圈 ');
+ if(q.round<3&&rank>q.cutoff&&cut)delta(cut,'qOutside','在淘汰区，距晋级线 ');
+ else if(q.round<3){text+='在晋级区内。';words.push('qInside')}
+ return [text,words];
+}
+function qualMessage(race,voiceBusy){
+ const c=race.me,p=c.q,q=race.qual;
+ if(!q||!p||race.history.active||race.state!=='running'||c.pit.stage||p.done||c.retired)return null;
+ if(p.invalidateNotice){p.invalidateNotice=false;return ['本圈无效 · '+p.invalid+'。留意后车。',['qInvalid']]}
+ if(q.clockFlag&&!q.flagSaid&&p.phase==='hot'){
+   q.flagSaid=true;return ['方格旗已出，可以完成当前飞驰圈。',['qFlag']];
+ }
+ const behind=p.giveTo>=0,id=behind?p.giveTo:p.watch;
+ if(id>=0){
+   const other=race.cars[id],slower=behind?c:other;
+   const metres=slower.q.yieldGap,side=slower.q.yieldSide;
+   const sign=behind?-id-1:id+1;
+   if(metres>1&&p.trafficNotice!==sign&&race.time-p.warningAt>4.1&&(!voiceBusy||metres<128)){
+     p.trafficNotice=sign;p.warningAt=race.time;
+     if(behind){
+       return ['后方 #'+other.number+' 正在跑飞驰圈，请让行。建议靠'+(side>0?'右':'左')+'侧，保持路线。',['qFastBehind',side>0?'qHoldRight':'qHoldLeft']];
+     }
+     const warm=other.q.phase==='out';
+     return ['前方 '+Math.round(metres)+' 米 #'+other.number+' 正在跑'+(warm?'出场圈':'冷却圈')+'，向'+(side>0?'右':'左')+'侧让行。',['qSlowAhead',warm?'qSlowWarm':'qSlowCool',side>0?'qRight':'qLeft']];
+   }
+ }else if(race.time-p.warningAt>12)p.trafficNotice=0;
+ if(voiceBusy)return null;
+ if(!q.firstCall&&p.phase==='out'){
+   q.firstCall=true;
+   const words=['q'+q.round+'Start'];
+   let line='Q'+q.round+' 开始。';
+   if(q.round!==3){line+='前 '+q.cutoff+' 名晋级。';words.push('qAdvance',q.cutoff,'qCars')}
+   else line+='争夺杆位。';
+   return [line+'现在是出场圈。',words.concat('qOut')];
+ }
+ if(race.remaining<=60&&race.remaining>2&&!q.minute){q.minute=true;return ['本节还剩一分钟。',['qOne']]}
+ if(p.report){
+   p.report=false;
+   if(p.lastValid){
+     const [label,speech]=qLap(p.last),cool=p.phase==='cool';p.callMark=p.marker;
+     return ['本圈 '+label+'。'+(p.improved?'个人最快。':'')+(cool?'冷却圈，避开赛车线。':'继续飞驰圈。'),
+       ['qResult',...speech,...(p.improved?['qNewBest']:[]),cool?'qCooldown':'qPush']];
+   }
+ }
+ if(p.marker!==p.callMark&&p.marker>0&&p.phase!=='out'){
+   p.callMark=p.marker;
+   if(p.phase==='hot')return ['飞驰圈开始，全力计时。',['qPush']];
+   return ['冷却圈，避开赛车线。',['qCooldown']];
+ }
+ if(q.round<3&&p.best){
+   const danger=race.rank>q.cutoff;
+   if(danger&&p.safe){
+     p.safe=false;
+     return ['你已掉出晋级区，当前第 '+race.rank+' 名。',['qDanger','qRemaining',race.rank,'place']];
+   }
+   p.safe=!danger;
+ }
+ return null;
+}
 export function call(race,topic){
+ if((topic===2||topic===5)&&race.qual)return qualReport(race);
  if(topic===1||topic===3)return carReport(race);
  if(topic===2||topic===5)return timingReport(race);
  if(topic===7)return withTip(race,radarCall(race));
@@ -339,7 +421,7 @@ export function teamRadio(race,sound){
     const p=race.me,pit=p.pit;
     window=updateTiming(race);
     observeWeather(race);
-    if(race.state==='retiring'){
+    if(race.state==='retiring'||race.qual&&p.retired&&!p.q.done){
       if(!retiredCall){
         if(p.retired?.part==='动力单元')say('动力单元过热失效，必须退赛。',['engineOut']);
         else if(p.retired?.part==='车头')say('车头结构严重损坏，必须退赛。',['noseOut']);
@@ -365,7 +447,7 @@ export function teamRadio(race,sound){
     if(wing===0||pit.count!==lastStop)p.wingNotice=0;
     if(!status.stage)lowSince=race.time;
     if(pit.stage==='waiting'&&lastStage!=='waiting'){heldSince=race.time;heldCall=false}
-    if(race.state!=='running'||race.demo||rewinding){
+    if(race.state!=='running'||race.demo||rewinding||race.qual?.waiting){
       sound.stopRadio();until=-1;
     }else{
       if(pit.stage==='entry'&&lastStage!==pit.stage&&pit.unscheduled)
@@ -422,11 +504,15 @@ export function teamRadio(race,sound){
         say(status.line,status.voice);alertLevel=status.stage;
       }else if(!critical&&Math.max(p.damage.rear,p.damage.body)>=CAUTION)say('车损严重，请尽快进站维修。',['critical']);
       else if(race.lastHit>lastHit&&damageLevel(p)>.18&&race.time>until+1)request(1);
-      else if(!sound.busy&&race.time>=until&&!pit.stage&&!sound.choosing){
+      else if(!pit.stage&&!sound.choosing){
+        const incident=race.qual?qualMessage(race,sound.busy||race.time<until):null;
+        if(incident)say(...incident);
+        else if(!sound.busy&&race.time>=until){
         const actual=changedWeather(race);
         const wx=!actual&&radarAuto(race);
         const line=actual||(wx?withTip(race,wx):paceCall(race,window)||wearAdvice(race,window));
         if(line)say(...line);
+        }
       }
       if(!p.blue)wasBlue=false;
       if(!status.stage&&status.loss<14)alertLevel=0;

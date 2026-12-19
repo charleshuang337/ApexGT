@@ -206,9 +206,10 @@ void FBoard::DrawSetup(){
     Box(64,104,1469,1,Stroke);
     Label(TEXT("比赛与辅助"),70,147,28);
     Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),904,150,18,Green,0,1);
-    const bool Timed=Mode=="practice",Solo=Mode!="race";
-    const FString Titles[]={Timed?TEXT("练习时长"):TEXT("比赛圈数"),TEXT("AI 对手数量"),TEXT("AI 对手强度"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
-    const FString Notes[]={Timed?TEXT("5–90 分钟  ·  单人不限圈"):TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
+    const bool Timed=Mode=="practice",Q=Mode=="qualifying";
+    const bool Solo=!Q&&Mode!="race"&&Str(Obj(F,"lobby"),"page")!="event";
+    const FString Titles[]={Q?TEXT("排位赛时长"):Timed?TEXT("练习时长"):TEXT("比赛圈数"),TEXT("AI 对手数量"),TEXT("AI 对手强度"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
+    const FString Notes[]={Q?TEXT("Q1  /  Q2  /  Q3"):Timed?TEXT("5–90 分钟  ·  单人不限圈"):TEXT("每场 1–20 圈"),Q?TEXT("至少 3 辆对手同场排位"):Timed?TEXT("正赛和排位赛生效"):TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
     const FString Toggle[]={"wear","damage","tow","dirty"};
     const FString L=Str(Draft,"level"),K=Str(Draft,"compound"),Wth=Str(Draft,"weather"),Kind=Str(Draft,"pattern");
     const bool Dynamic=Wth=="dynamic";
@@ -224,7 +225,7 @@ void FBoard::DrawSetup(){
         if(j==2||j==12){
             const FString Difficulty[]={"easy","normal","pro","ace"},Daylight[]={"auto","day","sunset","night"};
             const auto SelectedKey=j==2?L:Str(Draft,"light");
-            if(j==2)Label(I(Draft,"opponents")?TEXT("制动与超车"):TEXT("下次有对手时生效"),266,Y+21,15,Muted,2,0,136);
+            if(j==2)Label(Q||I(Draft,"opponents")?TEXT("制动与超车"):TEXT("下次有对手时生效"),266,Y+21,15,Muted,2,0,136);
             else Label(SelectedKey=="auto"?TEXT("耐力赛渐入黄昏"):SelectedKey=="night"?TEXT("赛道灯光开启"):TEXT("固定光照"),266,Y+21,15,Muted,2,0,136);
             for(int n=0;n<4;n++){
                 const auto Key=j==2?Difficulty[n]:Daylight[n];
@@ -240,8 +241,8 @@ void FBoard::DrawSetup(){
         }
         Label(j==3?(K=="wet"?TEXT("深水排水，干地磨耗快"):K=="inter"?TEXT("小雨或雨后过渡"):Notes[j]):Notes[j],300,Y+21,16,Current?Soft:Muted,2,0,306);
         FString Value;
-        if(j==0)Value=Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"));
-        else if(j==1)Value=Dig(I(Draft,"opponents"));
+        if(j==0)Value=Q?(Str(Draft,"qualFormat")=="full"?Cn(TEXT("标准")):Cn(TEXT("短程"))):Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"));
+        else if(j==1)Value=Dig(Q?FMath::Max(3,I(Draft,"opponents")):I(Draft,"opponents"));
         else if(j==3)Value=TyreName(Data,K);
         else if(j==4)Value=Yes(Draft,"manual")?TEXT("手动"):TEXT("辅助");
         else if(j==10)Value=Weather(Wth);
@@ -256,7 +257,7 @@ void FBoard::DrawSetup(){
     Box(X,133,W,629,RGB(0x101a28,.98f));
     Box(X,133,W,4,Blue);
     Label(TEXT("赛道天气"),X+29,182,29);
-    Label(Str(T,"code")+TEXT("     /     ")+(Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"))+TEXT(" 圈")),X+W-29,182,19,Soft,0,1);
+    Label(Str(T,"code")+TEXT("     /     ")+(Q?Cn(TEXT("Q1   Q2   Q3")):Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"))+TEXT(" 圈")),X+W-29,182,19,Soft,0,1);
     FString Conditions[]={"clear","overcast","drizzle","rain","dynamic"};
     auto Tile=[&](int j,double Y,double Width,FString Title,FString Key,bool Active){
         const double Lx=X+28+j*(Width+8);
@@ -325,12 +326,13 @@ void FBoard::DrawSetup(){
 void FBoard::DrawHelp(){
     Backdrop(Fade(Ink,.86));
     Box(336,104,928,692,Panel);Box(336,104,928,4,Red);
-    Label(Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),390,166,39);
+    const auto Qual=Obj(F,"qual");
+    Label(Qual?TEXT("排位暂停"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),390,166,39);
     Flag(T,916,152,32);Label(Str(T,"full"),966,162,22,White,3,0,260);
-    const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),TEXT("重新发车")};
+    const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),Qual?TEXT("从 Q1 重新开始"):TEXT("重新发车")};
     const FString B[]={TEXT("W / S"),TEXT("A / D"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("X"),TEXT("N")};
     const FString A1[]={TEXT("进站预约"),TEXT("选择下一套胎"),TEXT("车辆数据"),TEXT("车队无线电"),TEXT("静音 / 全屏"),TEXT("切换画质"),Yes(V,"manualERS")?TEXT("释放 ERS"):TEXT("隐藏界面")};
-    const FString RadioKeys=Obj(F,"tutorial")?TEXT("T  1–5"):TEXT("T  1–7");
+    const FString RadioKeys=Qual?TEXT("T  1–8"):Obj(F,"tutorial")?TEXT("T  1–5"):TEXT("T  1–7");
     const FString B1[]={"B","V","H",RadioKeys,"M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
     for(int k=0;k<7;k++){
         const double Y=246+k*50;
@@ -338,12 +340,13 @@ void FBoard::DrawHelp(){
         Label(A0[k],395,Y,19);Keycap(660,Y,B[k],84);
         Label(A1[k],848,Y,19);Keycap(1117,Y,B1[k],84);
     }
-    Label(TEXT("手柄  RT / LT  油门与制动    ·    Y  视角    ·    LB  回溯    ·    按左摇杆看手部"),395,613,15,Soft,2,0,605);
+    Label(Qual?TEXT("TAB 看排名   ·   T 后按 8 切换飞驰与冷却   ·   冷却圈给快车让行"):TEXT("手柄  RT / LT  油门与制动    ·    Y  视角    ·    LB  回溯    ·    按左摇杆看手部"),395,613,15,Soft,2,0,605);
     Button(1027,594,170,40,TEXT("控制设置"),"F9","F9");
     Button(392,676,211,63,TEXT("返回发车区"),"home");
-    if(Obj(F,"session"))Button(618,676,217,63,TEXT("结束练习"),"sessionFinish","END");
-    else Button(618,676,199,63,TEXT("重新发车"),"N","N");
-    Button(851,676,346,63,Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"Enter","ENTER",true);
+    if(Qual&&!Yes(Qual,"waiting"))Button(618,676,217,63,TEXT("本节提前收车"),"sessionFinish","END");
+    else if(Obj(F,"session"))Button(618,676,217,63,TEXT("结束练习"),"sessionFinish","END");
+    else if(!Qual)Button(618,676,199,63,TEXT("重新发车"),"N","N");
+    Button(851,676,346,63,Qual?(Yes(Qual,"waiting")?TEXT("继续结算"):TEXT("继续排位")):Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"Enter","ENTER",true);
 }
 
 void FBoard::DrawTuning(){

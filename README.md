@@ -2,13 +2,50 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v2.5.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
-[![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Gameplay-60s.mp4)
+[![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)
 
-*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v2.5.0 宣传片第 11–17 秒，点击可下载 1080p60 完整版。*
+*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v2.6.0 宣传片第 11–17 秒，点击可下载 1080p60 完整版。*
 
 [查看三个同步机位的超车时刻](Images/ApexGT-v2.2.0-Pass.jpg)
+
+## 2.6.0 · 三节排位与失控救车
+
+**从发车区到计时线**。用方向键和回车、鼠标或 G920 十字键和 A 操作。选好车辆与赛道后，按画面右下角的红色按钮逐步前进。油门、W 和 N 都不会在菜单里发车。
+
+| 发车区 | 赛道学习准备 | 比赛模式确认 |
+|---|---|---|
+| ![选车、赛道与设置](Images/flow260_home.jpg) | ![赛前设置、通用设置和演示](Images/flow260_event.jpg) | ![选择排位，核对时长后确认](Images/flow260_qual.jpg) |
+| 选好赛车和赛道，进入「赛道学习准备」。 | 设天气、难度和轮胎。可先看演示，再选「比赛模式确认」。 | 选择练习赛、排位赛或正赛，再点「确认开赛」。 |
+
+想单独刷圈，选练习赛。想在车流里抢一圈干净的赛道，选排位赛。用 **− / +** 或 G920 左右拨片调整时长或正赛圈数。练习赛限时不限圈，排位赛有两种时长。
+
+| 排位方案 | Q1 | Q2 | Q3 | 出场 |
+|---|---:|---:|---:|---|
+| 短程 · 斯帕、戴通纳 | 6 分钟 | 5 分钟 | 4 分钟 | 计时线前错开 |
+| 短程 · 萨尔特 | 9 分钟 | 8 分钟 | 7 分钟 | 计时线前错开 |
+| 标准 · 全赛道 | 18 分钟 | 15 分钟 | 13 分钟 | 从各自的维修位放行 |
+
+**怎样晋级**。排位赛至少有 3 辆 AI。满编时 12 辆车争 9 个 Q2 席位，6 辆进入 Q3 争夺杆位。只计有效飞驰圈，四轮越界、进站或复位会取消当圈成绩。方格旗出现时可跑完已经开始的有效飞驰圈。每节重新计时，赛道积水继续变化。无有效成绩或已退赛的车辆不能晋级。
+
+| 查看黄线以上的晋级区 | 对照三节成绩，准备正赛 |
+|---|---|
+| ![斯帕排位计时榜，包含飞驰与冷却圈](Images/qrun260_q1_timing.jpg) | ![同场三轮排位成绩](Images/qrun260_q3_results.jpg) |
+
+按 **Tab** 或 **RSB** 看计时榜。按 **T → 2** 查询最快圈、当前排名及差距。**T → 8** 可放弃飞驰圈转入冷却，也能在出场或冷却时指定下一圈的状态。G920 按十字键上，选择电台最后一项。冷却车避让飞驰车，轮到你让车时工程师会提示方位，操作仍由你掌握。
+
+选「准备正赛」可把名次带回第三页，确认后才发车。如果在 Q1 或 Q2 止步，以当时的完整成绩表排位。发车顺序在本次游戏中保留，换赛道、换车、改号码或改对手设置会清除它。
+
+**晚反打 0.25 秒，会差多少**。下图从相同的 178 km/h、7° 侧滑和初始偏航角速度开始，使用同一套模拟方向盘输入策略，只改变开始纠正的时间。及时修正能把赛车带回路面，晚 0.25 秒则撞上右墙。换一个弯、胎况或操作，结果都会变化。
+
+[![斯帕即时反打与延迟反打的实机对照](Images/Recovery-260.webp)](Images/ApexGT-Recovery-260.jpg)
+
+速度表按赛车相对地面的移动速度读数。横滑时车轮可以倒转，车仍会沿原来的方向滑行。擦墙后保留沿墙速度，正面重撞仍可能退赛。爆胎阻力也随轮下速度改变方向。两车并排进站时，维修区接管会先调整车速，再依次汇入。
+
+标准三节时长参考 [FIA 2026 运动规则 B2.4](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_06_-_2026-04-28.pdf#page=21)，席位数按游戏场地规模调整。驾驶模型参考 [平面车辆动力学](https://www.mathworks.com/help/vdynblks/ref/vehiclebody3dof.html)和 [Chrono 轮胎模型](https://api.projectchrono.org/6.0.0/wheeled_tire.html)。这些工程参数和演示结果仅描述本游戏。
+
+[排位与驾驶测试](Testing.md) · [斯帕六圈对照](Images/ApexGT-Spa-260.jpg) · [12 车干湿地帧时间](Images/ApexGT-FrameTime-260.jpg) · [下载六圈逐帧记录](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Spa-Frames.zip)
 
 ## 2.5.0 · 夜赛、随机天气与换胎决策
 
@@ -36,7 +73,7 @@
 
 **胎耗和雨势一起考虑。** 如果当前胎预计撑不到雨来，TR 会建议先换一套适合短距离的干胎，并告诉你预计何时换半雨胎或全雨胎。你可以提前确定进站圈次。临时检修会保留原定的后续预约。
 
-**退出游戏。** 返回发车区，打开右上角「更多设置」并选择最下方的「退出游戏」。也可按 Esc，或在 G920 上按 MENU 或 B 打开「更多设置」。确认框默认继续游戏。
+**退出游戏。** 新版从「设置 → 更多设置 → 退出游戏」进入。G920 可在首页用 MENU 打开设置。确认框默认继续游戏。
 
 ### 斯帕第 5、6 圈的画面卡顿
 
@@ -290,7 +327,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入可以观看示范、直接实操、选择关卡或跳过。**Esc** 返回发车区，**U** 重新进入。教学会临时启用辅助转向和自动换挡，退出后恢复正式比赛设置。
 
@@ -303,14 +340,14 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 | 目标 | 操作 |
 |---|---|
 | 选车、选赛道、天气、赛前设置 | J、K、Y、G |
-| 启动比赛、油门、制动、转向 | Enter、W、S、A / D |
+| 确认开赛、油门、制动、转向 | 第三页确认、W、S、A / D |
 | F1 部署 ERS | 加速时按住空格，或手柄 X |
 | 切换跟车、座舱和车鼻，切换高位和轮侧 | C、F4 |
 | 切换建议线、查看四轮及损伤 | I、H |
 | 询问车况、比较上圈、选择进站策略 | T 后按 1、2 或 4 |
 | 查询天气、适合的轮胎和进站圈次 | T、数字 7 |
-| 发车区打开更多设置，选择退出游戏 | Esc、方向键、Enter |
-| 发车区选择模式、赛前设置 | Tab、G |
+| 退出游戏 | 首页 Esc → 更多设置 → 退出游戏 |
+| 进入下一页、调整时长或圈数、赛前设置 | Tab、− / +、G |
 | 查看排名、选择下一套轮胎、预约或取消进站 | Tab、V、B |
 | 回溯、暂停、切换画质、摄影 | 按住 R、Esc、F1、F5 |
 
@@ -337,27 +374,27 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 画面演变
 
-22 个 Windows 版本，204 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
+24 个 Windows 版本，224 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
 
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-Visual-History-v2.5.0.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-Visual-History-v2.6.0.zip)
 
 ## 下载历史版本
 
-[2.4.0 · 座舱、天气雷达和进站](https://github.com/charleshuang337/ApexGT/releases/tag/v2.4.0) · [2.3.0 实机片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4) · [2.3.1 · 满编优化](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.1) · [2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
+[2.5.0 · 夜赛、随机天气与策略](https://github.com/charleshuang337/ApexGT/releases/tag/v2.5.0) · [2.4.0 · 座舱、天气雷达和进站](https://github.com/charleshuang337/ApexGT/releases/tag/v2.4.0) · [2.3.0 实机片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4) · [2.3.1 · 满编优化](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.1) · [2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
 
-[22 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-Restore-22.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
+[23 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-Restore-23.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
 
-从 1.0.0 到 2.4.0 的历史游戏包都经过回下载、逐文件比对和离线启动检查。解压还原工具并运行 `Restore.cmd`，选择编号即可。它只下载选中的版本，不覆盖已有的还原目录。分享时也可以直接把对应的 Win64 链接发给朋友。
+从 1.0.0 到 2.5.0 的历史游戏包都经过回下载、逐文件比对和离线启动检查。解压还原工具并运行 `Restore.cmd`，选择编号即可。它只下载选中的版本，不覆盖已有的还原目录。分享时也可以直接把对应的 Win64 链接发给朋友。
 
 ## 开发与测试
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.5.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.5.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.6.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.6.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 
@@ -369,9 +406,9 @@ powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 check -Scenario ready+chas
 powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 play
 ```
 
-工程测试命令使用独立场景。2.5.0 的开发用 `audiolesson` 测试已按新版车况报告的实际语音长度调整。发行版同名自测在旧计时点会误报，游戏中正常查询不执行该命令。可参阅 [复测说明和六圈实测](Testing.md)。
+离屏测试在独立环境里运行。用场景 `controls` 检查键盘、手柄和模拟 G920 导航，`qrun260` 自动跑完整场排位，`qrun260_knockout` 检查被淘汰后能否按名次进入正赛。更多测试请看 [实测报告](Testing.md)。
 
-修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示和策略。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
+修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示、策略、失控恢复和排位。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
 
 这是一款独立制作的非官方赛车模拟。赛车、赛道与性能是游戏近似值。项目和厂商、车队、赛事组织没有官方合作关系。
 

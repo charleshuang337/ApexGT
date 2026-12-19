@@ -3,14 +3,14 @@ const r=apex.race,dt=apex.step,assert=(ok,m)=>{if(!ok)throw Error(m)};
 const frame=(actions=[],dt=0,opt={})=>JSON.parse(apexFrame(JSON.stringify({actions,dt,...opt})));
 const pad={gas:.32,steer:0,brake:0};
 apex.init({introVersion:1,options:{track:'daytona',vehicle:'mustang',opponents:8,laps:2,weather:'dynamic',pattern:'front'}});
-assert(frame(['Tab']).mode==='time','time trial');
-const mode=frame(['Tab']);assert(mode.mode==='practice'&&mode.cars.length===1&&mode.session,'practice selection');
+assert(frame(['Tab','Tab','choose:qualifying']).mode==='qualifying','timed qualifying');
+const mode=frame(['choose:practice']);assert(mode.mode==='practice'&&mode.cars.length===1&&mode.session,'practice selection');
 assert(mode.session.total===900&&mode.options.laps===2&&!mode.rolling,'preserve regular race');
 const setup=frame(['G','option:0:-1','option:0:-1','confirm']);
 assert(setup.session.total===300&&setup.profile.options.minutes===5&&setup.profile.mode==='practice','save duration');
 apex.init(setup.profile);
 assert(frame().session.total===300&&r.climate.duration===300,'reopen timed weather');
-const count=frame(['start'],.2,{gas:1});
+const count=frame(['prepare','modes','start'],.2,{gas:1});
 assert(count.state==='countdown'&&count.session.left===300,'clock started during lights');
 for(let i=0;i<22;i++)frame([],.2,{gas:1});
 const drive=frame();assert(drive.state==='running'&&drive.session.left<299&&drive.session.left>297,'start clock');
@@ -35,7 +35,7 @@ const many=frame();assert(many.session.completed===27&&many.session.best>50&&!ma
 const assisted=frame(['P','sessionFinish']);
 assert(assisted.state==='finished'&&assisted.summary.practice&&assisted.summary.laps===27&&assisted.summary.valid,'early end');
 assert(assisted.recordSet&&Object.keys(assisted.profile.records).some(k=>k.includes('practice/')),'practice record');
-apex.init(assisted.profile);assert(frame().best>0&&frame(['Tab']).mode==='race'&&!frame().best,'practice separate from race');
+apex.init(assisted.profile);assert(frame().best>0&&frame(['prepare','modes','choose:race']).mode==='race'&&!frame().best,'practice separate from race');
 apex.init({mode:'practice',introVersion:1,options:{minutes:5,track:'spa'}});
 r.state='running';r.count=0;r.time=299.996;
 const end=frame([],1/60,{gas:1});assert(end.state==='finished'&&end.session.left===0&&end.t===300&&end.summary.practice&&!end.summary.valid&&!end.recordSet&&!end.summary.fast,'zero-lap expiry');
@@ -44,7 +44,7 @@ r.state='running';r.time=299.999;r.me.pit.stage='box';r.me.pit.duration=r.me.pit
 const parked=frame([],dt);assert(parked.state==='finished'&&parked.session.left===0,'pit timer');
 // Five full minutes at 120 Hz, including every physics tick, with no position edits.
 apex.init({mode:'practice',introVersion:1,options:{vehicle:'mustang',number:22,track:'daytona',minutes:5,manual:false,laps:1,wear:true}});
-let real=frame(['W']);
+let real=frame(['prepare','modes','start']);
 for(let i=0;i<3070&&real.state!=='finished';i++){
  real=frame([],.1,{gas:r.me.v<68?1:0,brake:r.me.v>71?.2:0});
 }

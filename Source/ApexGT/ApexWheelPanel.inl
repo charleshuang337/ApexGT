@@ -153,7 +153,7 @@ void FBoard::DrawRimMenu(){
     Backdrop(Fade(Ink,.82));
     constexpr double X=180,Y=70,W=1240,H=760;
     Box(X,Y,W,H,Panel);Box(X,Y,W,4,Red);
-    Label(Grid?TEXT("更多设置"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),228,132,36);
+    Label(Grid?TEXT("更多设置"):Obj(F,"qual")?TEXT("排位暂停"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),228,132,36);
     Label(Str(T,"code")+TEXT("     /     ")+Str(V,"name"),226,178,17,Soft,2,0,492);
     const bool Wheel=Rim();
     if(Wheel){

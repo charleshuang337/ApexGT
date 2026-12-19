@@ -244,19 +244,23 @@ bool FApexSession::RimMode() const
 bool FApexSession::RimOverlay() const
 {
     if(Photo.Active||WheelPanel||Yes(Obj(F,"music"),"open")||!Str(F,"ui").IsEmpty())return false;
-    return (WheelMenu&&Str(F,"state")=="ready")||
-        (RimMode()&&Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill"));
+    return RimMode()&&Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill");
 }
 TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
 {
     const bool Grid=Str(F,"state")=="ready";
     TArray<FRimCommand> Out;
-    Out.Add({Grid?TEXT("返回发车区"):Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"resume"});
+    Out.Add({Grid?TEXT("返回发车区"):Obj(F,"qual")?(Yes(Obj(F,"qual"),"waiting")?TEXT("继续结算"):TEXT("继续排位")):Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"resume"});
+    if(Yes(Obj(F,"qual"),"waiting")){
+        Out.Add({TEXT("返回发车区"),"home"});
+        return Out;
+    }
     Out.Add({TEXT("控制设置"),"F9"});
     Out.Add({TEXT("音乐与电台"),"F10"});
     if(Grid&&Str(F,"category")=="f1")Out.Add({Obj(F,"rig")?TEXT("切换至经典驾驶"):TEXT("切换至模拟驾驶"),"F6"});
     if(!Grid){
         if(Obj(F,"session"))Out.Add({TEXT("结束练习并查看成绩"),"sessionFinish"});
+        else if(Obj(F,"qual"))Out.Add({TEXT("本节提前收车"),"sessionFinish"});
         else Out.Add({TEXT("车辆排名"),"Tab"});
         Out.Add({TEXT("座舱手部近景"),"F8"});
         Out.Add({G920.Panel?TEXT("收起输入监测"):TEXT("显示输入监测"),"dock"});
@@ -268,7 +272,7 @@ TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
     Out.Add({TEXT("全屏或窗口"),"F"});
     Out.Add({I(F,"quality")==3?TEXT("画质    LUMEN"):I(F,"quality")==2?TEXT("画质    极致"):I(F,"quality")==1?TEXT("画质    高清"):TEXT("画质    流畅"),"quality"});
     if(!Grid){
-        Out.Add({TEXT("重新发车"),"N"});
+        Out.Add({Obj(F,"qual")?TEXT("从 Q1 重新开始"):TEXT("重新发车"),"N"});
         Out.Add({TEXT("返回发车区"),"home"});
     }
     if(Grid)Out.Add({TEXT("退出游戏"),"exit"});
@@ -313,14 +317,22 @@ void FApexSession::Dispatch(const FString& Key)
     // Exit belongs exclusively to the lobby's More Settings menu.
     const bool AtGrid=Str(F,"state")=="ready"&&Str(F,"ui").IsEmpty()&&
         !Photo.Active&&!WheelPanel&&!Yes(Obj(F,"music"),"open");
+    const auto Page=Obj(F,"lobby");
+    if(AtGrid&&Key=="Enter"){
+        const auto Current=Str(Page,"action");
+        if(Current=="exit"||Current=="F9"||Current=="F10"||Current=="F5"||Current=="F"){
+            Dispatch(Current);return;
+        }
+    }
     if(Key=="exit"){
-        if(AtGrid&&WheelMenu){ExitPrompt=true;ExitYes=false;ReleaseThrottle=true;HideUI=false;}
+        if(AtGrid&&Str(Page,"page")=="more"){ExitPrompt=true;ExitYes=false;ReleaseThrottle=true;HideUI=false;}
         return;
     }
-    if(AtGrid&&(Key=="rimMenu"||Key=="P"||(!WheelMenu&&Key=="Escape"))){
-        WheelMenu=!WheelMenu;WheelChoice=0;ReleaseThrottle=true;HideUI=false;
-        return;
+    if(AtGrid&&(Key=="rimMenu"||Key=="P"||Key=="Escape"||Key=="settings"||Key=="back")){
+        ReleaseThrottle=true;HideUI=false;Pending.Add(Key);return;
     }
+    if(AtGrid&&(Key=="W"||Key=="N"))return;
+    if(AtGrid&&(Key=="start"||Key=="Enter")&&(G920.Gas>.06||Gas>.06))ReleaseThrottle=true;
     if(!WheelPanel&&!Photo.Active&&(Key=="F10"||Yes(Obj(F,"music"),"open"))){
         if(Key=="F10"||Key=="musicClose"||Key=="Escape")ReleaseThrottle=Str(F,"state")=="ready";
         HideUI=false;Pending.Add(Key);return;
@@ -334,8 +346,6 @@ void FApexSession::Dispatch(const FString& Key)
         else WheelChoice=(WheelChoice+Total+((Key=="Up"||Key=="Left")?-1:1))%Total;
         return;
     }
-    if(AtGrid&&WheelMenu&&Key!="F9"&&Key!="F5"&&Key!="F4"&&Key!="rearAxle"&&
-       Key!="F6"&&Key!="M"&&Key!="F"&&Key!="quality"&&!Key.StartsWith("control:"))return;
     if(WheelPanel){
         const bool Wheel=Str(Obj(F,"controls"),"mode")=="wheel";
         const int Count=Wheel?9:3;
@@ -401,6 +411,10 @@ void FApexSession::Handle(const FKey& Key,EInputEvent Event)
         Zoom=FMath::Clamp(Zoom+(Key==EKeys::MouseScrollUp?-.08:.08),.74,1.34);
         return;
     }
+    if(Str(F,"state")=="ready"&&Str(F,"ui").IsEmpty()&&Str(Obj(F,"lobby"),"page")=="modes"&&!WheelPanel&&!Yes(Obj(F,"music"),"open")){
+        if(Key==EKeys::Hyphen||Key==EKeys::Subtract){Dispatch("duration:-1");return;}
+        if(Key==EKeys::Equals||Key==EKeys::Add){Dispatch("duration:1");return;}
+    }
     static const TMap<FKey,FString> Alias={
         {EKeys::Zero,"0"},{EKeys::One,"1"},{EKeys::Two,"2"},{EKeys::Three,"3"},{EKeys::Four,"4"},
         {EKeys::Five,"5"},{EKeys::Six,"6"},{EKeys::Seven,"7"},{EKeys::Eight,"8"},{EKeys::Nine,"9"},
@@ -439,11 +453,11 @@ void FApexSession::SetApplicationActive(bool Active)
 int FApexSession::RadioChoices() const
 {
     if(const auto Plan=Obj(F,"strategy"))return Arr(Plan,"options").Num();
-    return Obj(F,"tutorial")?3:5;
+    return Obj(F,"tutorial")?3:Obj(F,"qual")?6:5;
 }
 int FApexSession::RadioCommand(int Index) const
 {
-    constexpr int IDs[]={1,2,4,6,7};
+    constexpr int IDs[]={1,2,4,6,7,8};
     if(Index<0||Index>=RadioChoices())return 0;
     return Obj(F,"strategy")?Index+1:IDs[Index];
 }
@@ -525,7 +539,7 @@ void FApexSession::SampleWheel()
     }
     if(System&&Ui.IsEmpty()){
         HideUI=false;WheelChoice=0;
-        if(State=="ready"&&Wheel){WheelMenu=true;ReleaseThrottle=true;}
+        if(State=="ready"&&Wheel){Dispatch("rimMenu");ReleaseThrottle=true;}
         else if(Live||State=="paused")Dispatch("P");
         return;
     }
@@ -547,14 +561,22 @@ void FApexSession::SampleWheel()
         return;
     }
     if(State=="ready"){
-        if(Pressed(1)&&Wheel){Dispatch("rimMenu");return;}
-        for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(K?Nav[K]:TEXT("Left"));
+        if(Pressed(1)&&Wheel){Dispatch("Escape");return;}
+        for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(Nav[K]);
+        if(Str(Obj(F,"lobby"),"page")=="modes"){
+            if(Pressed(4))Dispatch("duration:1");
+            if(Pressed(5))Dispatch("duration:-1");
+        }
         if(Pressed(6))Dispatch("F9");
         if(Pressed(0))Dispatch("Enter");
         if(Pressed(2))Dispatch("F7");
         if(Pressed(3))Dispatch("C");
         if(Pressed(8)&&Wheel&&Str(F,"category")=="f1")Dispatch("F6");
         if(Pressed(9))Dispatch("F10");
+    }else if(State=="qualResults"){
+        if(Pressed(0))Dispatch("Enter");
+        if(Pressed(1))Dispatch("home");
+        if(Pressed(2))Dispatch("N");
     }else if(State=="retired"||State=="retiring"||State=="finished"){
         if(Pressed(0))Dispatch(State=="finished"?(Demo?"practice":"N"):"R");
         if(Pressed(1))Dispatch("home");
@@ -687,7 +709,8 @@ void FApexSession::Sample()
         Gas=Brake=Steer=0.;Boost=Rewind=LookRear=Dragging=false;
         return;
     }
-    if(Str(F,"state")=="ready"&&Str(F,"ui").IsEmpty()&&Gas>.08&&Pending.IsEmpty()&&!Down(EKeys::Up)&&!Down(EKeys::W))Dispatch("W");
+    // Pedals never navigate a menu or confirm an event.
+    if(Str(F,"state")=="ready")Gas=Brake=Steer=0.;
 }
 void FApexSession::Step(double Dt)
 {

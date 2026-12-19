@@ -218,5 +218,15 @@
     "sha256": "00fd913f067dbc59e621fdf1cac4c4f0aea33e14e955f56297c4d9318b5a09df",
     "exe": "b87ee65d87d294cff0746d5a672f64a53bef64a6cd5c29a195b9f82c4c783706",
     "files": 61
+  },
+  {
+    "version": "v2.5.0",
+    "title": "夜赛、随机天气与进站策略",
+    "tag": "v2.5.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip",
+    "bytes": 1235339606,
+    "sha256": "04f558351ee2d92c2346831df9a70e5796ef8123c9bbc53d6a3fb18fb5cf4fb8",
+    "exe": "7852bcdeecedb2cbbb04e374757d7034d0383e97b4cb1316399b4cee7afb7c55",
+    "files": 61
   }
 ]

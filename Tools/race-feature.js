@@ -16,7 +16,7 @@ ok(rainTime>dryTime,'Wet line is not slower');
 apex.init({mode:'time',options:{manual:false}});
 const pro=f(['G','tuning','tune:0:1','tune:1:1','tune:2:1','tune:3:1','tune:4:1','confirm','confirm']);
 ok(pro.options.tuning?.sim&&pro.options.tuning.shift&&!pro.options.tuning.abs&&!pro.options.tuning.tc&&pro.options.tuning.bias===59,'advanced setup');
-let row=f(['Enter'],.1,{gas:1});
+let row=f(['prepare','modes','start'],.1,{gas:1});
 for(let i=0;i<55;i++)row=f([],.1,{gas:1});
 ok(row.gear==='1'&&row.cars[0].v>19&&row.cars[0].v<28,'Manual first must reach limiter');
 row=f(['E'],.1,{gas:1});

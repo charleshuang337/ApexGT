@@ -2,7 +2,7 @@
   const run=(clutch)=>{
     apex.init({mode:'time'});
     const step=(input,actions=[])=>JSON.parse(apexFrame(JSON.stringify({dt:.1,actions,...input})));
-    step({gas:1,clutch},['W']);
+    step({gas:1,clutch},['prepare','modes','start']);
     for(let i=0;i<47;i++)step({gas:1,clutch});
     const v=apex.race.me.v;
     if(clutch===0){
@@ -19,7 +19,7 @@
   if(!(open<1&&partial>open&&engaged>partial))throw Error('clutch '+[open,partial,engaged]);
   apex.init({mode:'time',options:{manual:true,tuning:{sim:true,shift:true}}});
   const step=(actions=[],clutch=1)=>JSON.parse(apexFrame(JSON.stringify({dt:.1,actions,gas:1,clutch})));
-  step(['W']);
+  step(['prepare','modes','start']);
   for(let i=0;i<44;i++)step();
   if(apex.race.me.v>1)throw Error('sim clutch');
   if(step(['E']).rig.ratio!==2)throw Error('upshift');

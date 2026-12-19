@@ -47,5 +47,5 @@ for(const id of ['spa','daytona','sarthe']){
  console.log(id,'poles',locations.length,rec.pits,'max gap',gap,'closest margins',margin.toFixed(2),pitMargin.toFixed(2),'issues',issues.length,issues.slice(0,5));
  assert(t.lights.every(l=>l.length===8&&l.every(Number.isFinite)));
 }
-writeFileSync('Checks/night-masts-250.json',JSON.stringify(stats,null,2)+'\n');
+writeFileSync('Checks/night-masts-'+(process.argv.includes('--260')?'260':'250')+'.json',JSON.stringify(stats,null,2)+'\n');
 assert(stats.every(q=>q.pits>=8&&q.gap<=76&&q.issues.length===0));

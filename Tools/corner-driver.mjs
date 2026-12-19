@@ -59,7 +59,7 @@ export function pathTable(opt={}){
 export function pilot(state,table,opt={}){
  const {r,c,m,controls}=state;
  const {target,curve,points}=table;
- let hand=0,gas=0,brake=0;
+ let hand=0,gas=0,brake=0,reacted=false,release=-1;
  const rate=(opt.hz??60);
  return ()=>{
    const s=mod(c.s),p=frame(c.s),v=c.v;
@@ -75,7 +75,16 @@ export function pilot(state,table,opt={}){
    for(let j=0;j<15;j++){const mid=(lo+hi)*.5;if(roadWheel(mid,m,limit)<real)lo=mid;else hi=mid}
    const aim=Math.abs(real)<.00003?0:Math.sign(real)+(lo+hi)*89.5;
    const maxTurn=(opt.turnRate??489)/rate;
-   hand+=clamp(aim-hand,-maxTurn,maxTurn);
+   // An optional test of driver reaction time. Start with exactly the
+   // normal steering trace. After the first loaded slow exit goes beyond
+   // 3.5 degrees of slip, hold the wheel briefly. Retain the existing
+   // slew limit when the driver resumes. The game does not use this pilot.
+   if(r.time>=release-1e-7)hand+=clamp(aim-hand,-maxTurn,maxTurn);
+   if(!reacted&&opt.counterDelay>0&&gas>.5&&v<42&&s>120&&
+        Math.abs(Math.atan2(c.lateral,c.axial??c.v)*deg)>3.5){
+       release=r.time+opt.counterDelay;
+       reacted=true;
+   }
    const steering=axisSample(controls,m,hand/450);
    const idx=mod(Math.floor(s+v*(opt.reaction??.104)));
    const goal=target[idx];
@@ -118,7 +127,7 @@ export function lap(opt={}){
    const d=drive();
    inputs.push([d.hand/450,d.gas,d.brake,+d.boost].map(v=>Math.round(v*1e6)));
    for(let k=0;k<step&&r.state==='running';k++)r.step(d);
-   const beta=Math.abs(Math.atan2(c.lateral,c.v)*deg),lat=Math.abs(c.latAcc/9.81),x=Math.abs(c.x);
+   const beta=Math.abs(Math.atan2(c.lateral,c.axial??c.v)*deg),lat=Math.abs(c.latAcc/9.81),x=Math.abs(c.x);
    peak=Math.max(c.v*3.6,peak);maxX=Math.max(x,maxX);maxBeta=Math.max(beta,maxBeta);maxG=Math.max(lat,maxG);
    hot=Math.max(hot,...c.wheels.map(t=>t.temp));
    for(const b of groups)if(Math.abs(b.s-c.s)<66){b.min=Math.min(b.min,c.v*3.6);b.max=Math.max(b.max,c.v*3.6);b.g=Math.max(b.g,lat);b.x=Math.max(b.x,x)}

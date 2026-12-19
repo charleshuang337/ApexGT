@@ -1,5 +1,6 @@
-APEX GT | 赛道极速 · PC 2.5.0
-All moving footage is from the packaged Apex GT 2.5.0 Windows build using its in-game cameras, race physics and audio. Fixed-step offscreen capture at 60 Hz using scripted scenario setups, automated driver controls and radio inputs. This video does not measure live frame rate.
+APEX GT | 赛道极速 · PC 2.6.0
+All moving footage is from the packaged Apex GT 2.6.0 Windows build using its in-game cameras, race physics and audio. Fixed-step offscreen capture at 60 Hz using scripted scenario setups, automated driver controls and radio inputs. This video does not measure live frame rate.
+The timing tower is from a fully simulated 12-car Spa qualifying session. The tyre-slide shot starts from a controlled 235 km/h sideways incident.
 Separate sessions are intercut. The Kemmel Straight switches from the driver camera to chase on the first leading frame. The tyre service, unannounced stop and replacement wing are separate demonstrations. The Sarthe player finishes second by 0.095 seconds.
 Titles, cuts, original electronic score and sound edits by Apex GT contributors. Synced edit released under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. Individual source terms follow. No affiliation or endorsement by a manufacturer, team, driver or championship. Unreal® Engine © 1998–2026 Epic Games, Inc. All rights reserved. Track data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), IGN France and Tomislav Bacinger.
 

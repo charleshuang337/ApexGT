@@ -114,7 +114,7 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
     const auto Exercise=Obj(F,"drill");
     const bool Picker=Str(F,"ui")=="chapters";
     const bool Enabled=!Yes(F,"muted")&&!Yes(F,"rewind");
-    const bool Active=(State=="running"||State=="countdown"||State=="retiring"||Finish)&&Enabled&&!Picker&&!Yes(Exercise,"waiting");
+    const bool Active=(State=="running"||State=="countdown"||State=="retiring"||Finish)&&Enabled&&!Picker&&!Yes(Exercise,"waiting")&&!Yes(Obj(F,"qual"),"waiting");
     // A successful action freezes the car on the same tick that may have
     // queued an engineer reply. Keep this voice separate from engine gain.
     const bool Teaching=Exercise&&Enabled&&!Picker&&(State=="running"||Yes(Exercise,"done"));

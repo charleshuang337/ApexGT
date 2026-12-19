@@ -51,4 +51,4 @@ for(const track of ['spa','sarthe','daytona']){
 }
 const stats={samples,doubles,matched};
 console.log(stats);
-writeFileSync('Checks/guide-comparison-250.json',JSON.stringify(stats,null,2)+'\n');
+writeFileSync('Checks/guide-comparison-'+(process.argv.includes('--260')?'260':'250')+'.json',JSON.stringify(stats,null,2)+'\n');

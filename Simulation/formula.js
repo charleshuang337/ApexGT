@@ -224,7 +224,7 @@ export function settleBattery(c,dt){
 export const cornerCoefficient=.00372;
 export function formulaLoads(c,m,setup,normal){
  const b=c.rig,open=limit(c.aero||0);
- const beta=Math.atan2(Math.abs(c.lateral),Math.max(8,c.v));
+ const beta=Math.atan2(Math.abs(c.lateral),c.axial??Math.max(8,c.v));
  const pitch=b.pitch||0,roll=Math.abs(b.roll||0);
  const ride=(b.squat||0)+(normal-9.81)*.41;
  const air=platform(cornerCoefficient*m.aero*setup.volume*c.v*c.v,setup,open,ride,pitch,roll,beta);
@@ -275,7 +275,7 @@ export function tractionView(c){
  const rear=Math.max(use(c.wheels[2]),use(c.wheels[3]));
  return {wheels,front,rear,load,frontFraction:load>.001?b.frontG/load:0,
     lat:c.latAcc/9.81,ax:c.acc/9.81,torque:b.axleNm||0,power:b.axleKW||0,draw:b.drawKW||0,recovered:b.regenKW||0,
-    left:b.leftNm||0,right:b.rightNm||0,angle:Math.atan2(c.lateral,Math.max(c.v,2))*180/Math.PI,
+    left:b.leftNm||0,right:b.rightNm||0,angle:Math.atan2(c.lateral,c.axial??Math.max(c.v,2))*180/Math.PI,
     locked:c.wheels.some(t=>t.locked),flat:c.wheels.some(t=>t.flat),
     tail:side(c.wheels[2])||side(c.wheels[3]),
     lock:b.diff||0,spinning:spin(c.wheels[2])||spin(c.wheels[3]),

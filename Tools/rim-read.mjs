@@ -25,9 +25,29 @@ const nonKeys=(id,t,i)=>t==='P'&&(['rimrace','rimtr','rimorders','rimdemo'].incl
   (id.startsWith('rimforce')||id.startsWith('rim250'))&&i===0&&/^\d+$/.test(data[id][1])&&/^\/ \d+$/.test(data[id][2])&&/排名\s+RSB/.test(data[id][3]))||t==='I'&&id==='rimsetup'||t==='F2'&&id==='rimgarage'||neutral(data[id],i);
 const issues=rows.flatMap(([name,line])=>line.filter((txt,i)=>!nonKeys(name,txt,i)&&forbidden.test(txt)).map(txt=>[name,txt]));
 console.log({counts,issues});assert.equal(issues.length,0);
-const fields={rimgrid:['G920','更多设置'],rimstart:['G920'],rimtr:['前翼','十字键'],rimpause:['比赛暂停','G920','XBOX'],rimonly:['比赛暂停'],rimsetup:['小雨','半雨胎'],rimphoto:['VIEW','LSB'],rimcoach:['按 Y'],rimrace:['左降','右升'],rimcoachtr:['十字键选择'],rimcontrol:['反馈强度','XBOX']};
+const staged=!!data.rimflow260_home;
+const fields={rimgrid:staged?['G920','设置','赛车选择','赛道学习准备']:['G920','更多设置'],rimstart:['G920'],rimtr:['前翼','十字键'],rimpause:['比赛暂停','G920','XBOX'],rimonly:['比赛暂停'],rimsetup:['小雨','半雨胎'],rimphoto:['VIEW','LSB'],rimcoach:['按 Y'],rimrace:['左降','右升'],rimcoachtr:['十字键选择'],rimcontrol:['反馈强度','XBOX']};
 
 for(const [name,tokens] of Object.entries(fields))for(const t of tokens)assert.ok(data[name]?.join('|').includes(t),name+' lacks '+t);
+if(staged){
+ const cards={
+   home:['赛车选择','赛道选择','设置','赛道学习准备'],
+   event:['赛前设置','通用设置','赛道演示','比赛模式确认'],
+   general:['音乐与电台','控制设置','画面与声音','更多设置'],
+   shows:['新手教程','神手一圈','星辰一圈','实战演示'],
+   qual:['练习赛','排位赛','正赛','确认开赛','Q1','Q2','Q3','左右拨片调整时长或圈数'],
+   more:['摄影模式','后轮视角','退出游戏']
+ };
+ for(const [id,labels] of Object.entries(cards)){
+   const lines=data['rimflow260_'+id];assert(lines,'missing '+id);
+   for(const label of [...labels,'G920','A','B'])assert(lines.includes(label),id+' lacks '+label);
+   if(id!=='qual')assert(!lines.includes('确认开赛'),'start visible on '+id);
+   if(id!=='more')assert(!lines.includes('退出游戏'),'exit visible on '+id);
+ }
+ for(const [id,name] of [['home','赛道学习准备'],['event','比赛模式确认']]){
+   assert(data['rimflow260_'+id].filter(t=>t===name).length>=2,name+' must appear both in header and in action row');
+ }
+}
 if(data.rimforcegrid){
   for(const [screen,needle] of Object.entries({rimforcegrid:'LSB',rimforcesetup:'差速器',rimforcehot:'下压力',rimforcebraking:'回收',rimforcepower:'放电',rimforcelock:'车轮抱死'}))
    assert.ok(data[screen]?.join('|').includes(needle),screen+' lacks '+needle);

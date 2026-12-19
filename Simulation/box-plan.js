@@ -1,7 +1,7 @@
 import {LEN,mod} from './track.js';
 import {tyres,rainTyre} from './physics.js';
 import {stopLoss} from './radio-timing.js';
-import {pitCommit,wingService,stopDuration,weatherWindow,tyreFamily,stintTyre} from './pit.js';
+import {pitCommit,wingService,stopDuration,weatherWindow,tyreFamily,stintTyre,tyreWearRate} from './pit.js';
 import {coolingJob} from './failures.js';
 
 const familyName={dry:'干胎',inter:'半雨胎',wet:'全雨胎'};
@@ -16,7 +16,7 @@ export function tyreLife(race){
  const flat=c.wheels.some(t=>t.flat);
  let range=null;
  if(c.wearEnabled&&distance>=LEN*.45&&peak>.008){
-   const worst=Math.min(...c.wheels.map(t=>t.wear>0?distance*(.95/t.wear-1):Infinity));
+   const worst=Math.min(...c.wheels.map(t=>t.wear>0?(.95-t.wear)/tyreWearRate(c,t,distance):Infinity));
    range=Math.max(0,worst/LEN);
  }
  const fraction=mod(c.s)/LEN;
@@ -33,7 +33,7 @@ export function pitPlan(race,window=null){
  const service=!!p.stage,urgent=flat||coolingJob(m)||wingService(m)||peak>=.90;
  const fraction=mod(m.s)/LEN;
  const pace=m.lastLap||race.climate.nominalLap||120;
- const limit=race.practice?Math.ceil(race.remaining/pace+fraction-.24)-1:race.options.laps-lap-1;
+ const limit=race.practice||race.qual?Math.ceil(race.remaining/pace+fraction-.24)-1:race.options.laps-lap-1;
  const final=limit<first||wx.reason==='finish';
  const loss=stopLoss(m);
  const result={loss,lap,peak,life:range,work:stopDuration(m),urgent,margin:window?.gap>0?window.margin:null,

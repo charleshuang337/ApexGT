@@ -51,4 +51,4 @@ for(const [i,p] of near.parts.entries()){
 const report={near:near.source,visible,unchanged:{mixed:field.parts.filter(p=>p.list.some(v=>v.type==='Foliage')&&!selected.includes(p)).length,instances:field.growth.length},billboards:total,segments:selected.length,
    shadows:shade.stands.length,byKind,triangles:shade.parts.reduce((k,p,i)=>k+p.list[0].ic/3*byKind[i],0)};
 console.log(report);
-writeFileSync('Checks/forest-shadows-250.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync('Checks/forest-shadows-'+(process.argv.includes('--260')?'260':'250')+'.json',JSON.stringify(report,null,2)+'\n');

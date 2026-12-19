@@ -1,3 +1,5 @@
+import {qualifyingField,qualifyingReset,startQualifying,qualifyGreen,qualifyingCrossing,invalidateLap,qualifyingTraffic,trafficPace,settleQualifying} from './qualifying.js';
+import {releaseVelocity,carContact,exchangeMomentum} from './slide.js';
 import {advisory} from './grip-guide.js';
 import {clearRunningGear} from './formula.js';
 import {thermalStep,coolingSystem,coolingJob} from './failures.js';
@@ -8,7 +10,7 @@ import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/
 import {LEN,route,mod,frame,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
 import {waterAt,patterns,createClimate,advanceClimate,applyClimate,lights} from './conditions.js';
 import {chassis,hit,frontEfficiency,advanceVehicle,pursuit,LIMIT,tyres,damageLevel,AERO,tyreGrip,weatherNames,roadGrip,paceBand,paceGrip,waterGrip,rainTyre} from './physics.js';
-import {pitEntry,pitCommit,pitState,service,approachPit,pitSteeringMargin,forecastStop,weatherStop,strategyTyre,weatherWindow,tyreFamily} from './pit.js';
+import {pitEntry,pitCommit,pitState,service,approachPit,pitSteeringMargin,forecastStop,tyreWearRate,weatherStop,strategyTyre,weatherWindow,tyreFamily} from './pit.js';
 import {Flashback} from './flashback.js';
 import {qualifyingLine,planForModel,guideScale,offset} from './sprint.js';
 import {CUTSCENE,retireIfNeeded,runOut} from './retirement.js';
@@ -30,7 +32,7 @@ export function optionsFor(raw={}){
   const o={...defaults,...raw};
   if(o.weather==='drizzle'&&!Object.hasOwn(tyres,raw.compound))o.compound='inter';
   const int=(n,min,max,fallback)=>Number.isInteger(n)?clamp(n,min,max):fallback;
-  return {...selection(raw),light:lights.includes(o.light)?o.light:'auto',pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
+  return {...selection(raw),qualFormat:o.qualFormat==='full'?'full':'short',light:lights.includes(o.light)?o.light:'auto',pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
     compound:Object.hasOwn(tyres,o.compound)?o.compound:'medium',
     minutes:practiceMinutes.includes(o.minutes)?o.minutes:15,laps:int(o.laps,1,20,3),opponents:int(o.opponents,0,grid.length,5),
     wear:o.wear!==false,tow:o.tow!==false,dirty:o.dirty!==false,damage:o.damage!==false};
@@ -163,26 +165,26 @@ export function recordCrossing(c,before,time,dt,shortStart){
 }
 export class Race {
   constructor(mode='race',options={}){this.reset(mode,options)}
-  reset(mode=this.mode,options=this.options,draw=null){
+  reset(mode=this.mode,options=this.options,draw=null,transfer=null){
     this.mode=mode;
     this.options=optionsFor(options);
     useCircuit(this.options.track);
     this.star=mode==='star';this.demo=mode==='demo'||this.star;
-    this.practice=mode==='practice';
+    this.practice=mode==='practice';this.qualifying=mode==='qualifying';this.qual=null;
     this.sessionTime=this.practice?this.options.minutes*60:0;
-    this.length=this.practice?Infinity:this.demo?LEN:this.options.laps*LEN;
-    this.stintPace=this.practice?planForModel(spec(this.options),this.options.weather).time*1.25:0;
+    this.length=this.practice||this.qualifying?Infinity:this.demo?LEN:this.options.laps*LEN;
+    this.stintPace=this.practice||this.qualifying?planForModel(spec(this.options),this.options.weather).time*1.25:0;
     this.rolling=mode==='race'&&(spec(this.options).category==='nascar'||circuit.id==='daytona'||
       (circuit.id==='sarthe'&&spec(this.options).category==='lemans'));
     this.startOffset=mode==='race'&&circuit.id==='sarthe'?144.1:0;
-    const duration=!this.practice&&this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
+    const duration=!this.practice&&!this.qualifying&&this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
       (this.demo?1:({easy:1.55,normal:1.31,pro:1.17,ace:1.07})[this.options.level]):0;
     this.climate=createClimate(this.options,this.practice?this.sessionTime:duration,draw);
     this.climate.sessionSeconds=this.sessionTime;
     this.climate.nominalLap=this.practice?this.stintPace:duration?duration/(this.length/LEN):0;
     const startTyre=this.climate.startTyre,wetGrid=startTyre!=='medium';
     if(!draw&&this.climate.sequence&&options.compound==null)this.options.compound=startTyre;
-    this.cars=roster(this.options,mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
+    this.cars=roster(this.options,this.qualifying?qualifyingField(this.options):mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
       const chosen=id?(wetGrid?startTyre:['medium','hard','medium','soft'][id%4]):this.options.compound;
       const car=newCar(id,this.demo&&this.options.weather==='drizzle'?'inter':chosen,entry);
       car.weather=this.options.weather;
@@ -206,12 +208,21 @@ export class Race {
     this.brakingFor=0;this.recoveries=0;this.notice=0;this.lastHit=0;
     this.laps=[];this.lapStart=0;this.lastSplit=0;this.recentLap=0;
     this.history=new Flashback();this.podium=[];
+    if(this.qualifying)qualifyingReset(this,transfer);
   }
   get remaining(){return Math.max(0,this.sessionTime-this.time)}
   get strategyLength(){
-    if(!this.practice)return this.length;
+    if(!this.practice&&!this.qualifying)return this.length;
     const current=Math.floor(Math.max(0,this.me.s)/LEN);
-    return (current+Math.max(1,Math.ceil(this.remaining/this.stintPace)))*LEN;
+    const remaining=this.remaining;
+    // The chequered flag stops new laps, not a flying lap already in
+    // progress. Include every line we can still cross before time expires.
+    if(this.qual){
+       const pace=this.me.q.best||this.stintPace;
+       const distance=Math.max(0,this.me.s)/LEN;
+       return Math.max(current+1,Math.ceil(distance+remaining/pace))*LEN;
+    }
+    return (current+Math.max(1,Math.ceil(remaining/this.stintPace)))*LEN;
   }
   finishPractice(){
     if(!this.practice||!['running','paused'].includes(this.state))return;
@@ -252,7 +263,7 @@ export class Race {
       // Clear a tyre attached to a cancelled strategy, but leave a driver's
       // explicit V/D-pad selection intact.
       if(p.planChoice){p.next=this.me.compound;p.chosen=false;p.planChoice=false}
-      if(!this.me.pit.gateHold)this.me.pit.queue=false;
+      this.me.pit.queue=false;
       this.me.pit.wingRequested=false;
       this.me.pit.cancelled=Math.floor(this.me.s/LEN);
     }
@@ -265,6 +276,7 @@ export class Race {
   }
   start(){
     if(this.state!=='ready')return;
+    if(this.qual)startQualifying(this);
     if(this.demo){this.state='running';this.count=0}
     else this.state='countdown';
   }
@@ -276,10 +288,12 @@ export class Race {
   }
   recover(c=this.me){
     if(this.demo||this.state!=='running'||c.finish||c.retired||c.pit.stage)return;
+    if(this.qual)invalidateLap(c,'复位');
     const lane=[0,-3.6,3.6,-6,6].find(x=>!this.cars.some(o=>o!==c&&!o.finish&&!o.retired&&
       gapTo(c,o)<8&&gapTo(c,o)>-14&&Math.abs(x-o.x)<2.4))??0;
     Object.assign(c,{x:lane,aim:lane,yaw:0,rate:0,side:0,lateral:0,shunt:0,v:0,steer:0,
       angle:0,acc:0,latAcc:0,off:false,blocked:false,stuck:0,contact:.3});
+    releaseVelocity(c);
     if(c.rig&&spec(c).category==='f1')clearRunningGear(c,spec(c));
     if(!c.id){this.impact=0;this.recoveries++;this.notice=1.4}
   }
@@ -308,16 +322,17 @@ export class Race {
       this.me.gas=clamp(input.gas||0);
       if(this.rolling){
         for(const c of this.cars){
-          c.v=80/3.6;c.s=this.startOffset+(c.id?grid[c.id-1][1]:0)-Math.max(this.count,0)*c.v;
+          c.v=80/3.6;c.s=this.startOffset+(c.gridS??(c.id?grid[c.id-1][1]:0))-Math.max(this.count,0)*c.v;
           advanceCasing(c,dt);for(const w of c.wheels)coastWheel(w,c.v*dt);
         }
         engine(this.me,dt);
       }else engine(this.me,dt,START-this.count);
       if(this.count>1e-7)return;
       this.state='running';this.count=0;
+      if(this.qual)qualifyGreen(this);
     }
     if(this.state!=='running')return;
-    if(this.history.step(this,!!input.rewind))return;
+    if(!this.qual?.waiting&&this.history.step(this,!!input.rewind))return;
     if(this.practice){
        if(this.remaining<1e-9){this.time=this.sessionTime;this.finishPractice();return}
        dt=Math.min(dt,this.remaining);
@@ -325,6 +340,22 @@ export class Race {
     this.time+=dt;this.impact=Math.max(0,this.impact-dt*2.5);
     this.flash=Math.max(0,this.flash-dt);this.notice=Math.max(0,this.notice-dt);
     this.advanceField(input,dt);
+    if(this.qual){
+      const c=this.me;
+      this.max=Math.max(this.max,c.v*3.6);
+      if(!c.q.done&&!c.retired){
+        const target=this.hint;
+        this.brakingFor=target.slow?target.c[1]:0;
+        if(c.q.phase==='hot'&&!c.pit.stage&&this.sectors.length<2&&
+          mod(c.s)>=splits[this.sectors.length]){
+           const value=this.time-c.q.began;
+           this.lastSplit=value-(this.sectors.at(-1)||0);
+           this.sectors.push(value);this.flash=2.4;
+        }
+      }
+      settleQualifying(this);
+      return;
+    }
     if(this.me.retired){
       this.state='retiring';this.rank=null;this.flash=0;
       return;
@@ -360,10 +391,12 @@ export class Race {
   }
   advanceField(input,dt){
     advanceClimate(this.climate,this.time,this.cars,offset);
-    if(this.cars.length>1&&this.length>LEN)blueFlags(this.cars);
+    if(this.qual)qualifyingTraffic(this);
+    else if(this.cars.length>1&&this.length>LEN)blueFlags(this.cars);
     for(const c of this.cars)if(!c.finish)wake(c,this.cars,this.options);
     for(const car of this.cars){
       if(car.finish)continue;
+      if(this.qual&&this.time<car.q.release)continue;
       advanceCasing(car,dt);
       applyClimate(car,this.climate);actuate(car,spec(car),dt,car.id||this.demo?null:input);
       if(this.star){followStar(car,this.time);locateWheels(car,spec(car),this.climate);engine(car,dt);continue}
@@ -376,7 +409,6 @@ export class Race {
       if(!this.demo&&(this.climate.dynamic||car.water||rainTyre(car.compound)))
         weatherStop(car,this.climate,this.time,this.strategyLength);
       const before=car.s;
-      if(!car.pit.stage&&car.pit.queue&&(car.pit.planned||car.pit.gateHold)&&!approachPit(car,this.cars,this.time))continue;
       if(car.pit.stage){
         service(car,dt,this.cars);
         if(car.rig)inService(car,spec(car),tyres[car.compound],dt);
@@ -391,7 +423,7 @@ export class Race {
             circuit.side<0?-gate:-boundary,circuit.side>0?gate:boundary);
           if(car.off&&!input.steer)car.aim*=Math.exp(-dt*2);
         }
-        const guided=this.demo||car.id&&!car.rig&&this.options.level==='ace';
+        const guided=this.demo||!this.qual&&car.id&&!car.rig&&this.options.level==='ace';
         const sample=guided?null:frame(car.s);
         const angle=!guided&&(car.id||!this.options.manual)?pursuit(car,car.aim,sample):null;
         const impact=guided?qualifyingLine(car,this.cars,dt,!!this.demo,this.climate):
@@ -403,7 +435,24 @@ export class Race {
         if(mod(car.s)>=pitCommit&&mod(before)<pitEntry&&car.s>before){
           if(car.id&&mod(before)<pitCommit&&car.s<this.length-LEN){
             const wear=Math.max(...car.wheels.map(t=>t.wear));
-            car.pit.planned=coolingJob(car)||!!car.pit.weatherChoice||car.wheels.some(t=>t.flat)||wear>(car.compound==='soft'?.39:.49)||car.damage.front>.4||car.wheels.some(t=>t.damage>.4);
+            let urgent=coolingJob(car)||car.wheels.some(t=>t.flat)||wear>.87||car.damage.front>.4||car.wheels.some(t=>t.damage>.4);
+            // Bank a first valid time. A routine change just before the line
+            // can otherwise waste the only flying lap on a long circuit.
+            let routine=!!car.pit.weatherChoice||wear>(car.compound==='soft'?.39:.49);
+            if(this.qual){
+              const pace=car.q.best||this.stintPace;
+              const needOutLap=this.remaining<pace+60;
+              // A new flyer may extend past the flag. Once a time is on
+              // the board, avoid committing to it on a failing set.
+              const toLine=LEN-mod(car.s);
+              const stint=car.s-(car.pit.count?car.pit.fitAt:this.startOffset);
+              if(car.wearEnabled&&car.q.best&&stint>LEN*.45&&this.remaining>toLine/LEN*pace){
+                urgent||=car.wheels.some(w=>w.wear+(toLine+LEN)*tyreWearRate(car,w,stint)>=.95);
+              }
+              const cleanRun=car.q.phase==='hot'&&!car.q.invalid;
+              if(needOutLap||cleanRun&&(!car.q.best||!car.pit.weatherChoice))routine=false;
+            }
+            car.pit.planned=urgent||routine;
             car.pit.next=car.pit.weatherChoice||strategyTyre(car,this.climate,this.time,this.length);
           }
           if(car.pit.planned)approachPit(car,this.cars,this.time);
@@ -411,7 +460,8 @@ export class Race {
         if(!car.id&&!this.demo&&!car.pit.stage&&!car.pit.queue&&car.s>before&&mod(car.s)>pitEntry)
           approachPit(car,this.cars,this.time);
       }
-      recordCrossing(car,before,this.time,dt,this.startOffset);
+      if(this.qual)qualifyingCrossing(this,car,before,dt);
+      else recordCrossing(car,before,this.time,dt,this.startOffset);
       if(car.id&&!car.pit.stage&&car.wheels.some(t=>t.flat)&&car.s<this.length-LEN)car.pit.planned=true;
       if(!car.id)engine(car,dt);
       if(!car.id||car.rig)engineDisplay(car,spec(car));
@@ -420,7 +470,7 @@ export class Race {
         car.s=this.length;
       }
       if(car.id&&!car.pit.stage){
-        car.stuck=(car.v<2||Math.abs(car.yaw)>1.38)?car.stuck+dt:0;
+        car.stuck=(car.v<2&&!car.pit.queue)?car.stuck+dt:0;
         if(car.stuck>2.25)this.recover(car);
       }
     }
@@ -468,9 +518,12 @@ export class Race {
     }
     // Leave space for overlapping front wings and avoid crossing the path
     // of a car already alongside. These limits apply to the AI target only.
-    const physical=!!c.rig;
+    // Qualifying includes mixed hot and in/out laps. The overlap corridor
+    // also applies to AI cars on the less expensive tyre model.
+    const physical=!!c.rig||!!this.qual;
     const corner=physical?clamp(Math.abs(k)*c.v*c.v/(17+.0046*c.v*c.v)):0;
-    let aisleLeft=-5.1,aisleRight=5.1,traffic=0;
+    let aisleLeft=-5.1,aisleRight=5.1,traffic=0,hazard=false;
+    const easeOff=this.qual&&circuit.id==='daytona'&&c.q.phase!=='hot';
     for(const other of this.cars){
       if(other===c||other.finish||other.retired?.elapsed>=CUTSCENE||other.pit.stage)continue;
       const gap=gapTo(c,other);
@@ -492,6 +545,7 @@ export class Race {
         const projected=across+clamp((other.side-c.side)*.36,-2,2);
         if(Math.min(Math.abs(across),Math.abs(projected))<2.72&&gap<11+.22*c.v+closing*.81){
           const spacing=7.3+corner*1.6;
+          hazard=true;
           v=Math.min(v,Math.max(0,other.v+.74*(gap-spacing)-closing*.18));
         }
       }
@@ -501,7 +555,9 @@ export class Race {
       }
       if(gap>0&&gap<16+closing*.5&&Math.abs(other.x-c.x)<2.35)v=Math.min(v,other.v+gap-7);
     }
-    if(c.blue){
+    if(this.qual){
+      ({aim,v}=trafficPace(this,c,aim,v));
+    }else if(c.blue){
       const alongside=this.cars.some(o=>o!==c&&!o.finish&&!o.retired&&!o.pit.stage&&Math.abs(gapTo(c,o))<7);
       aim=alongside?c.x:c.blue.side*Math.min(4.45,halfRoad-1.65);
       v=Math.min(v,Math.max(8,c.blue.speed*.78));
@@ -522,37 +578,33 @@ export class Race {
     }
     if(c.damage.front||c.damage.nose||c.damage.rear)v*=1-.265*c.damage.front-.1*(c.damage.nose||0)-.14*c.damage.rear;
     if(c.wheels.some(t=>t.flat))v=Math.min(v,24);
-    c.aim=lerp(c.aim,aim,1-Math.exp(-dt*config.pass));
+    if(this.qual){
+       // Hold a stable line while another car clears the axle. The racing
+       // target is a moving point in metres, not a steering step.
+       const slope=easeOff&&!hazard?clamp(3.35-.024*c.v,1.55,2.4):clamp(6.45-c.v*.042,2.8,5.6);
+       const margin=circuit.id==='daytona'?3.95:halfRoad-1.85;
+       const bounded=clamp(aim,-margin,margin);
+       const requested=lerp(c.aim,bounded,1-Math.exp(-dt*config.pass));
+       c.aim=clamp(requested,c.aim-dt*slope,c.aim+dt*slope);
+    }else c.aim=lerp(c.aim,aim,1-Math.exp(-dt*config.pass));
     if(c.off)v=Math.min(v,13);
-    const boost=spec(c).manualERS&&config.boost&&c.v>46&&Math.abs(k)<.0014&&v>c.v+4;
+    const boost=(!this.qual||c.q.phase==='hot')&&spec(c).manualERS&&config.boost&&c.v>46&&Math.abs(k)<.0014&&v>c.v+4;
     const gasLimit=wetTyre||c.water>.04?clamp(.54*paceGrip(c)+c.v*.014,.39,1):1;
-    return {gas:clamp((v-c.v)*.92)*config.gas*gasLimit,brake:clamp((c.v-v)*.52,0,c.blue&&v>=c.blue.speed*.77?.23:1),boost:!c.blue&&boost};
+    // Roll down to the inside lane under light pedal pressure. On a
+    // banked oval, braking hard while changing lines can unload the rear
+    // axle. Immediate hazards retain the driver's full braking authority.
+    const limit=easeOff&&!hazard&&!c.off?.105:c.blue&&v>=c.blue.speed*.77?.23:1;
+    return {gas:clamp((v-c.v)*.92)*config.gas*gasLimit,brake:clamp((c.v-v)*.52,0,limit),boost:!c.blue&&boost};
   }
   collide(a,b){
     if(a.finish||b.finish)return;
-    if(a.retired||b.retired){
-      const obstacle=a.retired?a:b,active=a.retired?b:a;
-      if(active.retired||active.pit.stage||obstacle.retired.elapsed>=CUTSCENE)return;
-      const gap=gapTo(active,obstacle);
-      const width=2.14+1.51*Math.abs(Math.sin(obstacle.yaw));
-      if(gap>0&&gap<5.55&&Math.abs(active.x-obstacle.x)<width){
-        const impact=Math.max(0,active.v-obstacle.v);
-        active.s=Math.max(0,active.s+gap-5.55);
-        active.v=Math.min(active.v,obstacle.v);
-        if(impact>1&&active.contact<=0){
-          hit(active,'front',impact);active.contact=.32;
-          if(!active.id){this.impact=clamp(impact*.03);this.lastHit=this.time}
-          retireIfNeeded(active,this.time);
-        }
-      }
-      return;
-    }
+    if(a.retired&&b.retired||a.retired?.elapsed>=CUTSCENE||b.retired?.elapsed>=CUTSCENE)return;
+    if((a.retired||b.retired)&&(a.pit.stage||b.pit.stage))return;
     if(a.pit.stage&&b.pit.stage)return; // Managed by the through-lane queue and reserved stalls.
     if(a.pit.stage||b.pit.stage){
       const pit=a.pit.stage?a:b,track=pit===a?b:a;
       if(pit.x*circuit.side>12.95||pit.pit.stage==='lane'||(pit.pit.stage==='entry'&&mod(pit.s)>=pitEntry+43))return;
       const d=gapTo(pit,track);
-      if(track.pit.queue&&(track.pit.planned||track.pit.gateHold))return;
       if(Math.abs(d)<6.3&&Math.abs(track.x-pit.x)<2.65){
         track.x=clamp(pit.x+(track.x>pit.x?2.65:-2.65),-LIMIT,LIMIT);
         if(Math.abs(track.x-pit.x)<2.3)track.x=pit.x-2.65;
@@ -561,32 +613,21 @@ export class Race {
       return;
     }
     const across=a.x-b.x;
-    if(Math.abs(across)>=2.07)return;
+    if(Math.abs(across)>5.75)return;
     const along=gapTo(b,a);
-    if(Math.abs(along)>=5.35)return;
-    let speed;
-    if((5.35-Math.abs(along))<2.07-Math.abs(across)){
-      const [front,back]=along>0?[a,b]:[b,a];
-      back.s=Math.max(0,back.s+Math.abs(along)-5.35);
-      speed=Math.max(0,back.v-front.v);
-      if(speed>0){
-        if(back.contact<=0)hit(back,'front',speed);
-        if(front.contact<=0)hit(front,'rear',speed);
-        back.v=Math.max(0,front.v-speed*.12);
-        front.v=Math.min(100,front.v+speed*.28);
-      }
-    }else{
-      const side=across<0?-1:1,correction=(2.075-Math.abs(across))*.5;
-      speed=Math.max(0,(b.side-a.side)*side);
-      if(a.contact<=0)hit(a,'body',speed,-side);
-      if(b.contact<=0)hit(b,'body',speed,side);
-      a.x=clamp(a.x+side*correction,-LIMIT,LIMIT);
-      b.x=clamp(b.x-side*correction,-LIMIT,LIMIT);
-      a.shunt=side*2.2;b.shunt=-a.shunt;
+    if(Math.abs(along)>5.75)return;
+    const touch=carContact(a,b,along,across);
+    if(!touch)return;
+    const speed=touch.closing;
+    // Record damage before the impulse so debris starts at impact speed.
+    if(speed>0){
+      if(!a.retired&&a.contact<=0)hit(a,touch.a[0],speed,touch.a[1]);
+      if(!b.retired&&b.contact<=0)hit(b,touch.b[0],speed,touch.b[1]);
     }
+    exchangeMomentum(a,b,touch);
     if(speed>1){
       retireIfNeeded(a,this.time);retireIfNeeded(b,this.time);
-      if(!b.id&&b.contact<=0){this.impact=clamp(.21+speed*.023);this.lastHit=this.time}
+      if(!a.id&&a.contact<=0||!b.id&&b.contact<=0){this.impact=clamp(.21+speed*.023);this.lastHit=this.time}
       a.contact=Math.max(a.contact,.25);b.contact=Math.max(b.contact,.25);
     }
   }
