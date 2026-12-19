@@ -447,6 +447,28 @@ function endRace(){
     recordSet=true;record[k]=best.time;save=true;
   }
 }
+// Route points are static across laps. Only the visible stations are sampled.
+// Speed limits, braking and colours continue to use the live tyre/air forecast.
+const paintByTrack=new Map();
+function formulaGuide(start,type,top,profile){
+  let cache=paintByTrack.get(circuit.id);
+  if(!cache){cache=[];paintByTrack.set(circuit.id,cache)}
+  const pts=[],v=race.me.v,at=profile.at;
+  for(let s=start;s<start+156;s+=3){
+    const i=mod(s);
+    let row=cache[i];
+    if(!row){
+      const edge=[0,28,55,-22].some(d=>Math.abs(frame(s+d).k)>.00155);
+      const a=offset[i],u=offset[mod(i+1)];
+      row=cache[i]={edge,vertices:[...point(s,a-.33,.065),...point(s,a+.33,.065),...point(s+1.75,u+.19,.065),...point(s+1.75,u-.19,.065)]};
+    }
+    const limit=at(s);
+    if(type==='corners'&&!row.edge&&!(at(s+12)<limit-.33||at(s+40)<at(s+28)-.33||at(s+67)<at(s+55)-.33||at(s-10)<at(s-22)-.33))continue;
+    const rgb=guideColor(v,limit,top,1,false);
+    pts.push((Math.round(255*Math.sqrt(rgb[0]))<<16)|(Math.round(255*Math.sqrt(rgb[1]))<<8)|Math.round(255*Math.sqrt(rgb[2])),...row.vertices);
+  }
+  return pts.length?pts:[-1];
+}
 function guideLine(){
   const type=race.demo?(showLine?'all':'off'):race.options.line;
   if(type==='off'||race.me.pit.stage||race.me.retired){lineKey='';return null;}
@@ -459,7 +481,8 @@ function guideLine(){
   const key=[start,race.me.v,scale,type,physical?.key].join('/');
   if(lineKey===key)return null;
   lineKey=key;
-  const sample=s=>physical?physical.sample(s):race.star?starGuide(race.solution,s):racingLine(spec(race.me),s,band);
+  if(physical)return formulaGuide(start,type,top,physical);
+  const sample=s=>race.star?starGuide(race.solution,s):racingLine(spec(race.me),s,band);
   const pts=[];
   for(let s=start;s<start+156;s+=3){
     const {offset,braking,limit}=sample(s),u=sample(s+1.75).offset;
@@ -643,6 +666,8 @@ function tick(msg){
     sector:race.sectors.length,lastSplit:race.lastSplit,flash:race.flash,best:record[saveKey()]||0,recordSet,summary,
     max:race.max,impact:race.impact,notice:race.notice,rpm:c.rpm,gear:String(c.gear),power:c.power,gas:c.gas,
     off:c.off,blocked:c.blocked||false,skid:c.skid,curb:c.curb,steer:viewed[0].steer,tow:c.tow,turbulence:c.turbulence,
+    // A planner upper bound is not a driver speed recommendation.
+    unrestricted:!!c.rig&&model.category==='f1'&&!hint.slow&&hint.target>=model.max,
     turn:hint.c[1],distance:hint.d,target:hint.target,slow:hint.slow,braking:!!c.braking,
     brakeDist:mod(hint.c[0]-(c.brakeStart||c.s)),pitDist:mod(pitEntry-c.s),guide:guideLine(),
     ahead:[Math.atan2(p.dx,-p.dz),p.grade,p.bank],demo:race.demo,star:race.star,

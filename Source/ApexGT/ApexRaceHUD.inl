@@ -511,7 +511,7 @@ void FBoard::DrawRace(){
         Box(624,32,353,64,Panel,9);Box(623,32,6,64,Slow?Red:White,9);
         Label(End?Cn(Session?TEXT("LAP"):TEXT("FIN")):TEXT("T")+Two(TI),647,63,26,Slow?Red:White,3);
         Label(End?(I(F,"lap")==I(F,"laps")?TEXT("终点线"):TEXT("计时线")):Turn[2]->AsString(),711,52,20,White,0,0,173);
-        Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?TEXT(""):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
+        Label(Dig(FMath::CeilToInt(Remain))+TEXT(" M")+(End?Cn(TEXT("")):Yes(F,"unrestricted")?Cn(TEXT("    /    高速弯")):TEXT("    /    ")+Dig(I(F,"target"))+TEXT(" KM/H")),710,78,16,Slow?Red:Soft,0,0,197);
         if(!End){
             const double Side=D(Turn,3);
             Line({938,79},{938,55},5,White);Line({938,55},{938+Side*15,55},5,White);

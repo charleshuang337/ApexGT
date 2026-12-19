@@ -2,13 +2,36 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v2.3.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v2.3.1](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4)
 
 *PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v2.3.0 宣传片第 14–20 秒，点击可下载 1080p60 完整版。*
 
 [查看三个同步机位的超车时刻](Images/ApexGT-v2.2.0-Pass.jpg)
+
+## 2.3.1 · 满编比赛性能
+
+[![斯帕 12 车干湿地帧耗时](Images/ApexGT-FrameTime-231.jpg)](Testing.md)
+
+高速弯与下压力的变化延续 2.3.0。四轮联合滑移、胎温和差速器改由编译后的 C 代码求解，建议线复用固定的路面几何。前方路段的可用抓地、制动和颜色仍按当前轮胎与水膜重新计算。物理更新保持 120 Hz。
+
+| 满编实测 | 2.3.0 | 2.3.1 |
+|---|---:|---:|
+| 晴天 · 平均帧/秒 | 60.5 | 88.1 |
+| 晴天 · P99 帧耗时 | 23.1 ms | 15.6 ms |
+| 晴天 · 250 km/h 以上平均帧/秒 | 62.1 | 89.5 |
+| 晴天 · 超过 50 ms 的帧数 | 0 帧 | 0 帧 |
+| 大雨 · 平均帧/秒 | 46.7 | 69.4 |
+| 大雨 · P99 帧耗时 | 29.5 ms | 19.5 ms |
+| 大雨 · 250 km/h 以上平均帧/秒 | 47.2 | 70.5 |
+| 大雨 · 超过 50 ms 的帧数 | 1 帧 | 0 帧 |
+
+Windows 发行版离屏运行。斯帕整圈、车外视角、12 辆 F1、全程打开抓地遥测和弯道建议线。测试机使用 i5-10400F、RTX 3060 和 32 GB 内存，高清画质、1920 × 1080、120 帧上限。两版采用相同的测试车手和 AI 难度。P99 表示 99% 的帧耗时不超过该值。真实帧率受电脑和后台负载影响。
+
+用同一条 6,814 帧的方向盘和踏板输入复跑，除帧耗时外，两版保存的车辆和操作遥测逐帧一致。顶部提示遇到没有额外弯速限制的路段，会显示「高速弯」，避免把车辆上限误读成建议速度。
+
+[![雷迪永实机关卡中的高速弯提示与四轮负荷](Images/rimforcehill.jpg)](Testing.md)
 
 ## 在斯帕找出轮胎的极限
 
@@ -175,7 +198,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入可以观看示范、直接实操、选择关卡或跳过。**Esc** 返回发车区，**U** 重新进入。教学会临时启用辅助转向和自动换挡，退出后恢复正式比赛设置。
 
@@ -220,15 +243,15 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 画面演变
 
-20 个 Windows 版本，184 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
+21 个 Windows 版本，194 张 1080p 实机截图。解压离线版后打开 `index.html`，选择版本和机位，拖动白线。每个机位有两处细节可以同步放大。
 
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-Visual-History-v2.3.0.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-Visual-History-v2.3.1.zip)
 
 ## 下载历史版本
 
-[2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
+[2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
 
 [18 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-Restore-18.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
 
@@ -238,9 +261,9 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.3.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.3.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.3.1 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.3.1.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 

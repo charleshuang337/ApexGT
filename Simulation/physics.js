@@ -1,3 +1,4 @@
+import {nativePatches} from './fast-formula.js';
 import {axleRequest,splitDrive,loadResponse,brakeLimit,settleBattery} from './formula.js';
 import {fracture} from './failures.js';
 import {suspension,tyreState,loadPatch} from './chassis.js';
@@ -178,6 +179,11 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   return {fx:d[24],fy:d[25]/Math.cos(bank)-9.81*Math.tan(bank)*clamp(v/7),moment:d[26]+dragYaw,resist:d[27]};
 }
 
+  if(formula&&globalThis.apexFormula&&c.wheels.length===4){
+    const forces=nativePatches(c,c.rig,model,tyre,hubs,armF,armR,throttle,brakeForce,p.k,cos,sin,field,dt,checkFailure);
+    forces.fy=forces.fy/Math.cos(bank)-9.81*Math.tan(bank)*clamp(v/7);
+    return forces;
+  }
   let fx=0,fy=0,moment=0,slip=0,resist=0,burnout=0;
   c.curb=false;
   for(let i=0;i<4;i++){

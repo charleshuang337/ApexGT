@@ -73,6 +73,18 @@
    c.wheels[3].kappa=0;c.wheels[2].relax=.18;
    f=frame().traction;guard(f.tail&&!f.spinning&&!f.sliding&&f.wheels[2][4]===1,'rear slide');
  });
+ test('unrestricted bend is not a request to reach the nominal limiter',()=>{
+   const c=start();
+   c.s=1002;c.v=87;
+   const hill=frame();
+   guard(hill.unrestricted&&hill.target===360&&!hill.slow,'do not show the nominal 360 km/h cap at Raidillon');
+   c.s=110;
+   const hairpin=frame();
+   guard(!hairpin.unrestricted&&hairpin.target<100&&hairpin.slow,'preserve the numeric hairpin target');
+   c.s=1002;c.damage.front=1;
+   const damaged=frame();
+   guard(!damaged.unrestricted&&damaged.target<300,'wing loss needs a lower speed cue');
+ });
  test('corner advice uses actual grip and aero',()=>{
     const target=(s,wear=0,damage=0,turbulence=0,tuning={},weather='clear',compound='soft')=>{
        const c=start({weather,compound},tuning);c.s=s;c.damage.front=damage;c.turbulence=turbulence;

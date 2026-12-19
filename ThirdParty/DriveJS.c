@@ -1,6 +1,7 @@
 #include "DriveJS.h"
 #include "quickjs.h"
 #include "WheelContact.h"
+#include "FormulaContact.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -50,6 +51,7 @@ DriveVM* drive_create(void) {
     JS_SetMaxStackSize(vm->rt, 1024u << 10);
     vm->ctx = JS_NewContext(vm->rt);
     JSValue global=JS_GetGlobalObject(vm->ctx);
+    JS_SetPropertyStr(vm->ctx,global,"apexFormula",JS_NewCFunction(vm->ctx,formula_contact,"apexFormula",1));
     JS_SetPropertyStr(vm->ctx,global,"apexContact",JS_NewCFunction(vm->ctx,wheel_contact,"apexContact",1));
     JS_SetPropertyStr(vm->ctx,global,"apexWaterStep",JS_NewCFunction(vm->ctx,water_step,"apexWaterStep",5));
     JS_FreeValue(vm->ctx,global);

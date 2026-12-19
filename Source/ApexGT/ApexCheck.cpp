@@ -223,7 +223,7 @@ void FApexSession::TestStep()
                     if(Name=="rimforcelock")Code+=TEXT("set(1640,127,2);c.power=.95;c.rig.abs=false;for(let j=0;j<59;j++)r.step({steer:0,gas:0,brake:1});");
                 }else if(Name=="force23exit"||Raw){
                     Code+=TEXT("set(150,65,1);for(let j=0;j<1200&&c.s<260;j++)r.step({gas:c.s<239?.184:Math.min(1,.184+(c.s-239)*.034),boost:c.s>238,steer:0,brake:0});");
-                }else if(Name=="force23hill"){
+                }else if(Name=="force23hill"||Name=="rimforcehill"){
                     Code+=TEXT("set(280,80,1);for(let j=0;j<2400&&c.s<1002;j++)r.step({gas:1,boost:true,brake:0,steer:0});");
                 }else if(Name=="force23brake"){
                     Code+=TEXT("set(68,285,7);for(let j=0;j<50;j++)r.step({brake:.12+.88*(c.v*3.6/285)**2,steer:0,gas:0});");
@@ -1434,7 +1434,12 @@ void FApexSession::TestStep()
             Good&=Gauge.IsValid()&&Arr(Gauge,"wheels").Num()==4&&Num(Gauge,"load")>.01&&Pick({1448.,412.})=="H";
             if(Name=="force23spin")Good&=Yes(Gauge,"spinning")&&!Yes(Obj(F,"rig"),"tc");
             if(Name=="force23exit")Good&=Num(Obj(F,"rig"),"tcMod")>.02;
-            if(Name=="force23hill")Good&=Num(Car,"v")>75&&Num(Car,"aero")<.08;
+            if(Name=="force23hill"||Name=="rimforcehill")Good&=Num(Car,"v")>75&&Num(Car,"aero")<.08;
+            if(Name=="rimforcehill"){
+                const int From=Test.Report.Find(TEXT("hint rimforcehill "));
+                const FString Hints=From<0?FString():Test.Report.Mid(From);
+                Good&=Yes(F,"unrestricted")&&Hints.Contains(TEXT(" /    高速弯"))&&!Hints.Contains(TEXT(" /    360 KM/H"));
+            }
             if(Name=="force23brake")Good&=Num(Gauge,"ax")< -1.5;
             if(Name=="rimforcebraking")Good&=Num(Gauge,"recovered")>300&&Test.Report.Contains(TEXT("hint rimforcebraking 回收 "));
             if(Name=="rimforcepower")Good&=Num(Gauge,"draw")>220&&Test.Report.Contains(TEXT("hint rimforcepower 放电 "));
