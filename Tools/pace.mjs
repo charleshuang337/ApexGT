@@ -29,6 +29,7 @@ for(const track of ['spa','sarthe','daytona']){
       const {speeds,time,brakingEnvelope}=planForModel(v,band);
       const offsets=[put(speeds,Float64Array),put(brakingEnvelope,Float64Array),time];
       for(const skill of ['easy','normal','pro'])offsets.push(put(envelope(levels[skill],v,band),Float32Array));
+      if(v.category==='f1')offsets.push(put(envelope(levels.ace,v,band),Float32Array));
       ref[track+'/'+v.key+'/'+band]=offsets;
     }
   }

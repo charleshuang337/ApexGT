@@ -1,3 +1,5 @@
+import {advisory} from './grip-guide.js';
+import {clearRunningGear} from './formula.js';
 import {thermalStep,coolingSystem,coolingJob} from './failures.js';
 import {inService,aeroSetting} from './chassis.js';
 import {primeWater,carryWater} from './water-film.js';
@@ -108,7 +110,10 @@ function envelope(level,model,weather){
 const plans=new Map();
 function planFor(level,model,weather){
   const key=level+'-'+model.key+'-'+weather;
-  if(!plans.has(key))plans.set(key,globalThis.apexPace?.(circuit.id,model.key,roadGrip(weather),LEN,level)||envelope(levels[level],model,weather));
+  // 'ace' names the legacy demonstration object in the native table.
+  // Competitors need a speed array even at the highest difficulty.
+  const lookup=level==='ace'?(model.category==='f1'?'aceGrid':'pro'):level;
+  if(!plans.has(key))plans.set(key,globalThis.apexPace?.(circuit.id,model.key,roadGrip(weather),LEN,lookup)||envelope(levels[level],model,weather));
   return plans.get(key);
 }
 let apexCurvature;
@@ -259,12 +264,19 @@ export class Race {
       gapTo(c,o)<8&&gapTo(c,o)>-14&&Math.abs(x-o.x)<2.4))??0;
     Object.assign(c,{x:lane,aim:lane,yaw:0,rate:0,side:0,lateral:0,shunt:0,v:0,steer:0,
       angle:0,acc:0,latAcc:0,off:false,blocked:false,stuck:0,contact:.3});
+    if(c.rig&&spec(c).category==='f1')clearRunningGear(c,spec(c));
     if(!c.id){this.impact=0;this.recoveries++;this.notice=1.4}
   }
   get hint(){
     const c=nextTurn(mod(this.me.s));
     const d=mod(c[0]-this.me.s);
-    const target=cornerSpeed(c,this.me);
+    const physical=this.me.rig&&spec(this.me).category==='f1';
+    const target=physical?advisory(this.me,this.climate,c):cornerSpeed(c,this.me);
+    if(physical){
+       const guide=advisory(this.me,this.climate),speed=this.me.v;
+       const approach=guide.at(this.me.s+6+speed*.21);
+       return {c,d,target,slow:speed>approach+1.4&&speed*3.6>target+4};
+    }
     const need=(this.me.v**2-(target/3.6)**2)/(48*paceGrip(this.me)*spec(this.me).brake);
     return {c,d,target,slow:(this.brakingFor===c[1]||d<need+this.me.v*.43+22)&&this.me.v*3.6>target+6};
   }
@@ -360,7 +372,7 @@ export class Race {
             circuit.side<0?-gate:-boundary,circuit.side>0?gate:boundary);
           if(car.off&&!input.steer)car.aim*=Math.exp(-dt*2);
         }
-        const guided=this.demo||car.id&&this.options.level==='ace';
+        const guided=this.demo||car.id&&!car.rig&&this.options.level==='ace';
         const sample=guided?null:frame(car.s);
         const angle=!guided&&(car.id||!this.options.manual)?pursuit(car,car.aim,sample):null;
         const impact=guided?qualifyingLine(car,this.cars,dt,!!this.demo,this.climate):
@@ -382,7 +394,8 @@ export class Race {
       }
       recordCrossing(car,before,this.time,dt,this.startOffset);
       if(car.id&&!car.pit.stage&&car.wheels.some(t=>t.flat)&&car.s<this.length-LEN)car.pit.planned=true;
-      if(!car.id){engine(car,dt);engineDisplay(car,spec(car));}
+      if(!car.id)engine(car,dt);
+      if(!car.id||car.rig)engineDisplay(car,spec(car));
       if(car.s>=this.length){
         car.finish=this.time-dt*(car.s-this.length)/Math.max(1e-6,car.s-before);
         car.s=this.length;
@@ -425,11 +438,35 @@ export class Race {
       const care=wetTyre&&c.water<.32?.89:.97;
       v*=care*Math.min(1,guideScale(c)*Math.sqrt(usable/band));
     }
+    // Leave space for overlapping front wings and avoid crossing the path
+    // of a car already alongside. These limits apply to the AI target only.
+    const physical=!!c.rig;
+    const corner=physical?clamp(Math.abs(k)*c.v*c.v/(17+.0046*c.v*c.v)):0;
+    let aisleLeft=-5.1,aisleRight=5.1,traffic=0;
     for(const other of this.cars){
       if(other===c||other.finish||other.retired?.elapsed>=CUTSCENE||other.pit.stage)continue;
       const gap=gapTo(c,other);
       const closing=Math.max(0,c.v-other.v);
+      if(physical&&Math.abs(gap)<10.2+.64*Math.max(0,Math.sign(gap)*(c.v-other.v))){
+        const dx=other.x-c.x;
+        if(Math.abs(dx)>1.15){
+          const edge=other.x+clamp((other.side||0)*.14,-.48,.48);
+          const room=2.89+corner*.37;
+          if(dx>0)aisleRight=Math.min(aisleRight,edge-room);
+          else aisleLeft=Math.max(aisleLeft,edge+room);
+        }
+        if(gap> -4.8)traffic=1;
+      }
       if(gap>12+c.v*config.pass*.12+closing*.91||gap< -5.6)continue;
+      if(physical&&gap>0){
+        traffic=Math.max(traffic,clamp((25+closing*.7-gap)/19));
+        const across=other.x-c.x;
+        const projected=across+clamp((other.side-c.side)*.36,-2,2);
+        if(Math.min(Math.abs(across),Math.abs(projected))<2.72&&gap<11+.22*c.v+closing*.81){
+          const spacing=7.3+corner*1.6;
+          v=Math.min(v,Math.max(0,other.v+.74*(gap-spacing)-closing*.18));
+        }
+      }
       if(Math.abs(other.x-aim)<2.76&&gap>0){
         const side=other.x>3?-1:other.x< -3?1:c.x>other.x?1:-1;
         aim=clamp(other.x+side*3.12,-5.1,5.1);
@@ -443,6 +480,17 @@ export class Race {
     }else{
       const slow=this.cars.find(o=>o.blue?.id===c.id&&o.blue.gap>4);
       if(slow)aim=-slow.blue.side*2.1;
+    }
+    if(physical&&!c.blue){
+      aim=aisleLeft<=aisleRight?clamp(aim,aisleLeft,aisleRight):clamp(c.x,-5,5);
+      // Reserve some lateral force when turning in traffic or following a
+      // strong wake. A worn set cannot match the dry fresh-tire plan.
+      const reserve=1-corner*(.066*traffic+.071*c.turbulence);
+      if(!wetTyre&&c.water<=.04){
+        const remaining=c.wheels.reduce((total,w)=>total+tyreGrip(tyres[c.compound],w)*(w.inflation??1),0)/(4*1.96);
+        v*=1-corner*clamp(1-Math.sqrt(remaining),0,.31);
+      }
+      v*=reserve;
     }
     if(c.damage.front||c.damage.nose||c.damage.rear)v*=1-.265*c.damage.front-.1*(c.damage.nose||0)-.14*c.damage.rear;
     if(c.wheels.some(t=>t.flat))v=Math.min(v,24);

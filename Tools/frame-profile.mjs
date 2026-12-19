@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,statSync} from 'node:fs';
 process.chdir(fileURLToPath(new URL('../Checks/',import.meta.url)));
-const input=process.argv.slice(2);
+const input=process.argv.slice(2).filter(k=>!k.startsWith('--bucket='));
+const bucket=process.argv.find(k=>k.startsWith('--bucket='))?.slice(9);
+if(bucket){assert.match(bucket,/^[A-Za-z0-9_-]+$/);process.chdir(bucket+'/Checks')}
 const summary=[];
 for(const key of input){
   if(!/^fulllap\w*$/.test(key))throw Error('Expected a fulllap test name');
+  // A successful screenshot is not proof that the trace was written.
+  // Reject leftover files from a previous, differently named package.
+  if(Math.abs(statSync(key+'.csv').mtimeMs-statSync(key+'.png').mtimeMs)>5000)
+    throw Error('Frame trace is stale for '+key+'. Capture in a new test bucket.');
   const rows=readFileSync(key+'.csv','utf8').trim().split(/\r?\n/);
   const header=rows.shift().split(',');
   const data=rows.map(row=>Object.fromEntries(row.split(',').map((v,i)=>[header[i],Number(v)])));

@@ -1,16 +1,20 @@
 // Read the engine's actual car and camera transforms. A spike in frame displacement
 // divided by elapsed seconds must not be hidden by a good average frame time.
 import {fileURLToPath} from 'node:url';
-import {readFileSync,writeFileSync,existsSync,copyFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,copyFileSync,statSync} from 'node:fs';
 process.chdir(fileURLToPath(new URL('../Checks',import.meta.url)));
 const mode=process.argv[2]||'after',report=[];
 const rms=a=>Math.sqrt(a.reduce((s,t)=>s+t*t,0)/a.length);
 const percentile=(a,k)=>a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*k)];
 const failures=[];
+const bucket=process.argv.find(k=>k.startsWith('--bucket='))?.slice(9);
+if(bucket&&!/^[A-Za-z0-9_-]+$/.test(bucket))throw Error('Invalid bucket');
 const charts=['motion','motion90','motionbank','motionhill','motionlive'];
 if(process.argv.includes('--wheel'))charts.push('motionrack','motionrackwet');
 for(const name of charts){
-  const file=name+'.csv';
+  const prefix=bucket?bucket+'/Checks/':'';
+  const file=prefix+name+'.csv';
+  if(bucket&&Math.abs(statSync(file).mtimeMs-statSync(prefix+name+'.png').mtimeMs)>5000)throw Error('Stale trace '+file);
   if(!existsSync(file))throw Error('No trace for '+name);
   const save=name+'-'+mode+'.csv';
   if(mode!=='before'||!existsSync(save))copyFileSync(file,save);

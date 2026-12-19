@@ -1,12 +1,14 @@
+import {racingPatch,wheelPace,formulaRatio} from '../Simulation/formula.js';
 import {installSuspension} from '../Simulation/chassis.js';
 // Optional desktop tyre and driveline model. Units SI, forces normalized by sprung mass.
 // No track coordinates or steering targets enter the driveline or the four contact patches.
 const bound=(x,l=0,h=1)=>Math.max(l,Math.min(x,h));
-export const tuneDefaults={sim:false,trim:0,balance:0,spring:0,frontP:0,rearP:0,stick:100,shift:false,bias:58,abs:true,tc:true,rumble:true};
+export const tuneDefaults={sim:false,diffDrive:35,diffCoast:25,trim:0,balance:0,spring:0,frontP:0,rearP:0,stick:100,shift:false,bias:58,abs:true,tc:true,rumble:true};
 export function tuneOptions(raw={}){
   const v={...tuneDefaults,...raw};
   const setup=(n,m)=>bound(Math.round(Number(v[n])||0),-m,m);
-  return {sim:!!v.sim,trim:setup('trim',4),balance:setup('balance',3),spring:setup('spring',2),frontP:setup('frontP',20),rearP:setup('rearP',20),shift:!!v.shift,abs:v.abs!==false,tc:v.tc!==false,rumble:v.rumble!==false,
+  const diff=k=>bound(Number.isFinite(v[k])?Math.round(v[k]/5)*5:tuneDefaults[k],0,100);
+  return {sim:!!v.sim,diffDrive:diff('diffDrive'),diffCoast:diff('diffCoast'),trim:setup('trim',4),balance:setup('balance',3),spring:setup('spring',2),frontP:setup('frontP',20),rearP:setup('rearP',20),shift:!!v.shift,abs:v.abs!==false,tc:v.tc!==false,rumble:v.rumble!==false,
     bias:bound(Math.round(+v.bias||58),48,68),stick:bound(Math.round(+v.stick||100),55,140)};
 }
 // The classic chassis can use a driver-shifted transmission too. This box
@@ -47,7 +49,7 @@ export function gearRequest(c,v,dir,manual=true){
   if(next<1||next>v.gears.length)return;
   const expected=c.v*3.6/redSpeed(v,next);
   if(dir<0&&expected>1.019){b.rejected=.56;return}
-  b.ratio=next;b.cut=handoff(v);
+  b.ratio=next;b.cut=c.rig&&v.category==='f1'?.038:handoff(v);
   b.lockout=b.cut+.068;
   if(dir<0)b.blip=.132;
 }
@@ -67,19 +69,25 @@ export function powertrain(c,v,dt){
   b.pedal+=(c.gas-b.pedal)*(1-Math.exp(-dt*(c.gas>b.pedal?15:26)));
   b.master+=(c.brake-b.master)*(1-Math.exp(-dt*(c.brake>b.master?31:34)));
   if(!b.shift){
-    const next=c.v*3.6>redSpeed(v,b.ratio)*.985?1:
+    const upSpeed=v.category==='f1'?Math.max(c.v,Math.min(c.v*1.08,wheelPace(c))):c.v;
+    const next=upSpeed*3.6>redSpeed(v,b.ratio)*(v.category==='f1'?.965:.985)?1:
       b.ratio>1&&c.v*3.6<redSpeed(v,b.ratio-1)*.862?-1:0;
     if(next)gearRequest(c,v,next,false);
   }
   if(c.v<.3&&!b.shift)b.ratio=1;
-  const shaft=c.v*3.6/redSpeed(v,b.ratio);
+  const single=v.category==='f1';
+  const shaft=single?Math.max(0,wheelPace(c))*3.6/formulaRatio(v,b.ratio):c.v*3.6/redSpeed(v,b.ratio);
   const low=v.idle/v.redline;
   const clutchSlip=(1-bound(c.v/(v.open?21:13)))*(v.open?.48:.3)*b.pedal;
-  const wheelSlip=bound(c.wheelSlip||0);
+  const wheelSlip=single?0:bound(c.wheelSlip||0);
   b.clutch=bound((shaft+.17)/(.29+clutchSlip));
   const rpmTarget=v.redline*bound(Math.max(shaft+.114*wheelSlip,low+clutchSlip),low,1.017);
   b.rpm+=(rpmTarget-b.rpm)*(1-Math.exp(-dt*(b.blip>0?43:22)));
   const limiter=1-bound((shaft-.992)/.016);
+  if(single){
+    b.torque=limiter*(b.cut>0?(b.blip>0?.045:.50):1);
+    return b.torque;
+  }
   const torque=bound(.82+.23*Math.sin(bound(shaft)*2.82),.72,1.02);
   const bog=bound((shaft-low)/.36);
   const match=b.ratio===1?1:.28+.72*bog;
@@ -108,6 +116,7 @@ export function engineDisplay(c,v){
   c.rpm=bound(b.rpm,v.idle,v.redline*1.018);
 }
 export function patch(c,t,v,alpha,cap,throttle,distribution,brakeForce,traction,offset,dt){
+  if(v.category==='f1')return racingPatch(c,t,alpha,cap,throttle*distribution,brakeForce,offset,dt);
   const b=c.rig, index=(t.front?0:2)+(t.side>0?1:0),velocity=c.v;
   const speed=Math.max(0,velocity-c.rate*offset);
   const rolling=t.radius;

@@ -9,6 +9,7 @@ import {spec} from './vehicles.js';
 // that line, rather than using centreline metres or teleporting to the next turn.
 export let offset;
 let path,curves,stretch;
+export {curves as lineCurvature,stretch};
 const plans=new Map();
 onCircuit(()=>{
 offset=new Float32Array(LEN);path=[];curves=[];stretch=[];plans.clear();

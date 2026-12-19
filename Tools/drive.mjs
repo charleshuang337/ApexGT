@@ -1,3 +1,5 @@
+import {advisory} from '../Simulation/grip-guide.js';
+import {tractionView} from '../Simulation/formula.js';
 import {scatter} from '../Simulation/failures.js';
 import {initDeck,saveDeck,deckAction,deckView} from '../Simulation/music.js';
 import {controllerSettings,setControl,axisSample} from '../Simulation/control-profiles.js';
@@ -31,7 +33,7 @@ globalThis.structuredClone??=function clone(x){
   const y={};for(const k in x)y[k]=clone(x[k]);return y;
 };
 const settings=['laps','opponents','level','compound','manual','wear','damage','tow','dirty','line','weather','pattern','light'];
-const tuneKeys=['sim','shift','abs','tc','bias','stick','rumble','trim','balance','spring','frontP','rearP'];
+const tuneKeys=['sim','shift','abs','tc','bias','stick','rumble','trim','balance','spring','frontP','rearP','diffDrive','diffCoast'];
 const groups=Object.keys(series),tracks=Object.keys(circuits);
 const rot=(a,k,d)=>a[(a.indexOf(k)+a.length+d)%a.length];
 const cycle=(a,k,d)=>a[(k+d+a.length)%a.length];
@@ -43,7 +45,7 @@ let rate=1,acc=0,save=false,ready=false;
 let voice=[],subtitle='',until=0,recordSet=false,summary=null,prevState='',numBuffer='';
 let lineKey='',guide,changed=true,showLine=true,lesson=1;
 let previous=null,trackside=false,handsView=false;
-const saveKey=()=>(race.me.weather==='drizzle'?'drizzle/':race.me.weather==='rain'?'wet/':race.climate.dynamic?'dynamic/'+race.climate.pattern+'/':'')+(race.me.rig?'pro/':'')+race.mode+'/'+circuit.id+'/'+(spec(race.me).category==='f1'?'f1':race.me.vehicle);
+const saveKey=()=>(race.me.weather==='drizzle'?'drizzle/':race.me.weather==='rain'?'wet/':race.climate.dynamic?'dynamic/'+race.climate.pattern+'/':'')+(race.me.rig?(spec(race.me).category==='f1'?'formula23/':'pro/'):'')+race.mode+'/'+circuit.id+'/'+(spec(race.me).category==='f1'?'f1':race.me.vehicle);
 let introVersion=0,coach=null,homeIndex=0,moment=null;
 let academy=null,drill=null,learnedSet=new Set();
 const tiles=['start','J','K','weatherMenu','G','mode','L','O','U'];
@@ -57,6 +59,9 @@ function init(p={},startup=false){
   muted=!!p.muted;deck=initDeck(p.music);
   record=p.records&&typeof p.records==='object'?p.records:{};
   const options={...optionsFor(p.options||{}),light:p.options?.light,tuning:tuneOptions(p.options?.tuning)};
+  // A new player in an F1 car gets the updated model. Never overwrite
+  // the classic/simulation choice stored by an earlier release.
+  if(startup&&p.options?.tuning?.sim==null&&spec(options).category==='f1')options.tuning.sim=true;
   controls=controllerSettings(p.controls,options);firstWheel=true;rim=false;
   applyScheme(options);
   reset(mode,options);ready=true;
@@ -80,6 +85,11 @@ function reset(next=mode,opts=race.options){
   race.options.tuning=tuneOptions(opts.tuning);
   race.options.light=['auto','day','sunset'].includes(opts.light)?opts.light:'auto';
   if(!race.demo)equip(race.me,spec(race.me),race.options.tuning);
+  // Keep every F1 entrant on the same solver. The AI drives an automatic
+  // baseline car, independent of the player's personal setup and assists.
+  if(!race.demo&&race.me.rig&&spec(race.me).category==='f1'){
+    for(const o of race.cars)if(o.id&&spec(o).category==='f1')equip(o,spec(o),tuneOptions({sim:true}));
+  }
   ui='';radio=tele=false;rate=1;showLine=true;acc=0;voice=[];subtitle='';until=-1;summary=null;
   table=false;standingsAt=-1;engineer=teamRadio(race,{say,get busy(){return race.time<until},stopRadio(){until=-1;subtitle='';voice=[]}});prevState='';recordSet=false;
   lineKey='';guide=null;draft={...race.options,tuning:{...race.options.tuning}};lesson=1;numBuffer='';changed=true;
@@ -288,13 +298,17 @@ function act(a){
   if(coach)return learningInput(key);
   if(!ui&&race.state==='ready'&&(key==='U'||key==='learn')){guidedLap();return}
   if(ui==='tune'){
+    const count=spec(draft).category==='f1'?tuneKeys.length:12;
     if(enter||cancel||key==='confirm'||key==='tuning'||key==='G'){ui='setup';menu=0;return}
-    if(up||down)menu=(menu+d+tuneKeys.length)%tuneKeys.length;
+    if(up||down)menu=(menu+d+count)%count;
     if(key==='tune'||left||right||key==='SpaceBar'){
-      if(key==='tune')menu=clamp(n,0,tuneKeys.length-1);
+      if(key==='tune'){
+        if(!Number.isInteger(n)||n<0||n>=count)return;
+        menu=n;
+      }
       const k=tuneKeys[menu],v=draft.tuning;
       if(k==='bias'||k==='stick'||menu>=7){
-        const step=k==='stick'?5:k==='frontP'||k==='rearP'?2:1;
+        const step=k==='stick'||menu>=12?5:k==='frontP'||k==='rearP'?2:1;
         v[k]=(v[k]||0)+step*(key==='tune'?Number(param):d);
       }else v[k]=!v[k];
       draft.tuning=tuneOptions(v);
@@ -361,6 +375,10 @@ function act(a){
   }
   if(key==='N'){reset(race.mode);race.start();return}
   if(race.state==='ready'){
+    if(key==='F6'&&spec(race.me).category==='f1'){
+      const t={...race.options.tuning,sim:!race.options.tuning.sim};
+      reset(mode,{...race.options,tuning:t});save=true;return;
+    }
     if(left||right||down){homeIndex=(homeIndex+d+tiles.length)%tiles.length;return}
     if(enter&&homeIndex!==0)return act(tiles[homeIndex]);
     if(key==='Y'||key==='weatherMenu'){
@@ -434,13 +452,14 @@ function guideLine(){
   if(type==='off'||race.me.pit.stage||race.me.retired){lineKey='';return null;}
   const start=Math.floor(race.me.s/3)*3;
   const v=spec(race.me),band=paceBand(race.me);
-  const scale=race.star?(race.climate.dynamic?Math.sqrt(paceGrip(race.me)):1):
+  const physical=race.me.rig&&v.category==='f1'?advisory(race.me,race.climate):null;
+  const scale=physical?1:race.star?(race.climate.dynamic?Math.sqrt(paceGrip(race.me)):1):
     guideScale(race.me)*Math.sqrt(paceGrip(race.me)/band);
-  const top=(race.star?(v.category==='f1'?390:v.max*1.052):v.max)/3.6;
-  const key=[start,race.me.v,scale,type].join('/');
+  const top=physical?390/3.6:(race.star?(v.category==='f1'?390:v.max*1.052):v.max)/3.6;
+  const key=[start,race.me.v,scale,type,physical?.key].join('/');
   if(lineKey===key)return null;
   lineKey=key;
-  const sample=s=>race.star?starGuide(race.solution,s):racingLine(spec(race.me),s,band);
+  const sample=s=>physical?physical.sample(s):race.star?starGuide(race.solution,s):racingLine(spec(race.me),s,band);
   const pts=[];
   for(let s=start;s<start+156;s+=3){
     const {offset,braking,limit}=sample(s),u=sample(s+1.75).offset;
@@ -618,6 +637,7 @@ function tick(msg){
   const info={state:race.state,session,chapters,drill:goalView(drill,race,rim),music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&!race.me.goal?.wait&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
     trackCam:handsView?null:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),screen:c.screen||0,spray:c.spray||0,streak:c.streak||0,sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
+    traction:tele&&c.rig&&model.category==='f1'?tractionView(c):undefined,
     manualBox:c.box||null,rig:c.rig||null,rank:race.rank||0,blue:c.blue,order:timing(),lastLap:c.lastLap,reset:changed,options:race.options,draft,rolling:race.rolling,track:circuit.id,category:model.category,
     cars:viewed.map(car=>renderCar(car,data.packed)),opponentStride:data.packed?rivalStride:undefined,renderTime,count:race.count,t:race.time,lap:race.lap,laps:session?0:race.length/LEN,lapTime:race.lapTime,
     sector:race.sectors.length,lastSplit:race.lastSplit,flash:race.flash,best:record[saveKey()]||0,recordSet,summary,

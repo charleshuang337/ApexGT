@@ -65,8 +65,8 @@ function makePace(index){
     const a=index[id+'/'+car+'/'+traction],data=globalThis.apexSpeedData;
     if(!a||!data)return;
     if(level==='ace')return {speeds:new Float64Array(data,a[0],len),brakingEnvelope:new Float64Array(data,a[1],len),time:a[2]};
-    const at={easy:3,normal:4,pro:5}[level];
-    if(at!==undefined)return new Float32Array(data,a[at],len);
+    const at={easy:3,normal:4,pro:5,aceGrid:6}[level];
+    if(at!==undefined&&a[at]!==undefined)return new Float32Array(data,a[at],len);
   };
 }
 writeFileSync(dir+'simulation.js','globalThis.apexPace=('+makePace.toString()+')('+JSON.stringify(pace)+');\\n'.replace('\\n','\n')+result.outputFiles[0].text);

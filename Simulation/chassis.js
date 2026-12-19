@@ -1,3 +1,4 @@
+import {formulaLoads} from './formula.js';
 // Four contact patches, SI units except pressures (gauge kPa), travel (mm)
 // and the presentation angles, which are degrees. The parameters are tunable
 // simulation values. They do not specify pressure or setup for a road car.
@@ -27,15 +28,21 @@ export function aeroSetting(b,model){
  // The adjustable component is smaller on relatively low downforce cars.
  const scale=limit(model.aero*1.2,.14,1.);
  const volume=1.+b.trim*.044*scale;
- const centre=.454+b.balance*.011*scale;
+ const centre=(model.category==='f1'?.441:.454)+b.balance*.011*scale;
  const drag=1.+scale*(b.trim*.026+b.trim*b.trim*.00135+.0012*b.balance*b.balance);
  return {volume,centre,drag};
 }
 export function suspension(c,m,load,normal,frontEff,rearEff,dt){
  const b=c.rig,wing=aeroSetting(b,m);
- const front=load*wing.volume*wing.centre*frontEff,rear=load*wing.volume*(1-wing.centre)*rearEff;
- b.frontG=front/9.81;b.rearG=rear/9.81;b.aeroDrag=wing.drag;
- const pitch=limit(-c.acc*b.cg/b.span,-.29*normal,.37*normal);
+ const air=m.category==='f1'?formulaLoads(c,m,wing,normal):null;
+ const front=(air?air.front:load*wing.volume*wing.centre)*frontEff;
+ const rear=(air?air.rear:load*wing.volume*(1-wing.centre))*rearEff;
+ b.frontG=front/9.81;b.rearG=rear/9.81;b.aeroDrag=air?air.drag:wing.drag;
+ // Pitch transfer comes from the contact forces about the mass centre.
+ // A changing body-axis speed also includes yaw and grade, which cannot
+ // move normal load to the front axle in this model.
+ const acceleration=air?b.contactAX||0:c.acc;
+ const pitch=limit(-acceleration*b.cg/b.span,-.29*normal,.37*normal);
  const lateral=c.latAcc*b.cg/Math.max(1.1,b.width);
  // Each transient has a direct geometric component and a sprung component.
  damper(b,'dive','diveV',pitch,b.rate,dt);
@@ -44,9 +51,10 @@ export function suspension(c,m,load,normal,frontEff,rearEff,dt){
  const transfer=.21*lateral+.79*b.bank;
  b.frontLoad=limit(normal*b.weight+front+shift,.074*normal,normal*.926+front+rear);
  b.rearLoad=normal+front+rear-b.frontLoad;
- b.transferFront=transfer*(b.weight+.046);
- b.transferRear=transfer*(.954-b.weight);
- const gravity=load*.0013;
+ const share=b.weight+(air?.044:.046);
+ b.transferFront=transfer*share;
+ b.transferRear=transfer*(1-share);
+ const gravity=(air?front+rear:load)*.0013;
  const springRate=b.stiffness*(m.open?.61:m.body==='prototype'?.74:1.24);
  damper(b,'squat','squatV',limit(gravity/springRate*430,0,27.),b.rate*1.46,dt);
  b.roll=limit(-b.bank*.307/springRate,-3.2,3.2);
@@ -101,10 +109,18 @@ export function inService(c,m,tyre,dt){
  for(let k=0;k<4;k++){
     const t=c.wheels[k];
     t.usage=t.slip=t.kappa=t.travel=t.bump=t.bumpV=0;
+    if(m.category==='f1'){t.rollSpeed=c.v;t.fx=t.fy=t.drive=t.relax=t.contactAngle=0;}
     t.locked=false;t.load=9.81*(t.front?b.weight:1.-b.weight)*.5;
     tyreState(c,t,k,m,tyre,dt);
  }
  const setup=aeroSetting(b,m);
- b.frontG=setup.volume*setup.centre*.00465*m.aero*c.v*c.v/9.81*(1.-.735*c.damage.front);
- b.rearG=setup.volume*(1.-setup.centre)*.00465*m.aero*c.v*c.v/9.81*(1.-.47*c.damage.rear);
+ if(m.category==='f1'){
+    const air=formulaLoads(c,m,setup,9.81);
+    b.drawKW=b.regenKW=b.axleNm=b.axleKW=b.reqKW=b.leftNm=b.rightNm=b.tcMod=b.tcHold=b.absMod=b.deploy=b.diff=0;
+    b.frontG=air.front/9.81*(1-.735*c.damage.front)*(1-.23*c.damage.nose);
+    b.rearG=air.rear/9.81*(1-.47*c.damage.rear);
+ }else{
+    b.frontG=setup.volume*setup.centre*.00465*m.aero*c.v*c.v/9.81*(1.-.735*c.damage.front);
+    b.rearG=setup.volume*(1.-setup.centre)*.00465*m.aero*c.v*c.v/9.81*(1.-.47*c.damage.rear);
+ }
 }

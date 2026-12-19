@@ -254,6 +254,7 @@ TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
     Out.Add({Grid?TEXT("返回发车区"):Obj(F,"session")?TEXT("继续练习"):TEXT("继续比赛"),"resume"});
     Out.Add({TEXT("控制设置"),"F9"});
     Out.Add({TEXT("音乐与电台"),"F10"});
+    if(Grid&&Str(F,"category")=="f1")Out.Add({Obj(F,"rig")?TEXT("切换至经典驾驶"):TEXT("切换至模拟驾驶"),"F6"});
     if(!Grid){
         if(Obj(F,"session"))Out.Add({TEXT("结束练习并查看成绩"),"sessionFinish"});
         else Out.Add({TEXT("车辆排名"),"Tab"});
@@ -506,6 +507,7 @@ void FApexSession::SampleWheel()
         if(Pressed(0))Dispatch("Enter");
         if(Pressed(2))Dispatch("F7");
         if(Pressed(3))Dispatch("C");
+        if(Pressed(8)&&Wheel&&Str(F,"category")=="f1")Dispatch("F6");
         if(Pressed(9))Dispatch("F10");
     }else if(State=="retired"||State=="retiring"||State=="finished"){
         if(Pressed(0))Dispatch(State=="finished"?(Demo?"practice":"N"):"R");

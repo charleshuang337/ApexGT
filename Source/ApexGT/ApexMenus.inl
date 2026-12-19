@@ -318,19 +318,24 @@ void FBoard::DrawTuning(){
     Button(1099,119,295,57,TEXT("控制设置"),"F9","F9");
     const auto Setup=Obj(Draft,"tuning");
     const bool Sim=Yes(Setup,"sim");
+    const bool Formula=Cat(S.Vehicle(Str(Draft,"vehicle")))=="f1";
     const TCHAR* Names[]={TEXT("驾驶模型"),TEXT("变速箱"),TEXT("防抱死制动  ABS"),TEXT("牵引力控制  TC"),TEXT("前轮制动力"),TEXT("手柄转向灵敏度"),TEXT("振动与回正力"),
-        TEXT("空气动力套件"),TEXT("气动平衡"),TEXT("悬架硬度"),TEXT("前轮胎压偏移"),TEXT("后轮胎压偏移")};
+        TEXT("空气动力套件"),TEXT("气动平衡"),TEXT("悬架硬度"),TEXT("前轮胎压偏移"),TEXT("后轮胎压偏移"),
+        TEXT("差速器 · 加速锁止"),TEXT("差速器 · 滑行锁止")};
     const TCHAR* Desc[]={TEXT("模拟模式计算瞬态载荷、胎压和制动温度"),Rim()?TEXT("左右拨片可在控制设置中对调"):TEXT("E 升挡，Z 降挡。手动挡保留降挡保护。"),
         TEXT("重刹时分别调节各轮制动力，减少锁死。"),TEXT("出弯加速时限制驱动轮过度打滑。"),TEXT("调高时制动偏向前轴。过高会让前轮先抱死。"),
         TEXT("只影响摇杆，方向盘转角请在控制设置中调整。"),TEXT("启用手柄振动和 G920 的抓地力反馈。"),
         TEXT("增加下压力改善高速弯抓地，也会增加直道风阻。"),TEXT("向前分配增加前轴载荷，同时降低后轴载荷。"),
-        TEXT("偏软更容易吸收路肩起伏。偏硬可减小侧倾。"),TEXT("以默认值为基准。偏低增加滚阻，偏高减小抓地。"),TEXT("升温会抬高胎压。过高时后轮更容易打滑。")};
-    const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble","trim","balance","spring","frontP","rearP"};
-    const int Selected=FMath::Clamp(I(F,"menu"),0,11);
+        TEXT("偏软更容易吸收路肩起伏。偏硬可减小侧倾。"),TEXT("以默认值为基准。偏低增加滚阻，偏高减小抓地。"),TEXT("升温会抬高胎压。过高时后轮更容易打滑。"),
+        TEXT("加大锁止可抑制出弯内侧后轮空转。过高会使小弯转向更费力。"),
+        TEXT("加大锁止可让收油入弯更稳。降低锁止有助于车头转入弯心。")};
+    const FString Keys[]={"sim","shift","abs","tc","bias","stick","rumble","trim","balance","spring","frontP","rearP","diffDrive","diffCoast"};
+    const int Count=Formula?14:12;
+    const int Selected=FMath::Clamp(I(F,"menu"),0,Count-1);
     Label(TEXT("驾驶与辅助"),171,216,19,Soft);
-    Label(TEXT("底盘与轮胎"),828,216,19,Soft);
+    Label(Formula?TEXT("底盘、轮胎与差速器"):TEXT("底盘与轮胎"),828,216,19,Soft);
     Label(Sim?TEXT("模拟"):TEXT("启用模拟驾驶后生效"),1429,216,16,Sim?Green:Gold,0,1);
-    for(int j=0;j<12;j++){
+    for(int j=0;j<Count;j++){
         const double X=j<7?167:824,Y=249+(j<7?j:j-7)*59;
         const bool On=j==Selected,Disabled=!Sim&&((j>=2&&j<=4)||j>=7);
         const bool Hot=Hit(X,Y,609,54,TEXT("tune:")+Dig(j)+TEXT(":1"));
@@ -341,7 +346,7 @@ void FBoard::DrawTuning(){
         FString Value;
         if(j==0)Value=Sim?TEXT("模拟"):TEXT("经典");
         else if(j==1)Value=Yes(Setup,"shift")?TEXT("手动"):TEXT("自动");
-        else if(j==4||j==5)Value=Dig(N)+TEXT("%");
+        else if(j==4||j==5||j>=12)Value=Dig(N)+TEXT("%");
         else if(j>=10)Value=FString::Printf(TEXT("%+d kPa"),N);
         else if(j>=7){
             Value=N==0?Cn(TEXT("均衡")):Cn(j==7?(N>0?TEXT("高下压力"):TEXT("低阻")):j==8?(N>0?TEXT("偏前"):TEXT("偏后")):N>0?TEXT("偏硬"):TEXT("偏软"))+TEXT("  ")+Dig(FMath::Abs(N));
@@ -350,11 +355,19 @@ void FBoard::DrawTuning(){
         Button(X+546,Y+7,47,40,">",TEXT("tune:")+Dig(j)+TEXT(":1"));
         Label(Value,X+457,Y+26,18,Disabled?Muted:Green,0,.5,167);
     }
-    Box(825,557,608,99,RGB(0x112539));
-    Label(Names[Selected],846,581,18,Blue);
-    Label(Desc[Selected],846,622,17,Soft,2,0,568);
-    Box(167,691,1266,1,Stroke);
-    Label(Rim()?TEXT("十字键上下选择，左右调整，A 返回。"):TEXT("上下选择，左右调整，回车返回。"),170,728,18,White);
-    Label(TEXT("在赛前设置中保存后生效。胎压和悬架只用于本游戏。"),170,770,16,Muted);
+    if(Formula){
+        Box(167,674,897,53,RGB(0x112539));
+        Label(Names[Selected],184,700,16,Blue,0,0,171);
+        Label(Desc[Selected],370,700,17,Soft,2,0,675);
+        Label(Rim()?TEXT("十字键上下选择，左右调整，A 返回"):TEXT("上下选择，左右调整，回车返回"),170,757,18,White);
+        Label(TEXT("在赛前设置中保存后生效"),1045,757,16,Muted,0,1);
+    }else{
+        Box(825,557,608,99,RGB(0x112539));
+        Label(Names[Selected],846,581,18,Blue);
+        Label(Desc[Selected],846,622,17,Soft,2,0,568);
+        Box(167,691,1266,1,Stroke);
+        Label(Rim()?TEXT("十字键上下选择，左右调整，A 返回。"):TEXT("上下选择，左右调整，回车返回。"),170,728,18,White);
+        Label(TEXT("在赛前设置中保存后生效。胎压和悬架只用于本游戏。"),170,770,16,Muted);
+    }
     Button(1097,713,335,64,TEXT("返回设置"),"confirm","ENTER",true);
 }

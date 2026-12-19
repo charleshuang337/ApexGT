@@ -1,3 +1,4 @@
+import {axleRequest,splitDrive,loadResponse,brakeLimit,settleBattery} from './formula.js';
 import {fracture} from './failures.js';
 import {suspension,tyreState,loadPatch} from './chassis.js';
 import {roadWheel} from './control-profiles.js';
@@ -118,14 +119,16 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function pursuit(c,aim,p=frame(c.s)){
   const look=clamp(4.7+.51*c.v,8.7,48),q=frame(c.s+look);
   const dx=q.x-aim*q.dz-(p.x-c.x*p.dz),dz=q.z+aim*q.dx-(p.z+c.x*p.dx);
-  const yaw=direction(p)+c.yaw+.44*Math.atan2(c.lateral,Math.max(c.v,6));
+  const single=!!c.rig&&spec(c).category==='f1';
+  const yaw=direction(p)+c.yaw+(single?.56:.44)*Math.atan2(c.lateral,Math.max(c.v,6));
   const curve=2*(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(20,dx*dx+dz*dz);
-  return clamp(Math.atan((c.rig?.span||base)*curve)+curve*c.v*c.v*.00031+(curve*c.v-c.rate)*.032,-.44,.44);
+  return clamp(Math.atan((c.rig?.span||base)*curve)+curve*c.v*c.v*(single?.00044:.00031)+(curve*c.v-c.rate)*.032,-.44,.44);
 }
 
 const sharedWheelData=new Float64Array(96);
 function contacts(c,p,throttle,braking,dt,field){
   const v=c.v,v2=v*v,tyre=tyres[c.compound],model=spec(c);
+  const formula=!!c.rig&&model.category==='f1';
   const cos=Math.cos(c.yaw),sin=Math.sin(c.yaw),hubs=wheelHubs(model);
   // Dynamic axle loads include downforce, pitch and roll transfer.
   const aero=AERO*v2*model.aero*(1-(c.rig&&c.aero ? .18*c.aero:0)),pitch=clamp(-c.acc*.06,-1.35,2.25);
@@ -140,7 +143,7 @@ function contacts(c,p,throttle,braking,dt,field){
   if(c.rig)suspension(c,model,aero,normal,frontEfficiency(c),(1-.47*c.damage.rear)*(1-.18*c.turbulence),dt);
   const frontSlip=c.angle-Math.atan2(c.lateral+armF*c.rate,Math.max(6,v));
   const rearSlip=-Math.atan2(c.lateral-armR*c.rate,Math.max(6,v));
-  const brakeForce=braking*(18.8*model.brake+v2*.0048*model.aero);
+  const brakeForce=braking*(formula?brakeLimit*model.brake:18.8*model.brake+v2*.0048*model.aero);
 // The optional ABS/TC model tracks angular momentum in the alternate solver.
 if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   const d=sharedWheelData;
@@ -180,23 +183,30 @@ if(!c.rig&&globalThis.apexContact&&c.wheels.length===4){
   for(let i=0;i<4;i++){
     const t=c.wheels[i];
     checkFailure(c,t);
-    const ax=t.front?armF:-armR,offset=hubs[i][1];
     placeContact(t,c,hubs[i],p.k,cos,sin,field);
-    const road=surfaces[t.surface];
     const axle=c.rig?(t.front?c.rig.frontLoad:c.rig.rearLoad):(t.front?nf:nr);
     if(c.rig)tyreState(c,t,i,model,tyre,dt);
     const transfer=clamp(c.latAcc*.055,-.34*axle,.34*axle);
     t.load=c.rig?loadPatch(c,t,axle,dt):axle*.5-transfer*t.side;
-    const alpha=t.front?frontSlip:rearSlip;
-    t.mu=tyreGrip(tyre,t)*waterGrip(c.compound,t.water,v,t.surface)*model.grip*clamp(1-.014*(t.load-2.45),.84,1.04);
+    t.mu=tyreGrip(tyre,t)*waterGrip(c.compound,t.water,v,t.surface)*model.grip*
+      (formula?loadResponse(t):clamp(1-.014*(t.load-2.45),.84,1.04));
+    if(formula){
+      t.rolling=v-c.rate*hubs[i][1];
+      t.contactAngle=(t.front?c.angle:0)-Math.atan2(c.lateral+(t.front?armF:-armR)*c.rate,Math.max(6,t.rolling));
+    }
     if(c.rig&&!t.flat)t.mu*=t.inflation;
+  }
+  if(formula)splitDrive(c,throttle,dt);
+  for(let i=0;i<4;i++){
+    const t=c.wheels[i],ax=t.front?armF:-armR,offset=hubs[i][1];
+    const road=surfaces[t.surface],alpha=formula?t.contactAngle:t.front?frontSlip:rearSlip;
     const cap=t.mu*t.load;
     // Rear drive, front-biased brakes. The force vector cannot exceed the patch budget.
     const distribution=model.awd?(t.front?.19:.31):(t.front?0:.5);
     const longitudinal=throttle*distribution-brakeForce*(t.front?.29:.21);
     const traction=longitudinal>0&&model.kw&&!model.awd?
       1+(model.body==='coupe'?.23:.095)*(1-ramp(25,44,v)):1;
-    let x,y;if(c.rig){[x,y]=patch(c,t,model,alpha,cap,throttle,distribution,brakeForce,traction,offset,dt);slip=Math.max(slip,t.slip);if(!t.front)burnout=Math.max(burnout,clamp(t.kappa-.095));}else{const ratio=longitudinal/(cap*traction);
+    let x,y;if(c.rig){[x,y]=patch(c,t,model,alpha,cap,formula?(t.front?0:t.drive):throttle,formula?1:distribution,brakeForce,traction,offset,dt);slip=Math.max(slip,t.slip);if(!t.front)burnout=Math.max(burnout,clamp(t.kappa-.095));}else{const ratio=longitudinal/(cap*traction);
     const corner=Math.tanh(alpha*(t.front?17:21))*(t.front?.963:1)*(1-.14*clamp((Math.abs(alpha)-.15)*2.3));
     const drive=clamp(ratio,-1,1)*Math.sqrt(1-corner*corner*(t.front?.38:.97));
     const norm=Math.hypot(drive,corner);
@@ -269,7 +279,8 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   // Effective battery draw in road-car simulation. Racing ERS retains its shorter duty cycle.
   const draw=roadHybrid?(model.key==='918'?.0088:.015):.04;
   const regen=roadHybrid?recovery*.36*clamp(v/26):recovery;
-  c.power=model.hybrid?clamp(c.power+dt*(deploy?-draw:regen)):0;
+  const formula=!!c.rig&&model.category==='f1';
+  if(!formula)c.power=model.hybrid?clamp(c.power+dt*(deploy?-draw:regen)):0;
   // In manual mode this is the only source of steering angle. No track data.
   const manual=autoAngle===null;
   const wheel=manual&&input.wheel===true;
@@ -280,9 +291,16 @@ export function advanceVehicle(c,input,dt,autoAngle=null,field=null,p=frame(c.s)
   else if(c.handwheel!=null)c.handwheel=null;
   c.angle=lerp(c.angle,desired,1-Math.exp(-dt*response));
   c.steer=clamp(c.angle/steeringRange(v),-1,1);
-  const ratio=powertrain(c,model,dt);const drive=engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy)*(1-.43*c.damage.body)*(1-(c.mechanical?.reduction||0));
+  const ratio=powertrain(c,model,dt);
+  const output=formula?axleRequest(c,model,deploy,engagement,ratio):
+     engagement*(c.rig?c.rig.pedal:c.gas)*ratio*propulsion(model,v,deploy);
+  const drive=output*(1-.43*c.damage.body)*(1-(c.mechanical?.reduction||0));
   const {fx,fy,moment,resist}=contacts(c,p,drive,c.rig?c.rig.master:c.brake,dt,field);
-  const drag=dragForce(model,v,c.tow)*(c.rig?c.rig.aeroDrag:1)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(c.rig&&c.aero ? .088*c.aero:0))+resist+(c.gas?0:.72)+p.grade*9.81;
+  if(formula){
+    c.rig.contactAX=fx-resist;
+    settleBattery(c,dt);
+  }
+  const drag=dragForce(model,v,c.tow)*(formula?.95:1)*(c.rig?c.rig.aeroDrag:1)*(1+.42*c.damage.body+.23*(c.damage.nose||0)+.064*c.damage.front)*(1-(!formula&&c.rig&&c.aero ? .088*c.aero:0))+resist+(formula||c.gas?0:.72)+p.grade*9.81;
   const dynamic=clamp((v-5)/6);
   const kinematicRate=v*Math.tan(c.angle)/(c.rig?.span||base);
   const inertia=c.rig?1.13+.087*c.rig.span*c.rig.span:2.12;

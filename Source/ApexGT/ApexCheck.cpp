@@ -57,6 +57,7 @@ void FApexSession::ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors)
         const int Sample=Test.Hold-21;
         Test.Wait=0;
         if(Sample<0)return;
+        if(Name=="filmattack230")CheckDriveSample(Sample);
         TArray64<uint8> Jpg;
         const FString FrameFile=Test.Output/Name/FString::Printf(TEXT("%05d.jpg"),Sample);
         if(!FImageUtils::CompressImage(Jpg,TEXT("jpg"),FImageView(Colors.GetData(),W,H),96)||
@@ -99,6 +100,26 @@ void FApexSession::ShotReceived(int32 W,int32 H,const TArray<FColor>& Colors)
     UE_LOG(LogTemp,Display,TEXT("APEX SHOT %s %dx%d"),*Name,W,H);
     ++Test.Shot;Test.Hold=0;Test.Wait=0;Test.Frames=0;
 }
+void FApexSession::CheckDriveSample(int Frame)
+{
+    const double Now=FPlatformTime::Seconds(),DriveMs=(Now-Test.Time)*1000.;
+    Test.Time=Now;
+    const auto Rig=Obj(F,"rig"),Grip=Obj(F,"traction");
+    const bool OK=!G920.Device&&G920.Armed&&RimMode()&&Yes(Obj(F,"options"),"manual")&&
+        Rig&&Grip&&!Yes(Rig,"tc")&&!Yes(Rig,"abs")&&!Yes(F,"off")&&!Yes(F,"blocked")&&!Yes(Car,"retired")&&
+        (Str(F,"state")=="running"||(Str(F,"state")=="finished"&&Frame+1==Test.MovieFrames));
+    if(!OK&&!Test.Report.Contains("FAIL  drive"))
+        Test.Report+=FString::Printf(TEXT("FAIL  drive frame=%d state=%s rig=%d grip=%d wheel=%d manual=%d off=%d\n"),
+            Frame,*Str(F,"state"),int(Rig.IsValid()),int(Grip.IsValid()),int(RimMode()),int(Yes(Obj(F,"options"),"manual")),int(Yes(F,"off")));
+    Test.Trace+=FString::Printf(TEXT("%d,%.6f,%.4f,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.3f,%d,%.6f,%d,%d,%d,%d,%d,%.4f\n"),
+        Frame,Num(F,"t"),Num(Car,"s"),Num(Car,"v")*3.6,Num(Car,"x"),Num(Grip,"lat"),Num(Grip,"angle"),
+        Num(Grip,"load"),Num(Grip,"front"),Num(Grip,"rear"),Num(Grip,"torque"),I(F,"cam"),Num(Car,"finish"),int(OK),
+        FMath::RoundToInt(G920.Turn*1000000),FMath::RoundToInt(Gas*1000000),FMath::RoundToInt(Brake*1000000),int(Boost),DriveMs);
+    if(Frame+1==Test.MovieFrames){
+        const bool Finished=OK&&Num(Car,"s")>=7003.99&&Num(Car,"finish")>90&&Num(Car,"finish")<114;
+        Test.Report+=FString::Printf(TEXT("%s  drive laps=1 inputs=%d finish=%.6f m=%.2f\n"),Finished?TEXT("PASS"):TEXT("FAIL"),Test.MovieFrames,Num(Car,"finish"),Num(Car,"s"));
+    }
+}
 void FApexSession::TestStep()
 {
     ++Test.Frames;
@@ -118,6 +139,7 @@ void FApexSession::TestStep()
     }
 #endif
     const auto& Name=Test.Sequence[Test.Shot];
+    const bool Attack=Name=="attack230"||Name=="filmattack230";
     const bool Record=Name.StartsWith("motion"),FullLap=Name.StartsWith("fulllap");
     if(Test.Hold==0){
         if(Test.Shot>0&&Test.Sequence[Test.Shot-1].StartsWith("atmo")){
@@ -127,7 +149,7 @@ void FApexSession::TestStep()
             for(auto& Binding:Road.Materials)if(Binding.Fx=="road")Binding.MID->SetScalarParameterValue("Grain",.48f);
         }
         if(Photo.Active)PhotoCommand("Escape");
-        Test.Trace.Empty();
+        Test.Trace.Empty();Test.DriveLap.Reset();
         Test.ProfileFrame=Name.StartsWith("diag");
         Test.SkipFogSprites=Test.ProfileFrame&&Name.Contains("nomist");
         Test.SkipGlints=Test.ProfileFrame&&Name.Contains("noglint");
@@ -145,10 +167,73 @@ void FApexSession::TestStep()
         Gas=Brake=Steer=0;Boost=Rewind=LookRear=false;
         HideUI=false;
         FString Code=TEXT("(()=>{const {race:r,init,act,reset}=apex;init();const run=(t,g=1)=>{for(let k=0;k<t*120;k++)r.step({gas:g,steer:0,brake:0})};");
+        if(Test.Shot>0&&Test.Sequence[Test.Shot-1].StartsWith("fulllapgrid23"))Code+=TEXT("delete r.step;");
         const auto SetUpService=TEXT("init({quality:2,options:{vehicle:'ferrari',opponents:3,manual:false}});act('W');run(2.7);r.me.s=6601.98;r.time=130;r.me.v=29;r.togglePit();r.cycleTyre();for(let j=0;j<6200&&r.me.pit.stage!=='box';j++)r.step({gas:1,steer:0,brake:0});if(r.me.pit.stage!=='box')throw Error('No service');");
         WheelPanel=ReleaseThrottle=G920.Panel=false;
         G920.Disconnect();WheelRow=0;WheelRadio=0;WheelChoice=0;WheelMenu=BlockWheelB=false;
-        if(Name.StartsWith("acad")||Name.StartsWith("rimacd")){
+        if(Attack){
+            // Read only bounded numeric controls from the private test bucket.
+            // The same path as gameplay handles the axes, ERS and two 120 Hz steps.
+            const auto InputFile=Test.Output/TEXT("formula-lap.csv");
+            const int64 Bytes=IFileManager::Get().FileSize(*InputFile);
+            TArray<FString> Lines;
+            bool Valid=Bytes>0&&Bytes<=768*1024&&FFileHelper::LoadFileToStringArray(Lines,*InputFile);
+            Valid=Valid&&Lines.Num()>=5400&&Lines.Num()<=10800;
+            for(const FString& Row:Lines){
+                TArray<FString> Values;
+                if(Row.Len()>34||Row.ParseIntoArray(Values,TEXT(","),false)!=4){Valid=false;break;}
+                FRunCheck::FDriveInput In;
+                for(int J0=0;J0<4;J0++){
+                    const auto& Part=Values[J0];
+                    const int Limit=J0==3?1:1000000;
+                    if(Part.IsEmpty()||Part.Len()>8||!LexTryParseString(In.Values[J0],*Part)||
+                       In.Values[J0]<(J0==0?-Limit:0)||In.Values[J0]>Limit||FString::FromInt(In.Values[J0])!=Part){Valid=false;break;}
+                }
+                if(!Valid)break;
+                Test.DriveLap.Add(In);
+            }
+            if(!Valid){
+                Failure=TEXT("Missing or malformed formula-lap.csv in test output directory");
+                UE_LOG(LogTemp,Error,TEXT("APEX CHECK %s"),*Failure);
+                Test.Done=true;FPlatformMisc::RequestExitWithStatus(false,7);return;
+            }
+            G920.Connected=G920.Armed=true;
+            Test.MovieFrames=Test.DriveLap.Num();
+            Test.Trace=TEXT("frame,t,s,kmh,x,lat,beta,load,front,rear,torque,cam,finish,valid,wheel,gas,brake,boost,ms\n");
+            Test.Trace.Reserve(Test.MovieFrames*170);
+            if(Name=="filmattack230"){
+                IFileManager::Get().MakeDirectory(*(Test.Output/Name),true);
+                Sound.OutputTap.Reset();Sound.VoiceIndex=Sound.Speech.Num();Sound.VoicePhase=0;
+            }
+            Code+=TEXT("init(({mode:'time',introVersion:1,quality:2,controls:{mode:'wheel',wheel:{manual:true,range:360,source:900,gain:100,dead:1,feedback:80}},options:{vehicle:'ferrari',track:'spa',line:'corners',manual:true,weather:'clear',compound:'soft',laps:1,wear:true,tuning:{sim:true,shift:false,tc:false,abs:false}}}));const c=r.me;r.state='running';r.count=0;r.time=0;Object.assign(c,{s:0,x:0,aim:0,v:62.5,gear:5,rpm:12500*225/251});c.rig.ratio=5;c.rig.rpm=c.rpm;c.wheels.forEach(w=>w.temp=88);act('H');");
+        }else if(Name.StartsWith("force23")||Name.StartsWith("rimforce")){
+            const bool Rim=Name.StartsWith("rimforce"),Rain=Name.Contains("wet");
+            const bool GT=Name=="force23road",Seat=Name.EndsWith("seat")||Name.EndsWith("wetin");
+            const bool Raw=Name.EndsWith("spin"),Legacy=Name.EndsWith("classic");
+            G920.Connected=G920.Armed=Rim;
+            Code+=FString::Printf(TEXT("init({mode:'time',quality:1,cam:%d,introVersion:1,controls:{mode:'%s',wheel:{manual:false}},options:{track:'spa',vehicle:'%s',manual:false,wear:false,weather:'%s',compound:'%s',line:'all',tuning:{sim:%s,tc:%s}}});"),
+                int(Seat),Rim?TEXT("wheel"):TEXT("keyboard"),GT?TEXT("499p"):TEXT("ferrari"),Rain?TEXT("rain"):TEXT("clear"),Rain?TEXT("wet"):TEXT("soft"),Legacy?TEXT("false"):TEXT("true"),Raw?TEXT("false"):TEXT("true"));
+            if(Name.EndsWith("setup")||GT){
+                Code+=TEXT("act('G');act('Y');act('Up');act('Right');");
+            }else if(!Name.EndsWith("grid")&&!Legacy){
+                Code+=TEXT("const c=r.me;r.state='running';r.time=15;r.count=0;const set=(s,speed,g,temp=88)=>{Object.assign(c,{s,v:speed/3.6,x:0,aim:0,gear:g,rpm:11000});c.rig.ratio=g;c.rig.rpm=c.rpm;c.wheels.forEach(w=>w.temp=temp)};");
+                if(Name=="rimforcebraking"||Name=="rimforcepower"||Name=="rimforcelock"){
+                    if(Name=="rimforcebraking")Code+=TEXT("set(1640,260,7);c.power=.32;for(let j=0;j<58;j++)r.step({steer:0,gas:0,brake:.74});");
+                    if(Name=="rimforcepower")Code+=TEXT("set(1640,195,4);c.power=.8;for(let j=0;j<76;j++)r.step({steer:0,gas:1,boost:true,brake:0});");
+                    if(Name=="rimforcelock")Code+=TEXT("set(1640,127,2);c.power=.95;c.rig.abs=false;for(let j=0;j<59;j++)r.step({steer:0,gas:0,brake:1});");
+                }else if(Name=="force23exit"||Raw){
+                    Code+=TEXT("set(150,65,1);for(let j=0;j<1200&&c.s<260;j++)r.step({gas:c.s<239?.184:Math.min(1,.184+(c.s-239)*.034),boost:c.s>238,steer:0,brake:0});");
+                }else if(Name=="force23hill"){
+                    Code+=TEXT("set(280,80,1);for(let j=0;j<2400&&c.s<1002;j++)r.step({gas:1,boost:true,brake:0,steer:0});");
+                }else if(Name=="force23brake"){
+                    Code+=TEXT("set(68,285,7);for(let j=0;j<50;j++)r.step({brake:.12+.88*(c.v*3.6/285)**2,steer:0,gas:0});");
+                }else{
+                    if(Name=="force23wing")Code+=TEXT("c.damage.front=.74;");
+                    Code+=FString::Printf(TEXT("const v=%d;set(3495,v,%d,%d);for(let j=0;j<720&&c.s<3655;j++)r.step({gas:Math.max(0,Math.min(1,.63+(v/3.6-c.v)*.4)),steer:0,brake:0});"),Rain?184:Name=="force23wing"?182:265,Rain||Name=="force23wing"?4:6,Rain?66:88);
+                }
+                if(Name!="force23off")Code+=TEXT("act('H');");
+            }
+        }else if(Name.StartsWith("acad")||Name.StartsWith("rimacd")){
             const bool Closed=Name=="acadgt",Wheel=Name.StartsWith("rimacd");
             G920.Connected=G920.Armed=Wheel;
             const int Chapter=Name.EndsWith("grip")?1:Name.EndsWith("ers")?2:Name.EndsWith("aero")?3:Name.EndsWith("tow")?4:
@@ -627,6 +712,13 @@ void FApexSession::TestStep()
         else if(Name=="rainstar")Code+=TEXT("init({options:{weather:'rain',track:'sarthe',vehicle:'499p'}});act('O');run(164);");
         else if(Name=="tune")Code+=TEXT("act('G');act('tuning');act('tune:0:1');act('tune:1:1');");
         else if(Name=="rig")Code+=TEXT("init({options:{tuning:{sim:true,shift:true},manual:false}});act('W');run(4.6);act('E');run(1.4);act('H');");
+        else if(Name.StartsWith("fulllapgrid23")){
+            // Stress the shipping renderer with all 12 contact solvers. Only
+            // this offline test uses an AI to press the player's pedals.
+            const bool Wet=Name.Contains("rain");
+            Code+=FString::Printf(TEXT("delete r.step;init({mode:'race',introVersion:1,quality:1,options:{track:'spa',vehicle:'ferrari',tuning:{sim:true},opponents:11,level:'ace',manual:false,weather:'%s',compound:'%s',line:'corners',wear:true,damage:true,laps:1}});r.start();const advance=r.step.bind(r);r.step=function(input){return advance(r.state==='running'?{...r.robot(r.me,1/120),steer:0}:input)};run(2.65);act('H');"),Wet?TEXT("rain"):TEXT("clear"),Wet?TEXT("wet"):TEXT("soft"));
+            Test.Trace=TEXT("frame,time,s,kmh,delta_ms,wall_ms,rain,water,x,y,z,fov\n");
+        }
         else if(Name=="fulllapovalpractice"){
             Code+=TEXT("init({quality:1,mode:'practice',introVersion:1,options:{track:'daytona',vehicle:'mustang',number:22,minutes:5,manual:false,wear:true,tuning:{sim:true}}});r.start();run(2.65);");
             Test.Trace=TEXT("frame,time,s,kmh,delta_ms,wall_ms,rain,water,x,y,z,fov\n");
@@ -751,6 +843,10 @@ void FApexSession::TestStep()
         return;
     }
     if(FullLap){
+        if(Name.StartsWith("fulllapgrid23")&&Test.Hold==60){
+            const bool Valid=Arr(F,"cars").Num()==12&&Obj(F,"traction")&&!Yes(F,"demo")&&Obj(F,"rig")&&Str(F,"category")=="f1";
+            Test.Report+=FString::Printf(TEXT("%s  %s F1 field=%d tele=%d\n"),Valid?TEXT("PASS"):TEXT("FAIL"),*Name,Arr(F,"cars").Num(),int(Yes(F,"tele")));
+        }
         if(Name=="fulllapovalpractice"){
             Gas=Num(Car,"v")<68.?1.:0.;
             Brake=Num(Car,"v")>71.?.2:0.;
@@ -776,6 +872,30 @@ void FApexSession::TestStep()
             TakeShot(Name);
         }
         return;
+    }
+    if(Attack){
+        const bool Capture=Name=="filmattack230";
+        const int Frame=Test.Hold-20;
+        if(Frame>0&&!Capture)CheckDriveSample(Frame-1);
+        if(Frame>=Test.MovieFrames){
+            Test.StepSeconds=0;TakeShot(Name);return;
+        }
+        if(Frame>=0){
+            Test.StepSeconds=1./60;
+            if(Frame==0){Test.Time=Now;Sound.OutputTap.Reset();Sound.ServiceHead=-1;}
+            const auto& In=Test.DriveLap[Frame];
+            G920.Turn=In.Values[0]*.000001;
+            Gas=G920.Gas=In.Values[1]*.000001;
+            Brake=G920.Brake=In.Values[2]*.000001;
+            Boost=In.Values[3]!=0;Steer=0;
+            if(Capture){
+                // Camera cuts operate on the rendered car only.
+                if(Frame==555||Frame==2430||Frame==4620)Pending.Add("C");
+                if(Frame==1050||Frame==2860||Frame==5410){Pending.Add("C");Pending.Add("C");}
+                FScreenshotRequest::RequestScreenshot(false);Test.Wait=1;
+            }
+        }
+        ++Test.Hold;return;
     }
     if(Test.Hold>25)Test.Costs.Add(Now-Test.Time);
     Test.Time=Now;
@@ -1299,6 +1419,31 @@ void FApexSession::TestStep()
         if(Name=="faultstop"||Name=="faultdnf")Good&=Yes(Thermal,"failed")&&Str(Obj(Car,"crash"),"part")==TEXT("动力单元");
         Test.Report+=FString::Printf(TEXT("%s  %s component fragments=%d temp=%.2f powerloss=%.2f\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,Count/24,Num(Thermal,"temp"),Num(Thermal,"reduction"));
     }
+    if((Name.StartsWith("force23")||Name.StartsWith("rimforce"))&&Test.Hold==24){
+        const auto Gauge=Obj(F,"traction");
+        const bool Legacy=Name.EndsWith("classic");
+        bool Good=!G920.Device&&(!Name.StartsWith("rimforce")||RimMode());
+        if(Name.EndsWith("grid")||Legacy){
+            Good&=Pick({472.,546.})=="F6"&&Obj(F,"rig").IsValid()!=Legacy;
+        }else if(Name.EndsWith("setup")){
+            Good&=I(F,"menu")==13&&I(Obj(Obj(F,"draft"),"tuning"),"diffCoast")==30&&Pick({1396.,630.})=="tune:13:1";
+        }else if(Name.EndsWith("road")){
+            Good&=I(F,"menu")==11&&Pick({1396.,630.}).IsEmpty();
+        }else if(Name.EndsWith("off"))Good&=!Gauge;
+        else{
+            Good&=Gauge.IsValid()&&Arr(Gauge,"wheels").Num()==4&&Num(Gauge,"load")>.01&&Pick({1448.,412.})=="H";
+            if(Name=="force23spin")Good&=Yes(Gauge,"spinning")&&!Yes(Obj(F,"rig"),"tc");
+            if(Name=="force23exit")Good&=Num(Obj(F,"rig"),"tcMod")>.02;
+            if(Name=="force23hill")Good&=Num(Car,"v")>75&&Num(Car,"aero")<.08;
+            if(Name=="force23brake")Good&=Num(Gauge,"ax")< -1.5;
+            if(Name=="rimforcebraking")Good&=Num(Gauge,"recovered")>300&&Test.Report.Contains(TEXT("hint rimforcebraking 回收 "));
+            if(Name=="rimforcepower")Good&=Num(Gauge,"draw")>220&&Test.Report.Contains(TEXT("hint rimforcepower 放电 "));
+            if(Name=="rimforcelock")Good&=Yes(Gauge,"locked")&&Test.Report.Contains(TEXT("hint rimforcelock 车轮抱死"));
+            if(Name=="force23pouhon"||Name=="rimforcehot")Good&=Num(Gauge,"lat")< -3.;
+        }
+        Test.Report+=FString::Printf(TEXT("%s  %s grip kmh=%.2f lat=%.3f front=%.3f rear=%.3f load=%.3f power=%.2f torque=%.2f tc=%.4f\n"),Good?TEXT("PASS"):TEXT("FAIL"),*Name,
+            Num(Car,"v")*3.6,Num(Gauge,"lat"),Num(Gauge,"front"),Num(Gauge,"rear"),Num(Gauge,"load"),Num(Gauge,"power"),Num(Gauge,"torque"),Num(Obj(F,"rig"),"tcMod"));
+    }
     if(Name.StartsWith("rig210")&&Test.Hold==19){
         const auto VehicleRig=Obj(F,"rig");
         const auto& Sensors=Arr(Car,"sensors");
@@ -1315,7 +1460,7 @@ void FApexSession::TestStep()
               (WetSide?Flow>.7:Flow<.01)?TEXT("PASS"):TEXT("FAIL"),*Name,j,Flow);
         }
     }
-    const int Frames=Name=="controls"?620:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
+    const int Frames=Name=="controls"?654:Name.StartsWith("audio")?932:Record?415:Name.StartsWith("perf")?300:Test.Shot==0?80:Name.StartsWith("seat_")?9:40;
     if(++Test.Hold>=Frames)TakeShot(Name);
 }
 
@@ -1565,6 +1710,23 @@ void FApexSession::InputCheck()
     case 612:TestValue(State=="finished"&&Yes(Obj(F,"summary"),"practice"),"G920 can end practice");Dispatch("home");break;
     case 614:Dispatch("control:keyboard");break;
     case 616:TestValue(!Obj(F,"drill")&&!Obj(F,"tutorial")&&State=="ready","academy inputs isolated");break;
+    case 618:Test.PhotoTime=Yes(Obj(Obj(F,"options"),"tuning"),"sim")?1.:0.;Tap(EKeys::F6);break;
+    case 620:TestValue(Obj(F,"rig").IsValid()!=(Test.PhotoTime>.5),"F6 changes the actual driver model");Click(472,546,"F6");break;
+    case 622:TestValue(Obj(F,"rig").IsValid()==(Test.PhotoTime>.5),"F6 returns preferred model");Dispatch("control:wheel");break;
+    case 624:G920.Connected=G920.Armed=true;G920.Pressed=G920.Held=256;SampleWheel();break;
+    case 626:TestValue(Obj(F,"rig").IsValid()!=(Test.PhotoTime>.5),"G920 LSB model switch on grid");Dispatch("control:keyboard");break;
+    case 628:if(!Obj(F,"rig"))Dispatch("F6");break;
+    case 630:Tap(EKeys::G);break;
+    case 632:Tap(EKeys::Y);break;
+    case 634:TestValue(U=="tune","enter F1 setup");Click(1394,572,"tune:12:1");break;
+    case 636:TestValue(I(Obj(Obj(F,"draft"),"tuning"),"diffDrive")==40,"F1 power diff setting");Tap(EKeys::Down);break;
+    case 638:TestValue(I(F,"menu")==13,"F1 coast setting highlighted");Click(1167,630,"tune:13:-1");break;
+    case 640:Tap(EKeys::Enter);break;
+    case 642:Tap(EKeys::Enter);break;
+    case 644:TestValue(I(Obj(F,"rig"),"diffCoast")==20&&I(Obj(F,"rig"),"diffDrive")==40,"F1 differential settings applied");Dispatch("start");break;
+    case 646:Tap(EKeys::H);break;
+    case 648:TestValue(Obj(F,"traction").IsValid()&&Arr(Obj(F,"traction"),"wheels").Num()==4,"F1 wheel demands shown");Click(1448,412,"H");break;
+    case 650:TestValue(!Yes(F,"tele")&&!Obj(F,"traction"),"close grip display");Dispatch("home");break;
     case 306:TestValue(U=="garage"&&Cam->GetCameraComponent()->PostProcessSettings.DepthOfFieldFocalDistance==0,"photo to garage focus");Tap(EKeys::Escape);break;
     }
     Sample();

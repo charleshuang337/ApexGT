@@ -113,7 +113,7 @@ struct FBoard
         if(!Rim())return Normal;
         if(Act=="chapters")return "VIEW";
         if(Act=="handsOn")return Menu=="welcome"?"X":"A";
-        if(Act=="retry")return "LSB";
+        if(Act=="retry"||(Act=="F6"&&!S.Photo.Active&&State=="ready"))return "LSB";
         if(Act=="resumeLesson")return "A";
         if(Act=="learn"&&Menu=="learned")return "X";
         if(Act=="backCourse")return "B";
@@ -338,6 +338,7 @@ void FBoard::DrawReady(){
     Disk({271,550},11,TireColor(Tyre),26);Disk({271,550},8,Ink,26);
     Label(Str(Obj(Obj(Data,"tyres"),Tyre),"letter"),271,550,12,TireColor(Tyre),1,.5);
     Label(TyreName(Data,Tyre),290,551,17,Soft);
+    if(Cat(V)=="f1")Button(393,526,184,46,Obj(F,"rig")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"F6","F6");
     Label(Str(V,"name"),87,593,36,White,0,0,521);
     if(Rim()){
         if(Hit(1282,603,201,44,"C"))Box(1282,603,201,44,Panel);

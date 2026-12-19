@@ -200,6 +200,8 @@ struct FRunCheck
     int Shot=0,Hold=0,Frames=0,Wait=0,MovieFrames=0;
     double Start=0,Time=0,StepSeconds=0,PhotoTime=0,PhotoFov=0;
     FString Trace;
+    struct FDriveInput { int32 Values[4]={0,0,0,0}; };
+    TArray<FDriveInput> DriveLap;
     TArray<uint8> PaintData;
     TArray<double> Costs;
     TArray<FString> Sequence;
@@ -340,6 +342,7 @@ struct FApexSession
     void Text(UCanvas* Canvas,const FString& Value,double X,double Y,double Size,FLinearColor Color,int Face=0,double Align=0,double Width=0,bool Shadow=false);
     void BeginTest();
     void TestStep();
+    void CheckDriveSample(int Frame);
     void PaintReflections();
     void BakeReflections(const FString& Name);
     void InputCheck();

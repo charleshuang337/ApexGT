@@ -156,6 +156,61 @@ void FBoard::DrawTelemetry(){
     const double X=34,Y=(Num(F,"best")>0||Num(Obj(F,"session"),"best")>0||Num(F,"flash")>0)?171:143,W=418;
     const auto Rig=Obj(F,"rig");
     const bool ShowWater=Yes(Obj(F,"climate"),"dynamic")||Num(Obj(F,"climate"),"mean")>.003;
+    // A single scale for the four contact patches. Side force points to the
+    // left/right, drive up, braking down. The ring is the current tyre limit.
+    if(const auto Gauge=Obj(F,"traction")){
+        const auto& Forces=Arr(Gauge,"wheels");
+        if(Forces.Num()==4){
+            const auto Sky=Obj(F,"climate");
+            const double GX=1222,GY=(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01)?333.:264.,GW=338;
+            const bool Hot=Hit(GX,GY,GW,176,"H");
+            const double Front=Num(Gauge,"front"),Rear=Num(Gauge,"rear");
+            auto Tone=[&](double Use){return Use>=.985?RGB(0xff8060):Use>=.91?Gold:Green;};
+            const bool TC=Num(Rig,"tcMod")>.04,ABS=Num(Rig,"absMod")>.045;
+            const bool Spin=Yes(Gauge,"spinning"),Push=Yes(Gauge,"sliding"),Tail=Yes(Gauge,"tail");
+            const bool Locked=Yes(Gauge,"locked"),Flat=Yes(Gauge,"flat");
+            const double Electric=Num(Gauge,"draw")-Num(Gauge,"recovered");
+            const auto Status=Flat?TEXT("轮胎失压"):Locked?TEXT("车轮抱死"):ABS?TEXT("ABS 介入"):TC?TEXT("TC 介入"):
+                Spin?TEXT("后轮空转"):Tail?TEXT("后轴滑移"):Push?TEXT("前轮滑移"):
+                Front>=.975||Rear>=.975?TEXT("接近极限"):Front>=.91||Rear>=.91?TEXT("高负荷"):TEXT("稳定");
+            Box(GX,GY,GW,176,Hot?Panel2:Fade(Ink,.912));
+            Box(GX,GY,4,34,Blue);
+            Label(TEXT("抓地用量"),GX+16,GY+18,18,White);
+            if(FMath::Abs(Electric)>=3.)
+                Label(FString::Printf(TEXT("%s %.0f kW"),Electric>0?TEXT("放电"):TEXT("回收"),FMath::Abs(Electric)),
+                    GX+166,GY+18,15,Electric>0?Blue:Green,0,.5,119);
+            const auto Warning=RGB(0xff8060);
+            Label(Status,GX+GW-14,GY+18,16,Flat||Locked?Warning:TC||ABS?Blue:Spin||Push||Tail?Warning:Tone(FMath::Max(Front,Rear)),0,1,91);
+            Box(GX+14,GY+35,GW-28,1,Stroke);
+            bool Warn[2]={false,false};
+            for(int k=0;k<4;k++){
+                const auto& Pair=Forces[k]->AsArray();
+                const Pt Hub(GX+39+56*(k%2),GY+72+63*(k/2));
+                const Pt Vector(D(Pair,1),-D(Pair,0));
+                const bool Over=D(Pair,4)>0;
+                Warn[k/2]|=Over;
+                const Col Color=Over?Warning:Tone(Vector.Size());
+                const Pt Tip=Hub+Vector.GetClampedToMaxSize(1.)*22.;
+                Disk(Hub,24,Fade(Color,.75),36);Disk(Hub,22,RGB(0x111c29),36);
+                Line(Hub-Pt(22,0),Hub+Pt(22,0),1,Stroke);Line(Hub-Pt(0,22),Hub+Pt(0,22),1,Stroke);
+                Line(Hub,Tip,2.2,Color);Disk(Tip,3.7,Color,14);
+            }
+            const double A0=GX+137,A1=GX+GW-15;
+            for(int j=0;j<2;j++){
+                const double Use=Sat(j?Rear:Front),Y1=GY+53+31*j;
+                const Col UseTone=Warn[j]?Warning:Tone(Use);
+                Label(j?TEXT("后轴"):TEXT("前轴"),A0,Y1,15,Warn[j]?Warning:Soft);
+                Box(A0+43,Y1-3,78,6,Stroke);Box(A0+43,Y1-3,78*Use,6,UseTone);
+                Label(Pct(Use),A1,Y1,16,UseTone,1,1,55);
+            }
+            Label(TEXT("横向"),A0,GY+110,15,Soft);
+            Label(FString::Printf(TEXT("%.2f g"),FMath::Abs(Num(Gauge,"lat"))),A1,GY+110,17,White,1,1);
+            Label(TEXT("下压力"),A0,GY+134,15,Soft);
+            Label(FString::Printf(TEXT("%.2f 倍车重"),Num(Gauge,"load")),A1,GY+134,15,Blue,0,1,115);
+            Label(TEXT("后轴扭矩"),A0,GY+157,15,Soft);
+            Label(FString::Printf(TEXT("%.0f Nm"),Num(Gauge,"torque")),A1,GY+157,16,White,1,1,105);
+        }
+    }
     const bool Wings=Str(V,"category")=="f1";
     const auto& Sensors=Arr(C,"sensors");
     const bool Diagnostics=Rig&&Sensors.Num()==4;
@@ -497,14 +552,19 @@ void FBoard::DrawRace(){
     }
     const auto Sky=Obj(F,"climate");
     if(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01){
-        const double W=261,X1=1299,Y1=I(F,"cam")==1?426:267;
-        Box(X1,Y1,W,124,Fade(Ink,.81));
+        const bool Compact=Obj(F,"traction").IsValid()&&!Arr(F,"order").Num();
+        const double W=Compact?338:261,X1=1560-W,Y1=Compact?258:I(F,"cam")==1?426:267;
+        Box(X1,Y1,W,Compact?66:124,Fade(Ink,.86));
         Label(Str(Sky,"label"),X1+16,Y1+21,17,White);
         Label(TEXT("雨量  ")+Pct(Num(Sky,"rain")),X1+W-17,Y1+21,16,Blue,0,1);
         const TCHAR* Names[]={TEXT("赛车线"),TEXT("线外"),TEXT("轮下")};
         const FString Keys[]={"line","edge","water"};
         for(int k=0;k<3;k++){
             const double Depth=Num(Sky,Keys[k]),Y2=Y1+50+k*27;
+            if(Compact){
+                Label(FString(Names[k])+TEXT("  ")+Pct(Depth),X1+16+k*108,Y1+46,15,Soft,0,0,100);
+                continue;
+            }
             Label(Names[k],X1+16,Y2,14,Soft);Box(X1+85,Y2-3,104,7,Stroke);Box(X1+85,Y2-3,104*Depth,7,Blue);
             Label(Pct(Depth),X1+W-17,Y2,15,White,0,1);
         }

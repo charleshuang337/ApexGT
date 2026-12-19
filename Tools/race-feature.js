@@ -25,11 +25,21 @@ for(let i=0;i<13;i++)row=f([],.1,{gas:1});
 row=f(['Z'],.1,{gas:1});
 ok(row.gear==='2'&&row.rig.rejected>0,'Overrev lockout');
 const startDisc=row.rig.disc[0],speed=R.me.v;
-for(let i=0;i<9;i++)row=f([],.08,{brake:1});
+const brakeHistory=new Map();
+const snapshot=()=>JSON.stringify([row.rig.disc,row.rig.recoveredKJ,row.power,R.me.wheels.map(w=>[w.rollSpeed,w.spin,w.kappa,w.locked])]);
+for(let i=0;i<86;i++){
+ row=f([],1/120,{brake:1});
+ brakeHistory.set(Math.round(R.time*120),snapshot());
+}
 ok(R.me.v<speed-7&&row.rig.disc[0]>startDisc+3,'Brake heat/force');
-const heat=row.rig.disc[0];
+const heat=row.rig.disc[0],lockedAt=R.time;
+ok(R.me.wheels[0].locked,'Front not locked with no ABS');
 row=f([],.2,{rewind:true});
-ok(row.rig.disc[0]<heat,'Brake temperature rewound');
+// A fully locked wheel cools while sliding. Compare the exact recorded
+// temperatures and energy at this instant, then go back before braking.
+ok(R.time<lockedAt-.4&&snapshot()===brakeHistory.get(Math.round(R.time*120)),'Brake, wheel and ERS history not restored');
+row=f([],.2,{rewind:true});
+ok(row.rig.disc[0]<heat&&!R.me.wheels[0].locked,'Brake temperature rewound');
 const tests=[];
 for(const weather of ['clear','overcast','rain']){
   const result=[];
