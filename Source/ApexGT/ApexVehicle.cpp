@@ -490,6 +490,7 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
     Rig.Root->SetActorLocationAndRotation(Position,Q);
     const J Pit=Obj(C,"pit"),Loss=Obj(C,"damage"),Crash=Obj(C,"crash");
     const auto V=Vehicle(Str(C,"vehicle"));
+    const bool NightLamps=Yes(F,"night");
     const bool Open=Yes(V,"open"),Box=Str(C,"stage")=="box";
     const FServiceMotion PitWork(Box,Pit,Str(F,"track")=="daytona"?-1.:1.);
     const double Progress=PitWork.Work,Pull=PitWork.WheelOut,Lift=PitWork.Raise;
@@ -723,9 +724,9 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
             const float Wet=Num(C,"water");
             bool Lit=Crash?FMath::Fmod(Age,.57)<.29:Num(C,"brake")>.05;
             const float Beacon=Wet>.18f?float(1.4+8.3*FMath::Pow(.5+.5*FMath::Cos(UE_TWO_PI*(1.45*Cycle+.14*I(C,"id"))),3.)):0;
-            M.Color(Lit?FLinearColor(8.2f,.063f,.008f):FLinearColor(Wet>.18?Beacon:Yes(C,"boost")?2.1f:.61f,.004f,.008f));
+            M.Color(Lit?FLinearColor(NightLamps?13.5f:8.2f,.063f,.008f):FLinearColor(Wet>.18?Beacon:Yes(C,"boost")?2.1f:NightLamps?1.74f:.61f,.004f,.008f));
         }
-        if(M.Fx=="head")M.Color(FLinearColor(1.7f,1.93f,2.4f)*(1+float(Num(F,"twilight"))));
+        if(M.Fx=="head")M.Color(FLinearColor(1.7f,1.93f,2.4f)*(NightLamps?4.75f:1+float(Num(F,"twilight"))));
         if(M.Fx=="wear"&&Wheels.IsValidIndex(M.Wheel)){
             const int GrooveKind=Compound=="wet"?2:Compound=="inter"?1:0;
             if(M.Tread!=GrooveKind){

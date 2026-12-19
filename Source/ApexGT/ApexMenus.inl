@@ -206,30 +206,45 @@ void FBoard::DrawSetup(){
     Box(64,104,1469,1,Stroke);
     Label(TEXT("比赛与辅助"),70,147,28);
     Label(Yes(Obj(Draft,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),904,150,18,Green,0,1);
-    const bool Timed=Mode=="practice";
-    const FString Titles[]={Timed?TEXT("练习时长"):TEXT("比赛圈数"),TEXT("对手数量"),TEXT("对手水平"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
+    const bool Timed=Mode=="practice",Solo=Mode!="race";
+    const FString Titles[]={Timed?TEXT("练习时长"):TEXT("比赛圈数"),TEXT("AI 对手数量"),TEXT("AI 对手强度"),TEXT("起步轮胎"),TEXT("转向方式"),TEXT("轮胎磨耗"),TEXT("碰撞损伤"),TEXT("尾流减阻"),TEXT("跟车乱流"),TEXT("建议走线"),TEXT("赛道天气"),TEXT("天气过程"),TEXT("环境光照")};
     const FString Notes[]={Timed?TEXT("5–90 分钟  ·  单人不限圈"):TEXT("每场 1–20 圈"),TEXT("0–11 辆同组别对手"),TEXT("影响走线、制动和超车"),TEXT("软胎升温快，硬胎更耐用"),TEXT("辅助转向仍需控制车速"),TEXT("四个车轮分别计算"),TEXT("前翼可以更换，结构损坏可能退赛"),TEXT("跟车时降低空气阻力"),TEXT("跟车时损失部分下压力"),Rim()?TEXT("驾驶时也可以按 A 切换"):TEXT("驾驶时也可以按 I 切换"),TEXT("同步选择推荐起步轮胎"),TEXT("按预计赛长推进天气变化"),TEXT("自动时，耐力赛逐渐进入黄昏")};
     const FString Toggle[]={"wear","damage","tow","dirty"};
     const FString L=Str(Draft,"level"),K=Str(Draft,"compound"),Wth=Str(Draft,"weather"),Kind=Str(Draft,"pattern");
     const bool Dynamic=Wth=="dynamic";
     int RowIndex=0;
     for(int j=0;j<13;j++){
-        if((j==11&&!Dynamic)||(Timed&&(j==1||j==2)))continue;
+        if((j==11&&!Dynamic)||(Solo&&(j==1||j==2)))continue;
         const double Y=183+RowIndex++*45;
         bool Current=j==I(F,"menu");
         bool Over=Hit(65,Y,850,43,TEXT("option:")+Dig(j)+TEXT(":1"));
         Box(65,Y,850,43,Current?RGB(0x263a52):Over?Panel2:j%2?RGB(0x141e2c,.97f):RGB(0x111925,.97f));
         if(Current)Box(65,Y,4,43,Red);
         Label(Titles[j],88,Y+21,20,Current?White:Soft);
+        if(j==2||j==12){
+            const FString Difficulty[]={"easy","normal","pro","ace"},Daylight[]={"auto","day","sunset","night"};
+            const auto SelectedKey=j==2?L:Str(Draft,"light");
+            if(j==2)Label(I(Draft,"opponents")?TEXT("制动与超车"):TEXT("下次有对手时生效"),266,Y+21,15,Muted,2,0,136);
+            else Label(SelectedKey=="auto"?TEXT("耐力赛渐入黄昏"):SelectedKey=="night"?TEXT("赛道灯光开启"):TEXT("固定光照"),266,Y+21,15,Muted,2,0,136);
+            for(int n=0;n<4;n++){
+                const auto Key=j==2?Difficulty[n]:Daylight[n];
+                const double Slot=411+n*124;
+                const bool Chosen=SelectedKey==Key;
+                const auto Cmd=(j==2?Cn(TEXT("difficulty:")):Cn(TEXT("light:")))+Key;
+                const bool Hot=Hit(Slot,Y+4,119,35,Cmd);
+                Box(Slot,Y+4,119,35,Chosen?RGB(0x176087):Hot?RGB(0x384c66):RGB(0x1d2a3a));
+                if(Chosen)Box(Slot,Y+36,119,3,Blue);
+                Label(j==2?AILevelName(Key):TimeOfDayName(Key),Slot+59.5,Y+21,17,Chosen?White:Soft,0,.5,111);
+            }
+            continue;
+        }
         Label(j==3?(K=="wet"?TEXT("深水排水，干地磨耗快"):K=="inter"?TEXT("小雨或雨后过渡"):Notes[j]):Notes[j],300,Y+21,16,Current?Soft:Muted,2,0,306);
         FString Value;
         if(j==0)Value=Timed?Dig(I(Draft,"minutes"))+TEXT(" 分钟"):Dig(I(Draft,"laps"));
         else if(j==1)Value=Dig(I(Draft,"opponents"));
-        else if(j==2)Value=L=="ace"?TEXT("神手"):L=="pro"?TEXT("专业"):L=="easy"?TEXT("新手"):TEXT("标准");
         else if(j==3)Value=TyreName(Data,K);
         else if(j==4)Value=Yes(Draft,"manual")?TEXT("手动"):TEXT("辅助");
         else if(j==10)Value=Weather(Wth);
-        else if(j==12)Value=Str(Draft,"light")=="sunset"?TEXT("黄昏"):Str(Draft,"light")=="day"?TEXT("白天"):TEXT("自动");
         else if(j==11)Value=Pattern(Kind);
         else if(j==9)Value=Str(Draft,"line")=="all"?TEXT("全开"):Str(Draft,"line")=="corners"?TEXT("弯道显示"):TEXT("全关");
         else Value=Yes(Draft,Toggle[j-5])?TEXT("开启"):TEXT("关闭");
@@ -252,13 +267,25 @@ void FBoard::DrawSetup(){
     };
     for(int k=0;k<5;k++)Tile(k,222,99,Weather(Conditions[k]),TEXT("weather:")+Conditions[k],Wth==Conditions[k]);
     if(Dynamic){
-       FString Shapes[]={"shower","front","clearing"};
-       for(int k=0;k<3;k++)Tile(k,289,167,Pattern(Shapes[k]),TEXT("pattern:")+Shapes[k],Kind==Shapes[k]);
+       FString Shapes[]={"shower","front","clearing","random"};
+       for(int k=0;k<4;k++)Tile(k,289,125,Pattern(Shapes[k]),TEXT("pattern:")+Shapes[k],Kind==Shapes[k]);
     }else if(Wth=="drizzle"){
         Disk({X+43,318},11,TireColor("inter"),28);
         Label("I",X+43,317,15,Ink,1,.5);
         Label(TEXT("推荐半雨胎   /   INTERMEDIATE"),X+68,318,18,TireColor("inter"),2);
     }else Label(TEXT("选择动态天气，设置比赛中的降雨过程。"),X+29,318,18,Muted,2);
+    const auto Tyre=Str(F,"startTyre");
+    const bool Surprise=Dynamic&&Kind=="random";
+    if(Surprise){
+        Label(TEXT("发车时"),X+29,386,19,White);
+        Label(Str(F,"startWeather")+TEXT("   ·   ")+TimeOfDayName(Str(Draft,"light")),X+W-29,386,19,Blue,0,1,308);
+        Box(X+29,416,W-58,177,RGB(0x132636));
+        Box(X+29,416,4,177,Blue);
+        Label(TEXT("每场随机生成天气过程"),X+56,454,23,White);
+        Label(TEXT("雨量、下雨和停雨时刻会变化。"),X+56,496,18,Soft);
+        Label(TEXT("发车后可听预报。重新发车保留本场天气。"),X+56,532,17,Soft,0,0,W-101);
+        Label(TEXT("结束本场返回发车区，将生成下一场天气。"),X+56,566,17,Muted,0,0,W-101);
+    }else{
     Label(Dynamic?TEXT("预计雨量"):TEXT("雨量"),X+29,386,19,White);
     Label(ClimateName(Draft),X+W-29,386,19,Blue,0,1);
     const auto& Series=Arr(F,"forecast");
@@ -278,15 +305,20 @@ void FBoard::DrawSetup(){
     Label(TEXT("发车"),X+88,578,16,Muted);
     Label(TEXT("半程"),X+318,578,16,Muted,0,.5);
     Label(TEXT("完赛"),X+548,578,16,Muted,0,1);
+    }
     Box(X+28,616,W-56,1,Stroke);
     const bool Wet=Wth=="rain"||(Dynamic&&Kind=="clearing");
     Label(TEXT("起步轮胎"),X+29,661,20,Soft);
     Label(TyreName(Data,K),X+W-29,661,22,TireColor(K),0,1);
-    Label(Wth=="drizzle"?TEXT("持续小雨，浅积水。半雨胎兼顾排水和制动。"):Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
+    if(Surprise){
+       const bool Match=Tyre=="medium"?K!="wet"&&K!="inter":K==Tyre;
+       const auto Family=Tyre=="medium"?Cn(TEXT("干胎")):TyreName(Data,Tyre);
+       Label(Cn(TEXT("起步建议使用"))+Family+(Match?TEXT("，当前选择合适。"):TEXT("，已保留你的选择。")),X+29,704,18,Match?Green:Gold,2,0,W-60);
+    }else Label(Wth=="drizzle"?TEXT("持续小雨，浅积水。半雨胎兼顾排水和制动。"):Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
        Dynamic?TEXT("干地起步，雨量增大时留意电台的换胎提醒。"):
        Wth=="overcast"?TEXT("阴天是干地，路面温度较低，注意暖胎。"):TEXT("干地起步，选择适合赛程的干胎。"),X+29,Dynamic?704:716,18,Soft,2,0,W-60);
-    if(Dynamic)Label(Rim()?TEXT("十字键上打开电台，选择「天气雷达」查看雨量和路况。"):
-        TEXT("驾驶中按 T 再按 7，查询降雨和赛车线变化时间。"),X+29,736,17,Blue,2,0,W-60);
+    if(Dynamic)Label(Rim()?TEXT("十字键上打开电台，选「天气预报」听换胎建议。"):
+        TEXT("驾驶中按 T 再按 7，查询雨势、积水和换胎时机。"),X+29,736,17,Blue,2,0,W-60);
     Label(Rim()?TEXT("十字键上下选择    /    左右调整    /    A 保存"):TEXT("上下选择    /    左右调整    /    回车保存"),66,821,18,Soft);
     Button(1147,788,384,66,TEXT("保存设置"),"confirm","ENTER",true);
 }
@@ -298,7 +330,7 @@ void FBoard::DrawHelp(){
     const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),TEXT("重新发车")};
     const FString B[]={TEXT("W / S"),TEXT("A / D"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("X"),TEXT("N")};
     const FString A1[]={TEXT("进站预约"),TEXT("选择下一套胎"),TEXT("车辆数据"),TEXT("车队无线电"),TEXT("静音 / 全屏"),TEXT("切换画质"),Yes(V,"manualERS")?TEXT("释放 ERS"):TEXT("隐藏界面")};
-    const FString RadioKeys=Obj(F,"tutorial")?TEXT("T  1–5"):Obj(F,"radar")?TEXT("T  1–7"):TEXT("T  1–6");
+    const FString RadioKeys=Obj(F,"tutorial")?TEXT("T  1–5"):TEXT("T  1–7");
     const FString B1[]={"B","V","H",RadioKeys,"M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
     for(int k=0;k<7;k++){
         const double Y=246+k*50;

@@ -41,6 +41,7 @@ void FApexSession::PaintReflections()
     const bool Diagnostic=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].EndsWith("noatlas");
     const bool Driving=TrackRadiance.IsValid()&&LastQuality>0&&!Diagnostic;
     const bool Parked=Photo.Active||Str(F,"state")=="ready";
+    const bool Night=Yes(F,"night");
     const float Cloud=Num(Climate,"cloud"),Dusk=Num(F,"twilight"),Rain=Num(Climate,"rain");
     for(int j=0;j<Cars.Num()&&j<Field.Num();j++){
         FRig& Rig=Cars[j];
@@ -63,7 +64,10 @@ void FApexSession::PaintReflections()
             M.MID->SetScalarParameterValue("BodyWater",Water);
             M.MID->SetVectorParameterValue("BeadMotion",Motion);
             if(!Live){
-                if(Water>.001f){
+                if(Night){
+                    M.MID->SetScalarParameterValue("Reflection",Parked&&LastQuality>0?.62f:.063f+.047f*Water);
+                    M.MID->SetScalarParameterValue("Polish",.094f-.041f*Water);
+                }else if(Water>.001f){
                     M.MID->SetScalarParameterValue("Reflection",.46f-.096f*Cloud+.163f*Water);
                     M.MID->SetScalarParameterValue("Polish",.125f-.073f*Water);
                 }
@@ -72,7 +76,7 @@ void FApexSession::PaintReflections()
             M.MID->SetVectorParameterValue("Station",Info);
             M.MID->SetVectorParameterValue("TrackAxis",Direction);
             M.MID->SetVectorParameterValue("Air",Air);
-            M.MID->SetScalarParameterValue("Reflection",.42f-.11f*Cloud+.242f*Water);
+            M.MID->SetScalarParameterValue("Reflection",Night?.09f+.056f*Water:.42f-.11f*Cloud+.242f*Water);
             M.MID->SetScalarParameterValue("Polish",.111f-.058f*Water);
         }
     }

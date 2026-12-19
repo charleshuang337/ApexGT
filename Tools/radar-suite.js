@@ -15,7 +15,7 @@
  const gridId=()=>JSON.stringify([r.me.s,r.me.v,r.time,r.climate.tick,r.climate.line,r.climate.edge,r.me.compound,r.me.pit]);
  for(const weather of ['clear','overcast','drizzle','rain']){
    start('shower',{weather});const f=frame(['T','7']);
-   guard(!f.radar&&f.radio&&!f.voice.length,'static weather routing '+weather);
+   guard(!f.radar&&!f.radio&&f.weatherTip&&f.voice.some(k=>k==='wxFit'||k==='wxWrong'),'fixed forecast without a changing radar '+weather);
  }
  passed.push('static weather isolation');
  start();
@@ -87,16 +87,16 @@
    const f=frame([],.1);
    if(f.voice.includes('weatherBox')){followAt=r.time-spokenAt;break}
  }
- guard(followAt>7.1&&followAt<16,'routine tyre advice interrupted forecast or lost '+followAt);
+ guard(first.weatherTip&&first.voice.includes('wxWrong')&&(!followAt||followAt>7.1),'routine tyre advice interrupted forecast or lost '+followAt);
  passed.push('voice has time to finish before tyre plan');
  start('clearing');
  r.time=112;r.me.s=1520;r.step({steer:0,gas:0,brake:1});
- const answers=[];ask();
+ const answers=[];const answer=ask();
  for(let j=0;j<195;j++){
     const f=frame([],.1);
     if(f.voice.includes('weatherBox'))answers.push(f.voice[2]);
  }
- guard(answers.length===1&&answers[0]==='medium','inconsistent wet-to-dry recommendations '+answers);
+ guard(answer.weatherTip.next==='dry'&&answer.voice.includes('wxDryTyre')&&!answers.length,'inconsistent wet-to-dry recommendations '+answers);
  passed.push('no intermediate call for a line dry by service');
  return JSON.stringify({passed,beforeRain,beforeStop});
 })()

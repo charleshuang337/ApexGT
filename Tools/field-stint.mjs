@@ -37,7 +37,7 @@ for(const [track,laps,pattern] of [['daytona',7,'shower'],['spa',5,'front'],['sp
   audits.push(report);
   console.log(track,pattern,r.state,+r.time.toFixed(3),+low.toFixed(3),+high.toFixed(3),rows.map(k=>k.compounds.join('/')).join(' '));
   mkdirSync('Checks',{recursive:true});
-  writeFileSync('Checks/dynamic-audit-240.json',JSON.stringify(audits,(_,v)=>typeof v==='number'?+v.toFixed(4):v,2)+'\n');
+  writeFileSync('Checks/dynamic-audit-250.json',JSON.stringify(audits,(_,v)=>typeof v==='number'?+v.toFixed(4):v,2)+'\n');
 }
 assert(audits.every(a=>a.rows.every(c=>!c.incidents)&&a.state==='finished'&&a.rows[0].laps.length===a.laps&&a.high-a.low>.36));
 assert(audits[0].rows[0].compounds.some(t=>t==='wet'||t==='inter'));

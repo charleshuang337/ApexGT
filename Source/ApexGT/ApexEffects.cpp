@@ -71,11 +71,22 @@ void FApexSession::Guide()
 {
     if((Yes(F,"demo")?!Yes(F,"showLine"):Str(Obj(F,"options"),"line")=="off")||!Str(Car,"stage").IsEmpty()||Obj(Car,"crash")){Line->SetVisibility(false);return;}
     const auto& List=Arr(F,"guide");
-    if(List.IsEmpty())return;
+    const int Count=bCompactField?I(F,"guide"):List.Num();
+    if(Count==0)return;
+    double Data[52*13];
+    if(bCompactField){
+        if(!drive_read_guide(VM,Data,UE_ARRAY_COUNT(Data),Count)){
+            Failure=TEXT("Mismatched driving line buffer");return;
+        }
+    }else{
+        if(Count>int(UE_ARRAY_COUNT(Data))){Failure=TEXT("Invalid driving line size");return;}
+        for(int j=0;j<Count;j++)Data[j]=D(List,j);
+    }
     FQuads Q;
-    auto Pos=[&](int j){const auto V=Vec(List,j);return FVector(-V.Z,V.X,V.Y)*100.;};
-    for(int j=0;j+12<List.Num();j+=13){
-        const int Packed=int(D(List,j));
+    Q.Points.Reserve(52*4);Q.Colors.Reserve(52*4);
+    auto Pos=[&](int j){return FVector(-Data[j+2],Data[j],Data[j+1])*100.;};
+    for(int j=0;j+12<Count;j+=13){
+        const int Packed=int(Data[j]);
         const FColor C(Packed>>16,(Packed>>8)&255,Packed&255);
         Q.Quad(Pos(j+1),Pos(j+4),Pos(j+7),Pos(j+10),C);
     }
@@ -238,6 +249,7 @@ void FApexSession::Particles()
 void FApexSession::RainEffects()
 {
     const auto Climate=Obj(F,"climate");
+    const bool AfterDark=Yes(F,"night");
     const double Rain=Num(Climate,"rain"),Film=Num(Climate,"water");
     if(Rain<.005&&Num(Climate,"mean")<.012){
         for(auto& Rig:Cars)for(auto& Contact:Rig.WheelState)Contact.Discharge=0;
@@ -349,7 +361,7 @@ void FApexSession::RainEffects()
                 const double Angle=Phase+Age*(1.2+.82*FMath::Sin(Phase));
                 const FVector X0=R*FMath::Cos(Angle)+U*FMath::Sin(Angle);
                 const FVector Y0=U*FMath::Cos(Angle)-R*FMath::Sin(Angle);
-                Mist.Puff(WorldPos,X0*Radius*1.24,Y0*Radius,FColor(169,185,201,uint8(Sat(Opacity*.63)*255)));
+                Mist.Puff(WorldPos,X0*Radius*1.24,Y0*Radius,AfterDark?FColor(106,126,153,uint8(Sat(Opacity*.305)*255)):FColor(169,185,201,uint8(Sat(Opacity*.63)*255)));
             }
         }
         // Short water sheets are attached to the real four wheel hubs. Above the
@@ -394,7 +406,7 @@ void FApexSession::RainEffects()
                         const double Layer=Q*(1.-.28*W.Deflation)*(.68+.23*Force);
                         const int SeedId=i*4+w;
                         const FVector P0=WakePoint(u,0.),P1=WakePoint(u,1.),P2=WakePoint(v,1.),P3=WakePoint(v,0.);
-                        Sheets.Sheet(P0,P1,P2,P3,SeedId,u,v,FColor(201,219,235,uint8(241.*Sat(Layer))));
+                        Sheets.Sheet(P0,P1,P2,P3,SeedId,u,v,AfterDark?FColor(144,173,207,uint8(225.*Sat(Layer))):FColor(201,219,235,uint8(241.*Sat(Layer))));
                     }
                 }
                 // Break up the surface in fine parcels released from both sidewalls.
@@ -433,7 +445,7 @@ void FApexSession::RainEffects()
                     const double Height=6+Age*(12+.49*V0)*(.81+.19*FMath::Sin(Tag));
                     const FVector Birth=Patch+Out*(12+Age*(15.+.38*V0))-Along*(Rad*.47+Len)+Up*Height;
                     const double Density=Bias*Q*(1.-Age)*FMath::Min(1.32,10./Count);
-                    Mist.Puff(Birth,R*(10.+21*Age)-Along*(11.+Age*27.),U*(6.5+19*Age),FColor(179,195,212,uint8(99.*Density)));
+                    Mist.Puff(Birth,R*(10.+21*Age)-Along*(11.+Age*27.),U*(6.5+19*Age),AfterDark?FColor(135,155,181,uint8(68.*Density)):FColor(179,195,212,uint8(99.*Density)));
                     // The sheet first fans out from the tyre shoulder. The fine
                     // droplets then leave the trailing quadrant tangentially.
                     if(LastQuality==0||W.Angular<.016||Age>.82||V0<9)continue;
@@ -471,7 +483,7 @@ void FApexSession::RainEffects()
             const double Power0=(.48+.45*BrakeLevel+.35*Rain)*Local;
             for(int k=0;k<(Open?1:2);++k){
                 const FVector Base=P-Fwd*(Open?262.:244.)+Side*(Open?0.:(k?-62.:62.))+Up*3.8;
-                const double Len=(Open?137.:154.)+49*BrakeLevel+V0*.44;
+                const double Len=(Open?137.:154.)+49*BrakeLevel+V0*.44+(AfterDark?83.:0.);
                 // A sampled radiance profile replaces dozens of overlapping triangle fans.
                 // Keep the footprint on the road, aligned to the bank and the emitter.
                 const double Width=(Open?21.:30.)*(1.-.16*Local);

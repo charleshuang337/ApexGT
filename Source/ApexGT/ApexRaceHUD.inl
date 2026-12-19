@@ -111,6 +111,7 @@ void FBoard::DrawWheel(){
     }
 }
 void FBoard::DrawTelemetry(){
+    if(Yes(F,"radio"))return;
     auto& Order=Arr(F,"order");
     if(Order.Num()&&Obj(F,"session")){
         const auto Session=Obj(F,"session");
@@ -363,32 +364,82 @@ void FBoard::DrawStatus(){
         else if(Num(F,"notice")>0)Notice(TEXT("已回到赛道，保留车辆损伤"),White,638);
         else if(Yes(F,"slow")&&Num(F,"distance")<600&&!Yes(Pit,"planned")&&Str(Pit,"weatherChoice").IsEmpty())Notice(TEXT("制动    /    建议  ")+Dig(I(F,"target"))+TEXT(" KM/H"),Red,155,332,22);
     }
-    if(!Str(F,"subtitle").IsEmpty()){
-        const FString Msg=Str(F,"subtitle");
-        const int Width=Msg.Len()>46?958:744;
-        const int Lines=Msg.Len()>88?3:Msg.Len()>46?2:1;
+    if(!Str(F,"spokenLine").IsEmpty()&&(!Yes(F,"radio")||Obj(F,"strategy"))){
+        const FString Msg=Str(F,"spokenLine");
+        const int Width=Msg.Len()>36?958:744;
+        const int Lines=Msg.Len()>81?3:Msg.Len()>36?2:1;
         const double X=800-Width*.5,Y=Lines==3?666:Lines==2?690:712;
         Box(X,Y,Width,Lines*27+27,Fade(Ink,.94));
         Box(X,Y,5,Lines*27+27,Green);
         Label("TR",X+22,Y+24,22,Green,1);
+        int From=0;
         for(int k=0;k<Lines;k++){
-            int Half=(Msg.Len()+Lines-1)/Lines;
-            Label(Lines>1?Msg.Mid(k*Half,Half):Msg,X+74,Y+25+k*27,19,White,0,0,Width-94);
+            int Cut=Msg.Len();
+            if(k+1<Lines){
+                const int Centre=From+(Msg.Len()-From+Lines-k-1)/(Lines-k);
+                Cut=Centre;
+                for(int n=0;n<=10;n++){
+                    const int AtIndex=Centre+(n%2?-(n+1)/2:n/2);
+                    if(AtIndex<=From||AtIndex>=Msg.Len())continue;
+                    const TCHAR Sep=Msg[AtIndex-1];
+                    if(Sep==TEXT('。')||Sep==TEXT('，')||Sep==TEXT('！')){Cut=AtIndex;break;}
+                }
+            }
+            Label(Msg.Mid(From,Cut-From).TrimStartAndEnd(),X+74,Y+25+k*27,19,White,0,0,Width-94);
+            From=Cut;
         }
     }
     if(Yes(F,"radio")){
         const bool Auto=Num(Obj(C,"damage"),"front")>=.25;
         const bool Locked=Stage=="box"||Stage=="waiting"||Stage=="out"||Stage=="lane"||Stage=="exit";
-        const TCHAR* Titles[]={TEXT("车辆损伤"),TEXT("前后车差距"),TEXT("轮胎状态"),TEXT("进站策略"),TEXT("上圈对比"),
-            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼"),TEXT("天气雷达")};
-        const int Count=Obj(F,"tutorial")?5:Obj(F,"radar")?7:6;
-        const double RadioOffset=Count==7?-49.:0.;
-        const double Rx=(Yes(F,"tele")||Arr(F,"order").Num())?615:46;
-        if(Rim()){
-            Box(Rx,426+RadioOffset,250,36,Panel);
-            Label(TEXT("十字键选择   /   A 确认   /   B 返回"),Rx+12,444+RadioOffset,15,Soft,0,0,226);
+        const TCHAR* Titles[]={TEXT("车损与轮胎"),TEXT("差距与圈速"),TEXT("进站策略"),
+            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼"),TEXT("天气预报")};
+        const int Count=S.RadioChoices();
+        const auto Plan=Obj(F,"strategy");
+        const double Rx=46;
+        if(Plan){
+            const auto& Choices=Arr(Plan,"options");
+            const double W=384,Y0=275;
+            Box(Rx,Y0,W,399,Fade(Ink,.96));Box(Rx,Y0,W,3,Blue);
+            Label(TEXT("进站策略"),Rx+16,Y0+32,22,White);
+            Label(Str(Plan,"cause"),Rx+W-15,Y0+32,16,Yes(Plan,"urgent")?Gold:Green,0,1,213);
+            Label(TEXT("进站损失"),Rx+17,Y0+70,16,Muted);
+            Label(FString::Printf(TEXT("%.1f s"),Num(Plan,"loss")),Rx+138,Y0+70,20,White,3,1);
+            Label(TEXT("停车"),Rx+209,Y0+70,16,Muted);
+            Label(FString::Printf(TEXT("%.1f s"),Num(Plan,"work")),Rx+W-17,Y0+70,20,White,3,1);
+            const double Life=Num(Plan,"life",-1.);
+            Label(Life<0.?(Yes(Opt,"wear")?Cn(TEXT("胎耗估计    待采样")):Cn(TEXT("轮胎磨耗关闭"))):FString::Printf(TEXT("预计可用   %.1f 圈"),Life),Rx+17,Y0+103,16,Soft,0,0,174);
+            const bool HasGap=Plan->HasTypedField<EJson::Number>(TEXT("margin"));
+            const double Buffer=Num(Plan,"margin");
+            Label(HasGap?FString::Printf(TEXT("窗口   %+.1f s"),Buffer):Cn(TEXT("窗口   待采样")),Rx+W-17,Y0+103,16,HasGap?(Buffer>=.5?Green:Gold):Muted,0,1,170);
+            Box(Rx+16,Y0+124,W-32,1,Stroke);
+            for(int j=0;j<Choices.Num();j++){
+                const auto Option=At(Choices,j);const auto Code=Dig(j+1);
+                const bool Focus=Rim()&&S.WheelRadio==j;
+                const double X0=Rx+12,Y=Y0+135+j*70.;
+                const bool Over=Hit(X0,Y,W-24,65,Code);
+                Box(X0,Y,W-24,65,Focus?RGB(0x32495d):Over?RGB(0x2b3a4a):RGB(0x182431));
+                if(Focus)Frame(X0,Y,W-24,65,White);
+                Box(X0,Y,4,65,j==0?Green:Fade(White,.19));
+                const auto K=Str(Option,"tyre");
+                const auto Tone=K.IsEmpty()?White:TireColor(K);
+                Label(Str(Option,"title"),X0+15,Y+19,18,Tone,0,0,272);
+                Label((!j?Cn(TEXT("推荐  ·  ")):FString())+Str(Option,"note"),X0+15,Y+45,14,Soft,0,0,281);
+                if(!Rim())Keycap(X0+W-78,Y+32,Code,36);
+                else if(Focus)RimGlyph(X0+W-78,Y+32,"A",32);
+            }
+            const bool Back=Hit(Rx+10,Y0+350,W-20,40,"T");
+            Label(Rim()?TEXT("十字键选择   /   A 采纳   /   B 返回"):TEXT("按数字键采纳    /    Esc 返回，不改预约"),Rx+W*.5,Y0+373,15,Back?White:Soft,0,.5,W-25);
+        }else{
+            const double Offset=753-Count*49.;
+            Box(Rx,Offset-43,277,40,Panel);
+            Label(Rim()?TEXT("十字键选择   /   A 确认   /   B 返回"):TEXT("车队电台    /    数字键提问"),Rx+13,Offset-23,15,Soft,0,0,249);
+            for(int j=0;j<Count;j++){
+                const auto Key=Dig(S.RadioCommand(j));
+                const auto Hint=j==0?Cn(TEXT("1 / 3")):j==1?Cn(TEXT("2 / 5")):Key;
+                Button(Rx,Offset+49*j,277,45,Titles[j],Key,Hint,false,Rim()&&S.WheelRadio==j);
+            }
         }
-        for(int i=0;i<Count;i++)Button(Rx,467+RadioOffset+49*i,250,45,Titles[i],Dig(i+1),Dig(i+1),false,Rim()&&S.WheelRadio==i);
     }
 }
 
@@ -544,7 +595,11 @@ void FBoard::DrawRace(){
         }
         if(!Boxed&&Str(C,"stage")!="waiting"&&Str(C,"stage")!="lane"&&Str(C,"stage")!="out"&&Str(C,"stage")!="exit"){
             Button(918,805,162,48,Next,"V","V");
-            if(!InLane)Button(1088,805,134,48,Yes(Job,"planned")?TEXT("取消"):TEXT("预约"),"B","B",false,Yes(Job,"planned"));
+            if(!InLane){
+                const int PlanLap=I(Job,"strategyLap");
+                const auto Act=PlanLap?Cn(TEXT("取消 L"))+Dig(PlanLap):Yes(Job,"planned")?Cn(TEXT("取消")):Cn(TEXT("预约"));
+                Button(1088,805,134,48,Act,"B","B",false,Yes(Job,"planned")||PlanLap>0);
+            }
         }
         if(Yes(F,"blocked")||FMath::Abs(D(Arr(C,"pose"),3))>.86||Yes(F,"off")&&Num(C,"v")<5)
             Button(681,785,224,53,TEXT("回到赛道"),"X","X");
@@ -562,7 +617,15 @@ void FBoard::DrawRace(){
         Label(Str(Tunes,"title"),299,Bar+23,16,White,0,1,115);
     }
     const auto Sky=Obj(F,"climate"),Radar=Obj(F,"radar");
+    const auto Advice=Obj(F,"weatherTip");
     const bool ShowRadar=Radar&&Yes(F,"radio");
+    auto Guidance=[&](double X0,double Y0,double W){
+        const auto Target=Str(Advice,"next");
+        const auto Name=Target=="inter"?TEXT("半雨胎"):Target=="wet"?TEXT("全雨胎"):TEXT("干胎");
+        const auto Tint=Target=="inter"?Green:Target=="wet"?Blue:White;
+        Label(Yes(Advice,"fit")?TEXT("当前胎合适"):TEXT("当前胎不合适"),X0+16,Y0,15,Yes(Advice,"fit")?Green:Gold,0,0,116);
+        Label(Str(Advice,"when")+TEXT("  ·  ")+Name,X0+W-15,Y0,16,Tint,0,1,203);
+    };
     auto WeatherTime=[](double Seconds){
         if(Seconds<0.)return Cn(TEXT("—"));
         const int Value=FMath::Max(1,FMath::RoundToInt(Seconds));
@@ -578,7 +641,7 @@ void FBoard::DrawRace(){
     const double RoadETA=Drying?Dry:Damp>0?Damp:Deep;
     if(ShowRadar){
         const double X1=1198,Y1=256,W=362;
-        Box(X1,Y1,W,244,Fade(Ink,.95));Box(X1,Y1,5,42,Blue);
+        Box(X1,Y1,W,248,Fade(Ink,.95));Box(X1,Y1,5,42,Blue);
         Label(TEXT("天气雷达"),X1+16,Y1+21,19);
         Label(Str(Sky,"label")+TEXT("   /   ")+Pct(Num(Sky,"rain")),X1+W-15,Y1+21,16,Blue,0,1,194);
         Label(TEXT("雨量"),X1+17,Y1+52,14,Blue);
@@ -605,8 +668,13 @@ void FBoard::DrawRace(){
         Row(158,SkyTitle,AirETA>0?TEXT("约 ")+WeatherTime(AirETA)+TEXT(" 后"):Cn(TEXT("当前趋势")),Blue);
         Row(189,RoadTitle,RoadETA>0?TEXT("约 ")+WeatherTime(RoadETA)+TEXT(" 后"):Pct(Num(Sky,"line")),Green);
         Box(L,Y1+207,PlotW,1,Stroke);
-        Label(TEXT("线外 ")+Pct(Num(Sky,"edge"))+TEXT("   ·   轮下 ")+Pct(Num(Sky,"water")),X1+18,Y1+224,14,Muted);
-        Label(TEXT("从现在起算"),X1+W-15,Y1+224,14,Muted,0,1);
+        if(Advice)Guidance(X1,Y1+226,W);
+    }else if(Advice&&Yes(F,"radio")){
+        const double X1=1198,Y1=265,W=362;
+        Box(X1,Y1,W,90,Fade(Ink,.95));Box(X1,Y1,5,41,Blue);
+        Label(TEXT("天气预报"),X1+17,Y1+21,18);
+        Label(Str(Sky,"label")+TEXT("  ·  赛车线积水 ")+Pct(Num(Sky,"line")),X1+W-15,Y1+21,16,Blue,0,1,222);
+        Box(X1+16,Y1+42,W-32,1,Stroke);Guidance(X1,Y1+65,W);
     }else if(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01){
         const bool Compact=Obj(F,"traction").IsValid()&&!Arr(F,"order").Num();
         const double W=Compact?338:261,X1=1560-W,Y1=Compact?258:I(F,"cam")==1?426:267;
@@ -651,7 +719,7 @@ void FBoard::DrawFinish(){
         Box(Left,797,Wide*Sat(Num(Crash,"elapsed")/4.8),4,Red);
         Label(TEXT("强制退赛    /    ")+Str(Crash,"part")+TEXT("损伤  ")+Pct(Loss),65,43,23,White);
         Label("RETIREMENT",1535,44,25,Red,1,1);
-        Label(TEXT("车队无线电    /    ")+Str(F,"subtitle"),65,848,21,White,0,0,973);
+        Label(TEXT("车队无线电    /    ")+Str(F,"spokenLine"),65,848,21,White,0,0,973);
         Button(1215,821,320,57,TEXT("回溯事故"),"R","R",true);return;
     }
     Gradient(837,Top,217,Tall,Fade(Ink,0),Fade(Ink,.985));

@@ -6,6 +6,7 @@
 
 | 游戏版本 | 版本内容 | 下载 |
 |---|---|---:|
+| v2.4.0 | 座舱视野、天气雷达与进站 | [Win64 · 1157 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip) |
 | v2.3.1 | 满编比赛性能 | [Win64 · 1152 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip) |
 | v2.3.0 | F1 抓地与过弯 | [Win64 · 1152 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip) |
 | v2.2.0 | 教学与限时练习 | [Win64 · 1146 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-Win64.zip) |

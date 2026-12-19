@@ -49,7 +49,7 @@ for(const track of ['spa','sarthe','daytona'])for(const pattern of ['shower','fr
  console.log(track,pattern,seconds,...Object.values(max).map(round),actual.on||0,actual.damp||0,actual.off||0,actual.dry||0);
 }
 mkdirSync('Checks',{recursive:true});
-writeFileSync('Checks/radar-window-240.json',JSON.stringify(results,(_,v)=>typeof v==='number'?round(v):v,2));
+writeFileSync('Checks/radar-window-250.json',JSON.stringify(results,(_,v)=>typeof v==='number'?round(v):v,2));
 assert(results.length===27);
 for(const r of results){
  assert(r.max.sky<.26);

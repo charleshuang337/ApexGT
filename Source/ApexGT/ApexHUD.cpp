@@ -37,7 +37,13 @@ FString HashNum(int Id){return TEXT("#")+Two(Id);}
 FString Cat(const J& V){return Str(V,"category");}
 FString TyreName(const J& Data,const FString& T){return Str(Obj(Obj(Data,"tyres"),T),"name");}
 Col TireColor(const FString& Id){return Id=="wet"?Blue:Id=="inter"?Green:Id=="soft"?Red:Id=="medium"?Gold:White;}
-FString Pattern(const FString& Id){return Id=="front"?TEXT("晴转雨"):Id=="clearing"?TEXT("先雨后晴"):TEXT("阵雨");}
+FString AILevelName(const FString& Key){
+    return Key=="ace"?TEXT("神手"):Key=="pro"?TEXT("专业"):Key=="easy"?TEXT("新手"):TEXT("标准");
+}
+FString TimeOfDayName(const FString& Key){
+    return Key=="night"?TEXT("夜间"):Key=="sunset"?TEXT("黄昏"):Key=="day"?TEXT("白天"):TEXT("自动");
+}
+FString Pattern(const FString& Id){return Id=="random"?TEXT("随机"):Id=="front"?TEXT("晴转雨"):Id=="clearing"?TEXT("先雨后晴"):TEXT("阵雨");}
 FString Weather(const FString& Id){return Id=="dynamic"?TEXT("动态"):Id=="drizzle"?TEXT("小雨"):Id=="rain"?TEXT("雨天"):Id=="overcast"?TEXT("阴天"):TEXT("晴天");}
 FString ClimateName(const J& Opt){return Str(Opt,"weather")=="dynamic"?Pattern(Str(Opt,"pattern")):Weather(Str(Opt,"weather"));}
 FString LapKey(const J& Opt){return Str(Opt,"weather")=="drizzle"?TEXT("/drizzle"):Str(Opt,"weather")=="rain"?TEXT("/rain"):TEXT("");}
@@ -111,7 +117,6 @@ struct FBoard
     bool Rim() const {return S.RimMode();}
     FString WheelCap(const FString& Act,const FString& Normal,bool Focus) const {
         if(!Rim())return Normal;
-        if(Act=="exit")return Menu=="welcome"?"MENU":"B";
         if(Act=="quitCancel")return S.ExitYes?"B":"A";
         if(Act=="quitAccept")return S.ExitYes?"A":"";
         if(Act=="chapters")return "VIEW";
@@ -278,7 +283,7 @@ void FBoard::DrawOptions(){
     if(Rim()){
         Disk({1073,57},4,S.G920.Armed?Green:Gold);
         Label(S.G920.Armed?Cn(TEXT("G920")):Cn(TEXT("松开踏板")),1088,57,17,S.G920.Armed?Green:Gold,3,0,98);
-        Button(1196,31,217,49,TEXT("更多设置"),"rimMenu");
+        Button(1256,31,280,49,TEXT("更多设置"),"rimMenu");
     }else{
         const bool Quiet=Yes(F,"muted");
         auto Tiny=[&](double X,const FString& Act,const FString& Key,const FString& Caption,double W){
@@ -292,13 +297,11 @@ void FBoard::DrawOptions(){
         Tiny(1249,"M","M",Quiet?TEXT("静音"):TEXT("声音"),82);
         Tiny(1334,"F","F",TEXT("全屏"),82);
     }
-    if(State=="ready"&&Menu.IsEmpty()){
-        const bool Over=Hit(1424,31,132,50,"exit");
-        Box(1424,31,132,50,Over?RGB(0xc62a43):RGB(0x271b28,.94f));
-        Frame(1424,31,132,50,Over?White:Fade(Red,.55));
-        Label(TEXT("退出游戏"),1435,56,16,White,0,0,70);
-        if(Rim())RimGlyph(1511,56,"B",32,White,26);
-        else Keycap(1506,56,"ESC",40,White,25);
+    if(!Rim()&&State=="ready"&&Menu.IsEmpty()){
+        const bool Hot=Hit(1417,31,139,50,"rimMenu");
+        Box(1417,31,139,50,Hot?RGB(0x354454):Panel2);
+        Label(TEXT("更多设置"),1426,56,16,White,0,0,72);
+        Keycap(1503,56,"ESC",42,Soft,24);
     }
 }
 void FBoard::DrawReady(){
@@ -416,8 +419,14 @@ void FBoard::DrawReady(){
     else Keycap(288,Y+53,"ENTER",74,White,30);
     Tile(1,408,209,TEXT("选择赛车"),Str(V,"engine"),"J","J");
     Tile(2,627,206,TEXT("选择赛道"),Circuit,"K","K");
-    Tile(3,843,224,TEXT("赛道天气"),(Dyn?Cn(TEXT("动态  ·  ")):FString())+ClimateName(Opt),"Y","weatherMenu");
-    Tile(4,1077,220,TEXT("赛前设置"),Yes(Obj(Opt,"tuning"),"sim")?TEXT("模拟驾驶"):TEXT("经典驾驶"),"G","G");
+    FString Condition=ClimateName(Opt);
+    if(Dyn&&Str(Opt,"pattern")=="random")Condition+=TEXT(" · ")+Str(F,"startWeather");
+    else if(Dyn)Condition=Cn(TEXT("动态 · "))+Condition;
+    if(Str(Opt,"light")!="auto")Condition+=TEXT(" · ")+TimeOfDayName(Str(Opt,"light"));
+    const FString LevelNote=Race?(I(Opt,"opponents")?Cn(TEXT("AI "))+AILevelName(Str(Opt,"level"))+TEXT("  ·  ")+Dig(I(Opt,"opponents"))+TEXT(" 辆"):Cn(TEXT("无 AI 对手"))):
+        Yes(Obj(Opt,"tuning"),"sim")?Cn(TEXT("模拟驾驶")):Cn(TEXT("经典驾驶"));
+    Tile(3,843,224,TEXT("赛道天气"),Condition,"Y","weatherMenu");
+    Tile(4,1077,220,TEXT("赛前设置"),LevelNote,"G","G");
     Tile(5,1307,229,TEXT("比赛模式"),Timed?TEXT("练习赛"):Race?TEXT("正赛"):TEXT("单人计时"),"TAB","mode");
     Box(65,806,1470,1,Stroke);
     for(int j=0;j<3;j++){
@@ -550,15 +559,12 @@ void FApexSession::Interface(UCanvas* Canvas)
     if(UI.State!="finished"&&UI.Menu.IsEmpty())UI.Visor();
     if(WheelPanel){UI.DrawWheelPanel(false);return;}
     if(Yes(Obj(F,"music"),"open")){UI.DrawMusic();return;}
-    if(RimOverlay()){UI.DrawRimMenu();return;}
+    if(RimOverlay()&&!ExitPrompt){UI.DrawRimMenu();return;}
     if(HideUI)return;
     // A clean test image uses the same framing as the interactive studio.
     if(Test.Active&&UI.Menu=="garage"&&Test.Sequence.IsValidIndex(Test.Shot)&&
        Test.Sequence[Test.Shot].StartsWith("studio240_"))return;
     UI.Draw();
-    if(UI.Menu=="welcome"&&UI.State=="ready"){
-        UI.Button(1334,30,219,51,TEXT("退出游戏"),"exit","Q");
-    }
     if(ExitPrompt){
         Buttons.Reset();
         UI.Backdrop(Fade(Ink,.76));

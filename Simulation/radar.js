@@ -1,12 +1,13 @@
 // The forecast reads the same precipitation schedule as the race and starts
 // from measured line water. All times are simulation seconds. It never runs
 // a second race, clears a surface cell or writes a tyre/pit decision.
-import {rainfall,skyLabel,climateRate} from './conditions.js';
+import {rainfall,skyLabel,climateRate,stormTime} from './conditions.js';
 import {clamp} from './track.js';
 
-const schedules=new Map(),projections=new WeakMap();
+const templates=new Map(),draws=new WeakMap(),projections=new WeakMap();
 const wetLine=.12,deepLine=.55,dryLine=.085;
 function events(pattern){
+  const schedules=typeof pattern==='object'?draws:templates;
   if(schedules.has(pattern))return schedules.get(pattern);
   const times={on:-1,off:-1,heavy:-1};
   for(const [key,threshold,rising] of [['on',.015,true],['off',.015,false],['heavy',.68,true]]){
@@ -23,8 +24,8 @@ function events(pattern){
   }
   schedules.set(pattern,times);return times;
 }
-function predict(climate,now,end){
- const {duration,pattern}=climate;
+function predict(climate,now,end,samples=false){
+ const {duration}=climate,pattern=climate.sequence??climate.pattern;
  const clock=events(pattern);
  const on=clock.on*duration,off=clock.off*duration,heavy=clock.heavy*duration;
  const h=.25*climateRate(duration);
@@ -33,6 +34,7 @@ function predict(climate,now,end){
  const flow=climate.lineFlow||1.0,groove=climate.lineGroove??1;
  const span=Math.max(1,Math.min(end-now,Math.max(65,Math.min(300,.35*duration))));
  const plot=[];
+ const water=samples?[climate.line]:null;
  let w=climate.line,damp=-1,deep=-1,dry=-1;
  let wetted=w>dryLine;
  let t=now;
@@ -55,10 +57,30 @@ function predict(climate,now,end){
     while(i<25&&now+span*i/24<=next+.00001){
       plot[i][1]=clamp(w+(v-w)*(now+span*i/24-t)/dt);i++;
     }
+    if(water)water.push(v);
     w=v;t=next;
     if(i>=25&&t>duration&&v<=dryLine)break;
  }
- return {pattern,duration,on,off,heavy,damp,deep,dry,span,plot,at:now,original:climate.line,limit:end};
+ return {pattern,duration,on,off,heavy,damp,deep,dry,span,plot,water,step:step*.25,at:now,original:climate.line,limit:end};
+}
+
+// Project the same 4 Hz line-water recurrence used in the radar. The
+// cached array is bounded independently of lap count and belongs to the
+// climate instance, so rewinding never retains a forecast from the future.
+export function waterOutlook(c,now){
+ if(!c.dynamic)return ()=>c.line;
+ let p=projections.get(c);
+ const interval=clamp(c.duration/280,.75,6);
+ if(!p||p.pattern!==(c.sequence??c.pattern)||p.duration!==c.duration||now<p.at||now-p.at>=interval||
+    Math.abs(p.original-c.line)>.028||p.dry>0&&p.dry<=now&&c.line>dryLine){
+    p=predict(c,now,Math.max(c.duration,now+150),true);
+    projections.set(c,p);
+ }
+ return seconds=>{
+   const k=Math.min(p.water.length-1,Math.max(0,now+seconds-p.at)/p.step);
+   const i=Math.floor(k);
+   return p.water[i]+(k-i)*((p.water[i+1]??p.water[i])-p.water[i]);
+ };
 }
 
 export function radarView(race){
@@ -66,12 +88,8 @@ export function radarView(race){
  if(!c?.dynamic||race.demo)return null;
  const now=race.time;
  const end=race.practice?race.sessionTime:Math.max(c.duration,now+150);
- let p=projections.get(c);
- const interval=clamp(c.duration/280,.75,6);
- if(!p||p.pattern!==c.pattern||p.duration!==c.duration||now<p.at||now-p.at>=interval||
-    Math.abs(p.original-c.line)>.028||p.dry>0&&p.dry<=now&&c.line>dryLine){
-    p=predict(c,now,end);projections.set(c,p);
- }
+ waterOutlook(c,now);
+ const p=projections.get(c);
  const left=t=>t>now&&t<=end?t-now:-1;
  const raining=c.rain>.015;
  const on=raining?-1:left(p.on),off=left(p.off),heavy=c.rain>.68?-1:left(p.heavy);
@@ -92,7 +110,12 @@ function duration(sec){
  return [(m?m+' 分钟':'')+(s?(m?' ':'')+s+' 秒':''),[...(m?[m,'practiceMin']:[]),...(s?[s,'wxSec']:[])]];
 }
 export function radarCall(race,view=radarView(race)){
- if(!view)return ['天气固定，本场不会切换。',['wxFixed']];
+ if(!view){
+   const fixed={clear:['本场晴天，赛道干燥。','wxSun'],overcast:['本场阴天，赛道干燥。','wxCloud'],
+    drizzle:['小雨持续，路面有浅水。','wxLight'],rain:['大雨持续，路面有深水。','wxPour']};
+   const [line,voice]=fixed[race.options.weather]??['天气固定，本场不会切换。','wxFixed'];
+   return [line,[voice]];
+ }
  const q=view,words=[];
  let line='';
  const add=(str,id)=>{line+=str;words.push(id)};
@@ -154,7 +177,7 @@ export function radarAuto(race){
 const drying=new WeakMap();
 export function dryByService(climate,time,seconds){
  if(!climate.dynamic||climate.pattern==='front'||climate.rain>.19||climate.line>.59)return false;
- if(time<climate.duration*(climate.pattern==='clearing'?.13:.46))return false;
+ if(stormTime(climate.sequence??climate.pattern,time/climate.duration)<(climate.pattern==='clearing'?.13:.46))return false;
  if(climate.line<=dryLine)return true;
  let q=drying.get(climate);
  if(!q||time<q.at||time-q.at>=1||Math.abs(climate.line-q.original)>.027){

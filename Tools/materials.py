@@ -157,7 +157,7 @@ def graph(kind):
         shadow=mul(cloudy,node('VectorParameter',-730,-920,parameter_name='Haze',default_value=ue.LinearColor(.54,.59,.66,1)),-516,-696)
         clouds=scalar('Cloud',0,-447,-476)
         radiance=hlsl('sky-radiance',{'ViewToEye':direction,'CloudMap':mix(sky,shadow,clouds,-164,-447),
-            'Dusk':scalar('Dusk',0,-383,723),'Overcast':clouds,'RaceSeconds':scalar('SkySeconds',0.,-265,1059),
+            'NightLevel':scalar('NightLevel',0,-383,867),'Dusk':scalar('Dusk',0,-383,723),'Overcast':clouds,'RaceSeconds':scalar('SkySeconds',0.,-265,1059),
             'RainLevel':scalar('RainLevel',0.,-539,1390),'SunVector':vector('SunVector',[.54,-.62,.56,1],-690,942)},274,-160)
         end(radiance,'EMISSIVE_COLOR')
     else:

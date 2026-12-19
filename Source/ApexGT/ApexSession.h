@@ -138,6 +138,7 @@ struct FRig
     UMaterialInstanceDynamic* People=nullptr;
     int Count=0;
     FVector Eye=FVector::ZeroVector;
+    double HalfLength=226.;
     int Number=0;
     struct FWheel
     {
@@ -212,7 +213,8 @@ struct FRunCheck
     bool Active=false,Done=false,QuitAccepted=false;
     bool ProfileFrame=false,SkipFogSprites=false,SkipGlints=false,SkipRain=false,SkipRainFX=false,SkipTrail=false;
     bool SkipFloods=false,SkipRoadWater=false,NoRoadReflections=false;
-    double FrameSim=0,FrameScene=0,FrameWater=0;
+    double FrameSim=0,FrameScene=0,FrameWater=0,FrameMix=0;
+    int SoakLap=0,SoakWorking=0,SoakPrivate=0,SoakAvailable=0;
     FString Name,Output,Report;
     int Shot=0,Hold=0,Frames=0,Wait=0,MovieFrames=0;
     double Start=0,Time=0,StepSeconds=0,PhotoTime=0,PhotoFov=0;
@@ -319,7 +321,16 @@ struct FApexSession
     void ServicePeople(Apex::FRig& Rig,const Apex::J& Pit,bool Open);
     AActor* Studio=nullptr;
     TArray<USceneComponent*> StudioLights;
-    struct FLamp { double S;FVector Position;FRotator Aim; };
+    struct FLamp {
+        double S;FVector Position;FRotator Aim;bool Pit=false;double Throw=0.;
+    };
+    Apex::FRig NightGrid;
+    TArray<FLamp> NightSources;
+    TArray<USpotLightComponent*> NightSpots,CarBeams;
+    bool NightWasOn=false;
+    void NightLighting(bool Enabled);
+    int RadioCommand(int Index) const;
+    int RadioChoices() const;
     TArray<FLamp> Masts;
     TArray<USpotLightComponent*> Floods;
     void LightCircuit();

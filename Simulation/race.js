@@ -6,9 +6,9 @@ import {primeWater,carryWater} from './water-film.js';
 import {locateWheels,advanceCasing,coastWheel} from './ground.js';
 import {actuate} from '../Tools/wing.mjs';import {engineDisplay} from '../Tools/dynamics.mjs';
 import {LEN,route,mod,frame,clamp,lerp,splits,nextTurn,corners,circuit,circuits,onCircuit,useCircuit,halfRoad} from './track.js';
-import {waterAt,patterns,createClimate,advanceClimate,applyClimate,startsWet,recommendedWet} from './conditions.js';
+import {waterAt,patterns,createClimate,advanceClimate,applyClimate,lights} from './conditions.js';
 import {chassis,hit,frontEfficiency,advanceVehicle,pursuit,LIMIT,tyres,damageLevel,AERO,tyreGrip,weatherNames,roadGrip,paceBand,paceGrip,waterGrip,rainTyre} from './physics.js';
-import {pitEntry,pitCommit,pitState,service,approachPit,pitSteeringMargin,forecastStop,weatherStop,strategyTyre} from './pit.js';
+import {pitEntry,pitCommit,pitState,service,approachPit,pitSteeringMargin,forecastStop,weatherStop,strategyTyre,weatherWindow,tyreFamily} from './pit.js';
 import {Flashback} from './flashback.js';
 import {qualifyingLine,planForModel,guideScale,offset} from './sprint.js';
 import {CUTSCENE,retireIfNeeded,runOut} from './retirement.js';
@@ -30,7 +30,7 @@ export function optionsFor(raw={}){
   const o={...defaults,...raw};
   if(o.weather==='drizzle'&&!Object.hasOwn(tyres,raw.compound))o.compound='inter';
   const int=(n,min,max,fallback)=>Number.isInteger(n)?clamp(n,min,max):fallback;
-  return {...selection(raw),pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
+  return {...selection(raw),light:lights.includes(o.light)?o.light:'auto',pattern:Object.hasOwn(patterns,o.pattern)?o.pattern:'shower',weather:Object.hasOwn(weatherNames,o.weather)?o.weather:'clear',line:['all','corners','off'].includes(o.line)?o.line:'off',track:Object.hasOwn(circuits,o.track)?o.track:'spa',manual:o.manual!==false,level:Object.hasOwn(levels,o.level)?o.level:'normal',
     compound:Object.hasOwn(tyres,o.compound)?o.compound:'medium',
     minutes:practiceMinutes.includes(o.minutes)?o.minutes:15,laps:int(o.laps,1,20,3),opponents:int(o.opponents,0,grid.length,5),
     wear:o.wear!==false,tow:o.tow!==false,dirty:o.dirty!==false,damage:o.damage!==false};
@@ -163,7 +163,7 @@ export function recordCrossing(c,before,time,dt,shortStart){
 }
 export class Race {
   constructor(mode='race',options={}){this.reset(mode,options)}
-  reset(mode=this.mode,options=this.options){
+  reset(mode=this.mode,options=this.options,draw=null){
     this.mode=mode;
     this.options=optionsFor(options);
     useCircuit(this.options.track);
@@ -177,9 +177,13 @@ export class Race {
     this.startOffset=mode==='race'&&circuit.id==='sarthe'?144.1:0;
     const duration=!this.practice&&this.options.weather==='dynamic'?planForModel(spec(this.options)).time*(this.length/LEN)*
       (this.demo?1:({easy:1.55,normal:1.31,pro:1.17,ace:1.07})[this.options.level]):0;
-    this.climate=createClimate(this.options,this.practice?this.sessionTime:duration);
+    this.climate=createClimate(this.options,this.practice?this.sessionTime:duration,draw);
+    this.climate.sessionSeconds=this.sessionTime;
+    this.climate.nominalLap=this.practice?this.stintPace:duration?duration/(this.length/LEN):0;
+    const startTyre=this.climate.startTyre,wetGrid=startTyre!=='medium';
+    if(!draw&&this.climate.sequence&&options.compound==null)this.options.compound=startTyre;
     this.cars=roster(this.options,mode==='race'?this.options.opponents+1:1).map((entry,id)=>{
-      const chosen=id?(startsWet(this.options)?recommendedWet(this.options):['medium','hard','medium','soft'][id%4]):this.options.compound;
+      const chosen=id?(wetGrid?startTyre:['medium','hard','medium','soft'][id%4]):this.options.compound;
       const car=newCar(id,this.demo&&this.options.weather==='drizzle'?'inter':chosen,entry);
       car.weather=this.options.weather;
       applyClimate(car,this.climate);primeWater(car);
@@ -192,7 +196,7 @@ export class Race {
     this.me=this.cars[0];
     if(this.demo){
       if(this.star){
-        this.me.compound=startsWet(this.options)?recommendedWet(this.options):'soft';this.me.wearEnabled=false;
+        this.me.compound=wetGrid?startTyre:'soft';this.me.wearEnabled=false;
         this.solution=starPlan(spec(this.me),this.me.weather);followStar(this.me,0);
       }else this.me.v=planForModel(spec(this.me),paceBand(this.me)).speeds[0];
       engine(this.me,1);
@@ -219,7 +223,7 @@ export class Race {
   seekTurn(id){
     if(!this.demo||!corners[id-1])return;
     const paused=this.state==='paused',target=Math.max(0,corners[id-1][0]-(id<=4?202:260));
-    this.reset(this.mode);this.start();
+    this.reset(this.mode,this.options,this.climate.sequence);this.start();
     // Simulate to the requested approach to preserve speed, energy, and tyre history.
     while(this.me.s<target&&this.state==='running'&&this.time<490)this.step({gas:0,steer:0,brake:0});
     if(paused)this.pause();
@@ -234,8 +238,20 @@ export class Race {
   }
   togglePit(){
     if(this.demo||this.me.pit.stage||this.me.retired||this.state==='finished')return;
-    this.me.pit.planned=!this.me.pit.planned;
-    if(!this.me.pit.planned){
+    const p=this.me.pit;
+    p.planned=!(p.planned||p.strategyLap);
+    p.strategyLap=0;p.activated=false;p.followLap=0;p.followTyre='';
+    if(p.planned){
+      p.cancelled=-1;
+      if(!p.chosen){
+        const proposed=weatherWindow(this.me,this.climate,this.time,this.strategyLength);
+        if(proposed.laps===0&&proposed.next!==tyreFamily(this.me.compound))
+          p.next=proposed.next==='dry'?(this.strategyLength-this.me.s>3*LEN?'hard':'medium'):proposed.next;
+      }
+    }else{
+      // Clear a tyre attached to a cancelled strategy, but leave a driver's
+      // explicit V/D-pad selection intact.
+      if(p.planChoice){p.next=this.me.compound;p.chosen=false;p.planChoice=false}
       if(!this.me.pit.gateHold)this.me.pit.queue=false;
       this.me.pit.wingRequested=false;
       this.me.pit.cancelled=Math.floor(this.me.s/LEN);
@@ -244,7 +260,7 @@ export class Race {
   cycleTyre(){
     if(this.me.pit.stage==='box'||this.me.retired||this.state==='finished')return;
     const list=Object.keys(tyres);
-    this.me.pit.chosen=true;
+    this.me.pit.chosen=true;this.me.pit.planChoice=false;
     this.me.pit.next=list[(list.indexOf(this.me.pit.next)+1)%list.length];
   }
   start(){
@@ -354,6 +370,9 @@ export class Race {
       if(!this.demo)thermalStep(car,dt);
       retireIfNeeded(car,this.time);
       if(car.retired){runOut(car,dt);continue}
+      if(!car.id&&car.pit.strategyLap&&!car.pit.stage&&1+Math.floor(car.s/LEN)>=car.pit.strategyLap){
+        car.pit.planned=true;car.pit.strategyLap=0;car.pit.activated=true;
+      }
       if(!this.demo&&(this.climate.dynamic||car.water||rainTyre(car.compound)))
         weatherStop(car,this.climate,this.time,this.strategyLength);
       const before=car.s;
@@ -380,7 +399,7 @@ export class Race {
         if(!car.id&&impact){this.impact=impact;this.lastHit=this.time}
         if(impact)retireIfNeeded(car,this.time);
         if(car.retired)continue;
-        if(!car.id&&!this.demo)forecastStop(car,this.strategyLength,this.startOffset);
+        if(!car.id&&!this.demo)forecastStop(car,this.strategyLength,this.startOffset,this.climate,this.time);
         if(mod(car.s)>=pitCommit&&mod(before)<pitEntry&&car.s>before){
           if(car.id&&mod(before)<pitCommit&&car.s<this.length-LEN){
             const wear=Math.max(...car.wheels.map(t=>t.wear));

@@ -3,7 +3,7 @@ import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,p
 import {wheelHubs} from './ground.js';
 import {spec} from './vehicles.js';
 import {rainfall} from './conditions.js';
-import {dryByService} from './radar.js';
+import {dryByService,waterOutlook} from './radar.js';
 import {chassis,damageLevel,rainTyre} from './physics.js';
 
 export {pitLane,pitExit,mergeStart};
@@ -15,7 +15,7 @@ const shiftLength=10.4,stallSnap=.012,headway=7.45,launch=8.4,turnSpeed=8.6;
 const boxBrake=9.5,entryBrake=29;
 const parked=car=>car.pit.stage==='box'||car.pit.stage==='waiting';
 export function pitState(compound){
-  return {planned:false,wingRequested:false,unscheduled:false,gateHold:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
+  return {planned:false,strategyLap:0,wingRequested:false,unscheduled:false,gateHold:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
 }
 // Hysteresis keeps one shower near a crossover from producing alternate calls.
 export function strategyTyre(c,climate,time,length){
@@ -27,7 +27,7 @@ export function strategyTyre(c,climate,time,length){
      if(dryByService(climate,time,lead))return dryChoice;
   }
   const bias=c.id?((c.id%5)-2)*.017:0;
-  const ahead=climate.dynamic?rainfall(climate.pattern,(time+Math.min(36,climate.duration*.085))/climate.duration):climate.rain;
+  const ahead=climate.dynamic?rainfall(climate.sequence??climate.pattern,(time+Math.min(36,climate.duration*.085))/climate.duration):climate.rain;
   const trend=clamp(ahead-climate.rain,-.5,.5);
   const water=climate.line*.71+climate.mean*.29+trend*.19+bias;
   // Do not fit intermediates immediately before a sustained downpour.
@@ -36,10 +36,77 @@ export function strategyTyre(c,climate,time,length){
   if(water>=(rainTyre(c.compound)?.15:.235))return 'inter';
   return dryChoice;
 }
+// Time a weather stop against the next *reachable* pit entry. Estimate
+// each fitting on the racing line, not the instant rain hits the visor.
+export const tyreFamily=key=>rainTyre(key)?key:'dry';
+function needed(water,current){
+  if(water>=(current==='wet'?.49:.61))return 'wet';
+  if(water>=(rainTyre(current)?.15:.235))return 'inter';
+  return 'dry';
+}
+export function weatherWindow(c,climate,time,length){
+  const remaining=climate.sessionSeconds?Math.max(0,climate.sessionSeconds-time):Infinity;
+  const lap=Math.max(0,Math.floor(c.s/LEN)),pos=Math.max(0,c.s)-lap*LEN;
+  const current=tyreFamily(c.compound);
+  const now=needed(.85*climate.line+.15*climate.mean,current);
+  const nominal=climate.nominalLap||120;
+  const pace=c.lastLap>nominal*.58&&c.lastLap<nominal*1.75?c.lastLap:nominal;
+  const gate=pitCommit-pos;
+  // A confirmed stop already owns the approach. Do not move its
+  // fitting to the next lap when it reaches the final decision metres.
+  const missed=gate<=0||!c.pit.planned&&gate<=Math.max(45,c.v*.9);
+  const service=Math.max(3,(laneMetres(-circuit.stall)-laneMetres(-circuit.commit))/pitLimit+1.5);
+  const atPit=c.pit.stage;
+  const state={current,now,next:now,laps:null,missed:false,lap:lap+1};
+  if(atPit&&atPit!=='entry'&&atPit!=='approach'&&atPit!=='in')return {...state,reason:'locked'};
+  const forecast=waterOutlook(climate,time);
+  const choose=seconds=>{
+    const soon=Math.min(25,.22*pace,Math.max(0,remaining-seconds));
+    const after=.57*forecast(seconds)+.43*forecast(seconds+soon);
+    return needed(after,current);
+  };
+  if(atPit){
+    const eta=Math.max(0,laneMetres(-circuit.stall)-laneMetres(mod(c.s)-LEN))/pitLimit;
+    return {...state,next:choose(eta),reason:'service',laps:0};
+  }
+  const left=Number.isFinite(remaining)?Math.min(99,Math.ceil(remaining/pace)):Math.ceil(length/LEN)-lap-1;
+  let possible=false;
+  const first=missed?1:0;
+  for(let n=first;n<left;n++){
+    const metres=gate+n*LEN;
+    const eta=metres/LEN*pace;
+    const entry=metres<650&&c.v>15?.55*eta+.45*metres/c.v:eta;
+    const fit=entry+service;
+    if(fit+4>=remaining)break;
+    possible=true;
+    const target=choose(fit);
+    // A booked repair takes priority. Do not suggest skipping a necessary
+    // stop even when the current tyre type will remain appropriate.
+    if(n===first&&c.pit.planned)return {...state,next:target,laps:n,missed,reason:'booked'};
+    if(target!==current)return {...state,next:target,laps:n,missed:missed&&n===1,reason:'change'};
+    if(!climate.dynamic)break;
+  }
+  if(!possible)return {...state,reason:'finish'};
+  return {...state,next:current,reason:'keep'};
+}
+
 export function weatherStop(c,climate,time,length){
   const p=c.pit,lap=Math.floor(c.s/LEN);
   if(p.stage||c.finish||c.retired||time<2)return;
-  const next=strategyTyre(c,climate,time,length);
+  let next=strategyTyre(c,climate,time,length);
+  if(!c.id&&climate.dynamic){
+    // Avoid suggesting one compound in the radio and selecting a different
+    // one at the pit entry. Revisit at 2 Hz and after a lap or rewind.
+    if(!p.wxCheck||time<p.wxCheck||time-p.wxCheck>=.5||p.wxLap!==lap){
+      const plan=weatherWindow(c,climate,time,length);
+      p.wxCheck=time;p.wxLap=lap;
+      p.wxTarget=plan.laps===0?plan.next:null;
+    }
+    const live=tyreFamily(next)!==tyreFamily(c.compound);
+    const near=pitCommit-mod(c.s)<Math.max(1050,c.v*23);
+    if(p.wxTarget&&(live||near))next=p.wxTarget==='dry'?(length-c.s>3*LEN?'hard':'medium'):p.wxTarget;
+    else next=c.compound;
+  }
   const changed=next!==c.compound&&(rainTyre(next)||rainTyre(c.compound));
   const eligible=changed&&lap>=0&&(lap+1)*LEN<length&&mod(c.s)<pitCommit;
   const proposal=eligible?next:null;
@@ -47,7 +114,7 @@ export function weatherStop(c,climate,time,length){
     p.proposal=proposal;p.since=time;
   }
   if(!proposal){
-    if(p.weatherChoice&&!p.chosen)p.next=p.planned?next:c.compound;
+    if(p.weatherChoice&&!p.chosen&&!p.planned)p.next=c.compound;
     p.weatherChoice=null;
     return;
   }
@@ -63,8 +130,36 @@ export function weatherStop(c,climate,time,length){
     p.weatherLap=lap;p.adviceId++;
   }
 }
+export function stintTyre(family,remaining){
+  // A single lap at Le Mans is almost two laps at Spa. Do not put
+  // the same short-stint soft back on after its wear forecast failed.
+  if(family!=='dry')return family;
+  const metres=remaining*LEN;
+  return metres>21500?'hard':metres>7500?'medium':'soft';
+}
+// A future selection belongs to its lap. A puncture, an extra front wing,
+// or driving straight into the lane should not put rain tyres on dry asphalt.
+function holdFuture(c){
+  const p=c.pit,lap=1+Math.floor(c.s/LEN);
+  if(!(p.strategyLap>lap))return;
+  p.followLap=p.strategyLap;p.followTyre=p.next;
+  p.strategyLap=0;p.chosen=false;p.planChoice=false;
+  p.next=p.weatherChoice||stintTyre(tyreFamily(c.compound),p.followLap-lap);
+}
+export function bookService(c,climate,time,length){
+  const p=c.pit;
+  holdFuture(c);
+  if(!p.chosen&&climate){
+    const q=weatherWindow(c,climate,time,length);
+    const family=q.laps===0?q.next:q.current;
+    const left=Math.ceil((length-c.s)/LEN)-1;
+    const span=Math.min(left,p.followLap?p.followLap-q.lap:Infinity,q.laps>0?q.laps:Infinity);
+    p.next=stintTyre(family,span);
+  }
+  p.planned=true;
+}
 // Extrapolate each fitted tyre to the next finish line, reserving 5% for traffic.
-export function forecastStop(c,length,startOffset=0){
+export function forecastStop(c,length,startOffset=0,climate=null,time=0){
   const pit=c.pit,pos=mod(c.s),lap=Math.floor(c.s/LEN);
   if(!c.wearEnabled||pit.stage||pit.planned||pit.advised===lap||pit.cancelled===lap||
     (lap+1)*LEN>=length||pos<pitCommit-Math.min(1280,LEN*.18)||pos>=pitCommit-75)return;
@@ -75,8 +170,8 @@ export function forecastStop(c,length,startOffset=0){
   const peak=Math.max(...projected);
   if(peak<.95)return;
   pit.advised=lap;pit.riskWheel=projected.indexOf(peak);
-  pit.planned=true;
-  if(!pit.chosen)pit.next=pit.weatherChoice||(rainTyre(c.compound)?c.compound:length-(lap+1)*LEN>2*LEN||c.compound!=='soft'||peak>1.55?'hard':'medium');
+  bookService(c,climate,time,length);
+  if(!climate&&!pit.chosen&&!pit.followLap)pit.next=pit.weatherChoice||(rainTyre(c.compound)?c.compound:length-(lap+1)*LEN>2*LEN||c.compound!=='soft'||peak>1.55?'hard':'medium');
 }
 const ease=t=>t*t*(3-2*t);
 const gap=(a,b)=>mod(b.s-a.s+LEN*.5)-LEN*.5;
@@ -143,7 +238,8 @@ export function enterPit(c,time=0,direct=false){
   const pit=c.pit;
   const lap=Math.floor(c.s/LEN)*LEN;
   const join=direct?mouths[circuit.id].span:0,late=direct&&!pit.planned;
-  Object.assign(pit,{stage:'entry',start:c.s,from:c.x,stop:lap+stall(c.id),
+  if(!c.id)holdFuture(c);
+  Object.assign(pit,{stage:'entry',strategyLap:0,activated:false,start:c.s,from:c.x,stop:lap+stall(c.id),
     planned:false,queue:false,afterBox:0,previousCompound:c.compound,arrival:time,arrivalS:c.s,join,entryYaw:c.yaw,
     unscheduled:late,delay:late?crewDelay(c,time):0,phase:'',replacingWing:false,duration:0,remain:0});
   // Take ownership of the visual steering axis at the actual gate.
@@ -320,8 +416,14 @@ export function service(c,dt,cars=[c]){
       c.compound=pit.next;
       if(pit.replacingWing)c.damage.front=0;
       if(pit.cooling)fixCooling(c);
-      pit.fitAt=c.s;pit.chosen=false;pit.weatherChoice=null;pit.proposal=null;
+      pit.fitAt=c.s;pit.chosen=false;pit.planChoice=false;pit.weatherChoice=null;pit.proposal=null;
       pit.count++;pit.stage='waiting';pit.phase='';pit.wingRequested=false;
+      if(pit.followLap){
+        if(pit.followLap>1+Math.floor(c.s/LEN)){
+           pit.strategyLap=pit.followLap;pit.next=pit.followTyre;pit.chosen=true;pit.planChoice=true;
+        }
+        pit.followLap=0;pit.followTyre='';
+      }
     }
     return;
   }

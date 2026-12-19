@@ -3,7 +3,7 @@ import {paceBand} from './physics.js';
 import {pitCommit,stopDuration} from './pit.js';
 import stops from './pit-loss.json' with {type:'json'};
 
-// A player's passage times, including sector transitions and previous laps.
+// Passage times of the player and the car ahead, including sector transitions.
 // The ring travels with the car in flashbacks. Speed at the current corner is
 // never used to convert a kilometre-long time gap.
 const count=321;
@@ -28,6 +28,19 @@ function gapAt(h,s,now){
  // a huge lead simply because the clock kept ticking.
  return 0;
 }
+// Only use a real crossing. Calls made just after a pass, a grid start or
+// the return from a pit stop can fall back to distance until samples exist.
+export function liveGap(race,other){
+ const m=race.me;
+ const front=other.s>m.s?other:m;
+ const h=front.passage;
+ if(!h||h.stamp>race.time||race.time-h.stamp>.55||front.pit.stage||other.pit.stage||m.pit.stage)return 0;
+ const s=front===m?other.s:m.s;
+ if(s>=front.s)return 0;
+ const at=h.marks[h.i*2];
+ if(s>=at&&front.s>at)return (race.time-h.stamp)*(front.s-s)/(front.s-at);
+ return gapAt(h,s,race.time);
+}
 function duration(ms){
  const s=Math.floor(ms/1000),fraction=(ms%1000).toString().padStart(3,'0');
  const digits=s>=100?[...String(s)]:[s];
@@ -46,17 +59,32 @@ function rivals(race){
  }
  return [ahead,behind];
 }
+export function stopLoss(m){
+ const ref=stops[circuit.id+'/'+m.vehicle];
+ return (ref[paceBand(m)]??ref[1])+stopDuration(m)-2.6;
+}
 export function updateTiming(race){
  const m=race.me;
  if(race.state!=='running'||race.demo||m.retired||race.cars.length<=1||race.history.active)return null;
  const h=passage(m,race.time);
  const [ahead,behind]=rivals(race);
+ // Record only our current target. Never interpolate over time spent in a
+ // different position, and bound flashback data even in a large field.
+ if(ahead){
+   if(ahead.passage&&race.time-ahead.passage.stamp>.55)ahead.passage=null;
+   passage(ahead,race.time);
+ }
+ if(m.director?.target!==ahead?.id){
+   const old=race.cars[m.director?.target];
+   if(old&&old!==m&&old!==ahead)old.passage=null;
+ }
  const book=m.director??={front:-1,rear:-1,closed:true};
+ book.target=ahead?.id;
  if(m.pit.stage||m.pit.count!==book.stint){
    book.stint=m.pit.count;book.closed=true;book.pending=false;
  }
  const eligible=!!behind&&!behind.pit.stage&&!m.pit.stage&&race.lap<race.options.laps&&mod(m.s)<pitCommit;
- const loss=(stops[circuit.id+'/'+m.vehicle][paceBand(m)]??stops[circuit.id+'/'+m.vehicle][1])+stopDuration(m)-2.6;
+ const loss=stopLoss(m);
  if(book.at!==h.stamp||book.rival!==behind?.id){
    book.at=h.stamp;book.rival=behind?.id;
    book.gap=behind?gapAt(h,behind.s,race.time):0;

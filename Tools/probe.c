@@ -39,6 +39,18 @@ int main(int argc, char** argv){
         printf("%s %.1f ms\n%s\n",argv[i],1000.*(clock()-before)/CLOCKS_PER_SEC,out);fflush(stdout);
         free(src);if(!ok)return 1;
     }
+    // Read the VM-owned line once, then verify that truncated and oversize
+    // requests leave the untouched tail intact. Only the transport test
+    // explicitly supplies a fixture marker.
+    for(int i=2;i<argc;i++)if(strstr(argv[i],"guide-buffer.js")){
+        double samples[52*13+1];
+        samples[52*13]=872165.;
+        if(!drive_read_guide(vm,samples,52*13,52*13)||
+            drive_read_guide(vm,samples,52*13,52*13+13)||
+            drive_read_guide(vm,samples,52*13,12)||
+            drive_read_guide(vm,samples,52*13-1,13)||
+            drive_read_guide(vm,samples,52*13,-1)||samples[52*13]!=872165.)return 4;
+    }
     drive_destroy(vm);
     return 0;
 }

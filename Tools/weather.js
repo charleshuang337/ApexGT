@@ -3,10 +3,10 @@
  function check(ok,label){if(!ok)throw Error(label)}
  const frame=(cmd=[],dt=0,rewind=false)=>JSON.parse(apexFrame(JSON.stringify({actions:cmd,dt,rewind})));
  apex.init();
- const a=frame(['G','option:10:-1','option:11:-1','confirm']);
+ const a=frame(['G','option:10:-1','option:11:-1','option:11:-1','confirm']);
  check(a.profile.options.weather==='dynamic'&&a.options.pattern==='clearing','timeline not saved');
  check(a.options.compound==='wet','rain start needs wet tyres by default');
- const b=frame(['G','option:11:1','confirm']);
+ const b=frame(['G','option:11:1','option:11:1','confirm']);
  check(b.options.compound==='medium','dry start must clear wets');
  frame(['O']);
  const start=frame().climate;

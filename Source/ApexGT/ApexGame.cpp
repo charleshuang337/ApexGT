@@ -243,9 +243,9 @@ bool FApexSession::RimMode() const
 }
 bool FApexSession::RimOverlay() const
 {
-    if(!RimMode()||Photo.Active||WheelPanel||Yes(Obj(F,"music"),"open")||!Str(F,"ui").IsEmpty())return false;
+    if(Photo.Active||WheelPanel||Yes(Obj(F,"music"),"open")||!Str(F,"ui").IsEmpty())return false;
     return (WheelMenu&&Str(F,"state")=="ready")||
-        (Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill"));
+        (RimMode()&&Str(F,"state")=="paused"&&!Yes(F,"demo")&&!Obj(F,"moment")&&!Obj(F,"drill"));
 }
 TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
 {
@@ -280,7 +280,7 @@ void FApexSession::SelectRimCommand(int Index)
     if(!List.IsValidIndex(Index))return;
     const auto Key=List[Index].Action;
     const bool Paused=Str(F,"state")=="paused";
-    if(Key=="exit"){WheelMenu=false;WheelChoice=0;Dispatch("exit");return;}
+    if(Key=="exit"){WheelChoice=Index;Dispatch("exit");return;}
     if(Key=="resume"){
         WheelMenu=false;WheelChoice=0;if(Paused)Pending.Add("P");
     }else if(Key=="dock"){
@@ -303,23 +303,29 @@ void FApexSession::Dispatch(const FString& Key)
             const bool Confirm=Key=="quitAccept"||(Key=="Enter"&&ExitYes);
             ExitPrompt=false;ExitYes=false;ReleaseThrottle=true;
             if(Confirm){
+                WheelMenu=false;WheelChoice=0;
                 if(Test.Active)Test.QuitAccepted=true;
                 else UKismetSystemLibrary::QuitGame(PC,PC,EQuitPreference::Quit,false);
             }
         }
         return;
     }
-    if(!Photo.Active&&!WheelPanel&&!WheelMenu&&!Yes(Obj(F,"music"),"open")&&
-       Str(F,"state")=="ready"&&(Str(F,"ui").IsEmpty()||Str(F,"ui")=="welcome")&&
-       (Key=="exit"||Key=="Q"||(Key=="Escape"&&Str(F,"ui").IsEmpty()))){
-        ExitPrompt=true;ExitYes=false;ReleaseThrottle=true;HideUI=false;
+    // Exit belongs exclusively to the lobby's More Settings menu.
+    const bool AtGrid=Str(F,"state")=="ready"&&Str(F,"ui").IsEmpty()&&
+        !Photo.Active&&!WheelPanel&&!Yes(Obj(F,"music"),"open");
+    if(Key=="exit"){
+        if(AtGrid&&WheelMenu){ExitPrompt=true;ExitYes=false;ReleaseThrottle=true;HideUI=false;}
+        return;
+    }
+    if(AtGrid&&(Key=="rimMenu"||Key=="P"||(!WheelMenu&&Key=="Escape"))){
+        WheelMenu=!WheelMenu;WheelChoice=0;ReleaseThrottle=true;HideUI=false;
         return;
     }
     if(!WheelPanel&&!Photo.Active&&(Key=="F10"||Yes(Obj(F,"music"),"open"))){
         if(Key=="F10"||Key=="musicClose"||Key=="Escape")ReleaseThrottle=Str(F,"state")=="ready";
         HideUI=false;Pending.Add(Key);return;
     }
-    if(Key=="rimMenu"&&RimMode()){WheelMenu=true;ReleaseThrottle=true;WheelChoice=0;return;}
+    if(Key=="rimMenu")return;
     if(Key.StartsWith("rim:")&&RimOverlay()){SelectRimCommand(FCString::Atoi(*Key.Mid(4)));return;}
     if(RimOverlay()&&(Key=="Up"||Key=="Down"||Key=="Left"||Key=="Right"||Key=="Enter"||Key=="Escape")){
         const int Total=WheelCommands().Num();
@@ -328,7 +334,8 @@ void FApexSession::Dispatch(const FString& Key)
         else WheelChoice=(WheelChoice+Total+((Key=="Up"||Key=="Left")?-1:1))%Total;
         return;
     }
-    if(WheelMenu&&!WheelPanel&&!Photo.Active&&Key=="W")return;
+    if(AtGrid&&WheelMenu&&Key!="F9"&&Key!="F5"&&Key!="F4"&&Key!="rearAxle"&&
+       Key!="F6"&&Key!="M"&&Key!="F"&&Key!="quality"&&!Key.StartsWith("control:"))return;
     if(WheelPanel){
         const bool Wheel=Str(Obj(F,"controls"),"mode")=="wheel";
         const int Count=Wheel?9:3;
@@ -366,7 +373,6 @@ void FApexSession::Dispatch(const FString& Key)
             Settings->ConfirmVideoMode();Settings->SaveSettings();
         }
     }
-    else if(Key=="exit")return;
     else if(Key=="rotate")Rotating=!Rotating;
     else if(Key=="F2")HideUI=!HideUI;
     else Pending.Add(Key);
@@ -429,6 +435,18 @@ void FApexSession::SetApplicationActive(bool Active)
         ForegroundFrameLimit=-1.f;
     }
 }
+// Keep the two old keyboard aliases while giving the wheel one item per report.
+int FApexSession::RadioChoices() const
+{
+    if(const auto Plan=Obj(F,"strategy"))return Arr(Plan,"options").Num();
+    return Obj(F,"tutorial")?3:5;
+}
+int FApexSession::RadioCommand(int Index) const
+{
+    constexpr int IDs[]={1,2,4,6,7};
+    if(Index<0||Index>=RadioChoices())return 0;
+    return Obj(F,"strategy")?Index+1:IDs[Index];
+}
 void FApexSession::SampleWheel()
 {
     const auto Controller=Obj(F,"controls");
@@ -453,7 +471,6 @@ void FApexSession::SampleWheel()
         else for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(Nav[K]);
         return;
     }
-    if(Ui=="welcome"&&Pressed(7)){Dispatch("exit");return;}
     if(Photo.Active){
         if(Pressed(7)){Dispatch("F3");return;}
         if(Pressed(1)||System){Dispatch("Escape");return;}
@@ -530,7 +547,7 @@ void FApexSession::SampleWheel()
         return;
     }
     if(State=="ready"){
-        if(Pressed(1)&&Wheel){Dispatch("exit");return;}
+        if(Pressed(1)&&Wheel){Dispatch("rimMenu");return;}
         for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(K?Nav[K]:TEXT("Left"));
         if(Pressed(6))Dispatch("F9");
         if(Pressed(0))Dispatch("Enter");
@@ -575,8 +592,9 @@ void FApexSession::SampleWheel()
     const bool RadioPanel=(Driving||Coach)&&Yes(F,"radio");
     if(!RadioPanel)WheelRadio=0;
     if(RadioPanel){
-        const int Count=Coach?5:Obj(F,"radar")?7:6;
-        if(Pressed(0))Dispatch(Dig(WheelRadio+1));
+        const int Count=FMath::Max(1,RadioChoices());
+        if(WheelRadio>=Count)WheelRadio=0;
+        if(Pressed(0)){Dispatch(Dig(RadioCommand(WheelRadio)));WheelRadio=0;}
         if(Pressed(1)&&!Coach)Dispatch("Escape");
         for(int K=0;K<4;K++)if(Pressed(12+K))
             WheelRadio=(WheelRadio+(K==0||K==3?Count-1:1))%Count;
@@ -610,7 +628,7 @@ void FApexSession::Sample()
     // actuate a real wheel from a second, unattended instance.
     if(Test.Active||!Active||!Window||!Window->GetNativeWindow())G920.Disconnect();
     else G920.Read(Window->GetNativeWindow()->GetOSWindowHandle(),FPlatformTime::Seconds());
-    if(!G920.Connected||!RimMode()||Str(F,"state")!="ready")WheelMenu=false;
+    if(Str(F,"state")!="ready")WheelMenu=false;
     if(!G920.Connected)BlockWheelB=false;
     if(!Test.Active&&G920.Connected!=Yes(Obj(F,"controls"),"present"))Pending.Add("wheelDetect");
     float X=0,Y=0;
@@ -682,6 +700,7 @@ void FApexSession::Step(double Dt)
         if(G920.Armed&&!WheelPanel&&Str(Obj(F,"controls"),"mode")=="wheel")Msg->SetNumberField(TEXT("clutch"),G920.Clutch);
     }
     Msg->SetBoolField(TEXT("packed"),bCompactField);
+    Msg->SetBoolField(TEXT("guideBuffer"),bCompactField);
     Msg->SetNumberField(TEXT("gas"),Gas);Msg->SetNumberField(TEXT("brake"),Brake);Msg->SetNumberField(TEXT("steer"),Steer);
     Msg->SetBoolField(TEXT("boost"),Boost);Msg->SetBoolField(TEXT("rewind"),Rewind);
     if(Profile){Msg->SetObjectField(TEXT("profile"),Profile);Profile.Reset();}
@@ -784,6 +803,7 @@ void FApexSession::Tick(float Dt)
         Test.FrameScene=FPlatformTime::Seconds()-SceneStart;
     }
     Sound.Update(F,Car,Model,I(F,"cam")==1);
+    if(Test.ProfileFrame)Test.FrameMix=FPlatformTime::Seconds()-SceneStart-Test.FrameScene;
     if(!Sound.NextSong.IsEmpty()){
         Pending.Add(Sound.NextSong);Sound.NextSong.Empty();
     }

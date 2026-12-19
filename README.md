@@ -2,13 +2,72 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v2.4.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+[下载 Windows 版 v2.5.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
-[![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Gameplay-60s.mp4)
+[![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Gameplay-60s.mp4)
 
-*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v2.4.0 宣传片第 11–17 秒，点击可下载 1080p60 完整版。*
+*PC 单机赛车游戏，支持简体中文、中文工程师语音、键盘、手柄和 G920。上方动图取自 v2.5.0 宣传片第 11–17 秒，点击可下载 1080p60 完整版。*
 
 [查看三个同步机位的超车时刻](Images/ApexGT-v2.2.0-Pass.jpg)
+
+## 2.5.0 · 夜赛、随机天气与换胎决策
+
+| 斯帕 · 雨夜跟车 | 萨尔特 · 499P 座舱 |
+|:---:|:---:|
+| ![夜间起步，雨雾中跟车](Images/night250_f1rain.jpg) | ![雨夜驾驶舱与灯光](Images/night250_499prainseat.jpg) |
+
+**跑一场夜赛。** 发车区按 **G** 进入赛前设置，选择「环境光照」中的「夜间」。正赛时，「AI 对手强度」就在对手数量下方。三条赛道都布置了夜间照明。封闭式赛车有车灯，方程式赛车依靠赛道灯组。
+
+**让天气随机变化。** 在「赛道天气」中选「动态」，把「天气过程」切到「随机」。按回车或 G920 的 A 保存。赛前只提示当前天气和起步胎，你也可以手动选胎。同场重试保留天气，结束后另开一场会重新生成。
+
+| 赛前天气与对手 | TR 换胎方案 |
+|:---:|:---:|
+| ![选择随机天气、夜间和对手强度](Images/week250_weather.jpg) | ![磨耗、进站损失和短期换胎方案](Images/week250_plan.jpg) |
+
+**让工程师帮你决策。** 按 T 再按数字，或按 G920 十字键上，选择项目后按 A。
+
+| 按键 | 会听到什么 |
+|---|---|
+| 1 或 3 | 车损与轮胎。工程师会一起报告胎温、磨耗、受损位置、抓地损失和当前胎种是否合适。 |
+| 2 或 5 | 前后车差距与最新单圈比较。优先用实际通过时间差，采样不足时用米数。 |
+| 4 | 查看预计寿命、进站时间损失、停车时间和可选方案。按 1、2、3 对应屏幕选项，Esc 关闭列表，驾驶中按 B 取消计划。 |
+| 6 | 请求更换前翼。车头结构损伤无法在维修区修复。 |
+| 7 | 天气预报、轮胎适配和建议换胎圈次。固定天气也能问，动态天气变化时工程师会主动提醒。 |
+
+**胎耗和雨势一起考虑。** 如果当前胎预计撑不到雨来，TR 会建议先换一套适合短距离的干胎，并告诉你预计何时换半雨胎或全雨胎。你可以提前确定进站圈次。临时检修会保留原定的后续预约。
+
+**退出游戏。** 返回发车区，打开右上角「更多设置」并选择最下方的「退出游戏」。也可按 Esc，或在 G920 上按 MENU 或 B 打开「更多设置」。确认框默认继续游戏。
+
+### 斯帕第 5、6 圈的画面卡顿
+
+499P 的自动光照会随比赛逐渐进入黄昏。太阳角度降低时，重叠树片反复绘制阴影。新版保留可见的树木、车镜和自动光照，用按实际树形生成的简化轮廓投影。树叶会随风摆动，阴影不会逐片跟随。建议线复用静态坐标，颜色仍依实时车速和抓地力变化。
+
+| 圈次 | 2.4.0 · 1080p 平均 FPS | 2.5.0 · 1080p 平均 FPS | 2.5.0 · 2048×1081 平均 FPS | 2.4.0 超 50 ms | 2.5.0 超 50 ms | 2.5.0 · 2048×1081 超 50 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 82.4 | 99.8 | 96.0 | 0 | 0 | 0 |
+| 5 | 52.0 | 96.6 | 92.9 | 587 | 0 | 0 |
+| 6 | 38.5 | 95.4 | 91.6 | 537 | 0 | 0 |
+
+用 499P、6 辆标准对手、座舱视角、动态阵雨、全程建议线和极致画质从发车跑到第六圈冲线。三次共 283,559 帧。旧版六圈有 1131 帧超过 50 毫秒，新版两次分别为 0 和 0 帧。第六圈 5700–5800 米处，同分辨率平均帧率从 9.2 提到 82.8。
+
+测试机为 i5-10400F、RTX 3060、32 GB 内存。旧版使用加入计时的独立副本，新版使用 Windows 发行程序。测试按实际时间离屏驾驶，模拟方向盘和换挡，包含实时混音，未连接实体方向盘。电脑配置和后台活动都会影响帧率。
+
+[![斯帕六圈帧时间和分段帧率](Images/ApexGT-Spa-250.jpg)](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Spa-Frames.zip)
+
+[下载交互曲线和三份逐帧记录](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Spa-Frames.zip) · [查看测试条件和帧时间](Testing.md) · [开发路线](Roadmap.md)
+
+### 车外视角下的 12 车对照
+
+使用同一辆 F1 在斯帕与 11 辆最高难度对手跑完整圈。1080p 高清画质、模拟驾驶、车外视角，显示四轮遥测和弯道建议线。白天与夜间的同天气测试采用相同输入和轮胎。
+
+| 光照与天气 | 整圈平均 FPS | P99 帧耗时 | 最长一帧 | 停滞 | 位置突跳 |
+|---|---:|---:|---:|---:|---:|
+| 白天 · 晴天 | 98.1 | 14.23 ms | 21.70 ms | 0 | 0 |
+| 白天 · 大雨 | 76.1 | 16.61 ms | 24.73 ms | 0 | 0 |
+| 夜间 · 晴天 | 95.7 | 14.27 ms | 27.16 ms | 0 | 0 |
+| 夜间 · 大雨 | 74.3 | 16.97 ms | 22.20 ms | 0 | 0 |
+
+[查看 2.4.0 和 2.5.0 的干湿地逐段对照图](Images/ApexGT-FrameTime-250.jpg)
 
 ## 2.4.0 · 座舱视野、换挡与进站
 
@@ -22,15 +81,13 @@
 
 试听页可以记下一辆车做对照，也可以点波形直接跳到升挡或断油。游戏采用 20 份高转录音作为声源，13 辆以同车系录音为主，24 辆使用相近声源。断油节奏跟随游戏转速合成，不代表真实车辆的发动机标定。
 
-**雨什么时候来，路面什么时候干？** 发车区按 Y，选「动态」和天气过程。TR 会报预计降雨、转大雨或停雨时间，并单独估计赛车线何时湿滑、积水或转干。按 T 再按 7，或用 G920 十字键上打开电台，选「天气雷达」按 A。查询不会改变进站预约。固定天气下不显示雷达。
+**雨什么时候来，路面什么时候干？** 发车区按 Y，选「动态」和天气过程。TR 会报预计降雨、转大雨或停雨时间，并单独估计赛车线何时湿滑、积水或转干。按 T 再按 7，或用 G920 十字键上打开电台，选「天气预报」按 A。查询不会改变进站预约。固定天气下不显示雷达。
 
 **直接驶入维修区。** 电脑会接管转向和限速，停车时方向盘回正，驶离时按路线反打。四位技师抱着新胎迎车，交接后带走旧胎。没提前通知会多等 1 至 3 秒。提前按 B 或十字键下可以预约。
 
 | 方向盘电台与天气雷达 | 技师抱胎迎车 |
 |:---:|:---:|
 | ![天气雷达](Images/rim240radmenu.jpg) | ![临时进站](Images/bay240late.jpg) |
-
-**退出游戏。** 欢迎页按 Q 或 G920 的 MENU，发车区按 Esc 或方向盘 B，也可以点右上角「退出游戏」。弹窗默认选中「继续游戏」，切到「退出游戏」后按回车或 A 确认。
 
 ### 本版 12 车高速车外视角
 
@@ -233,7 +290,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入可以观看示范、直接实操、选择关卡或跳过。**Esc** 返回发车区，**U** 重新进入。教学会临时启用辅助转向和自动换挡，退出后恢复正式比赛设置。
 
@@ -250,16 +307,16 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 | F1 部署 ERS | 加速时按住空格，或手柄 X |
 | 切换跟车、座舱和车鼻，切换高位和轮侧 | C、F4 |
 | 切换建议线、查看四轮及损伤 | I、H |
-| 呼叫工程师，比较最新单圈 | T、数字 5 |
-| 查询动态天气雷达 | T、数字 7 |
-| 欢迎页、发车区打开退出选项 | Q、Esc |
+| 询问车况、比较上圈、选择进站策略 | T 后按 1、2 或 4 |
+| 查询天气、适合的轮胎和进站圈次 | T、数字 7 |
+| 发车区打开更多设置，选择退出游戏 | Esc、方向键、Enter |
 | 发车区选择模式、赛前设置 | Tab、G |
 | 查看排名、选择下一套轮胎、预约或取消进站 | Tab、V、B |
 | 回溯、暂停、切换画质、摄影 | 按住 R、Esc、F1、F5 |
 
 ## 下雨之后怎么选胎
 
-发车前按 **Y**，或在 **G** 的赛前设置里找到「赛道天气」。点选晴天、阴天、小雨、雨天或动态。选动态后再选择阵雨、晴转雨或先雨后晴，按回车保存。想看到从干地到湿地再转干，可以先试 5 圈阵雨。
+发车前按 **Y**，或在 **G** 的赛前设置里找到「赛道天气」。点选晴天、阴天、小雨、雨天或动态。选动态后再选择阵雨、晴转雨、先雨后晴或随机，按回车保存。想看到从干地到湿地再转干，可以先试 5 圈阵雨。
 
 | 赛前预计雨量 | 湿地原型车 |
 |:---:|:---:|
@@ -284,23 +341,23 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [![各版本同位置与代表画面](Images/History/ApexGT-Evolution.jpg)](Images/History/)
 
-[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-Visual-History-v2.4.0.zip)
+[放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-Visual-History-v2.5.0.zip)
 
 ## 下载历史版本
 
-[2.3.0 实机片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4) · [2.3.1 · 满编优化](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.1) · [2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
+[2.4.0 · 座舱、天气雷达和进站](https://github.com/charleshuang337/ApexGT/releases/tag/v2.4.0) · [2.3.0 实机片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4) · [2.3.1 · 满编优化](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.1) · [2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
 
-[21 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-Restore-21.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
+[22 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-Restore-22.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
 
-从 1.0.0 到 2.3.1 的历史游戏包都经过回下载、逐文件比对和离线启动检查。解压还原工具并运行 `Restore.cmd`，选择编号即可。它只下载选中的版本，不覆盖已有的还原目录。分享时也可以直接把对应的 Win64 链接发给朋友。
+从 1.0.0 到 2.4.0 的历史游戏包都经过回下载、逐文件比对和离线启动检查。解压还原工具并运行 `Restore.cmd`，选择编号即可。它只下载选中的版本，不覆盖已有的还原目录。分享时也可以直接把对应的 Win64 链接发给朋友。
 
 ## 开发与测试
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip.sha256)
 
-配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.4.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.4.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
+配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.5.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.5.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
 使用 Visual Studio 2022 C++ 工具集、Windows SDK 和 Unreal Engine 5.8，在工程目录运行以下 PowerShell 命令。
 
@@ -312,7 +369,7 @@ powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 check -Scenario ready+chas
 powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 play
 ```
 
-公开工程中的 `filmradar240` 录制脚本补了经典驾驶的变速箱检查。要复现该镜头，请从源码运行测试命令。游戏中的天气查询直接按 T 再按 7。
+工程测试命令使用独立场景。2.5.0 的开发用 `audiolesson` 测试已按新版车况报告的实际语音长度调整。发行版同名自测在旧计时点会误报，游戏中正常查询不执行该命令。可参阅 [复测说明和六圈实测](Testing.md)。
 
 修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示和策略。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
 

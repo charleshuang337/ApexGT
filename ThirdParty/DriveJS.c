@@ -97,18 +97,26 @@ void drive_destroy(DriveVM* vm) {
     free(vm);
 }
 
-// Fixed-size rival samples are copied immediately while the VM owns the buffer.
-int drive_read_rivals(DriveVM *vm,double* dst,int capacity){
-    if(!vm||!dst||capacity!=11*82)return 0;
+// Read only the prefix the VM just filled. The buffer itself always has
+// the exact advertised capacity and remains owned by QuickJS.
+static int read_samples(DriveVM *vm,const char* name,double* dst,int capacity,int count){
+    if(!vm||!dst||count<=0||count>capacity)return 0;
     JSContext* ctx=vm->ctx;
     JSValue global=JS_GetGlobalObject(ctx);
-    JSValue view=JS_GetPropertyStr(ctx,global,"apexRivals");
+    JSValue view=JS_GetPropertyStr(ctx,global,name);
     size_t length=0;
     const void* data=JS_IsObject(view)?JS_GetArrayBuffer(ctx,&length,view):NULL;
     const int ok=data&&length==sizeof(double)*(size_t)capacity;
-    if(ok)memcpy(dst,data,length);
+    if(ok)memcpy(dst,data,sizeof(double)*(size_t)count);
     JS_FreeValue(ctx,view);JS_FreeValue(ctx,global);
     return ok;
+}
+int drive_read_rivals(DriveVM *vm,double* dst,int capacity){
+    return capacity==11*82&&read_samples(vm,"apexRivals",dst,capacity,capacity);
+}
+int drive_read_guide(DriveVM *vm,double* dst,int capacity,int count){
+    if(capacity!=52*13||(count!=1&&count%13!=0))return 0;
+    return read_samples(vm,"apexGuide",dst,capacity,count);
 }
 // The water array stays in the VM. Only its byte representation enters UE.
 int drive_read_water(DriveVM *vm, unsigned char* dst, int capacity){

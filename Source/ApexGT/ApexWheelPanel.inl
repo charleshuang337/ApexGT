@@ -153,11 +153,14 @@ void FBoard::DrawRimMenu(){
     Backdrop(Fade(Ink,.82));
     constexpr double X=180,Y=70,W=1240,H=760;
     Box(X,Y,W,H,Panel);Box(X,Y,W,4,Red);
-    Label(Grid?TEXT("发车区菜单"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),228,132,36);
+    Label(Grid?TEXT("更多设置"):Obj(F,"session")?TEXT("练习暂停"):TEXT("比赛暂停"),228,132,36);
     Label(Str(T,"code")+TEXT("     /     ")+Str(V,"name"),226,178,17,Soft,2,0,492);
-    Label("G920",1346,137,27,White,1,1);
-    Disk({1367,136},5,S.G920.Armed?Green:Gold,16);
-    Label(TEXT("方向盘操作"),1338,183,17,Soft,0,1);
+    const bool Wheel=Rim();
+    if(Wheel){
+        Label("G920",1346,137,27,White,1,1);
+        Disk({1367,136},5,S.G920.Armed?Green:Gold,16);
+    }else Button(1220,106,152,45,TEXT("返回"),"rim:0","ESC");
+    Label(Wheel?TEXT("方向盘操作"):TEXT("键盘操作"),1338,183,17,Soft,0,1);
     const auto Items=S.WheelCommands();
     const int Selected=FMath::Clamp(S.WheelChoice,0,Items.Num()-1);
     const double Dy=FMath::Min(53.,509./Items.Num());
@@ -165,19 +168,25 @@ void FBoard::DrawRimMenu(){
         const double Y0=215+j*Dy;
         const bool Hot=Hit(222,Y0,430,Dy-3,TEXT("rim:")+Dig(j)),On=j==Selected;
         Box(222,Y0,430,Dy-3,On?Red:Hot?RGB(0x304254):RGB(0x172334));
-        if(On){Box(222,Y0,4,Dy-3,White);RimGlyph(601,Y0+Dy*.5-1,"A",27);}
-        Label(Items[j].Caption,246,Y0+Dy*.5-2,18,On?White:Soft,0,0,344);
+        if(On){
+            Box(222,Y0,4,Dy-3,White);
+            if(Wheel)RimGlyph(601,Y0+Dy*.5-1,"A",27);else Keycap(568,Y0+Dy*.5-1,"ENTER",64);
+        }
+        const bool LastExit=Items[j].Action=="exit";
+        Label(Items[j].Caption,246,Y0+Dy*.5-2,18,On?White:LastExit?RGB(0xff8990):Soft,0,0,311);
     }
     const bool Swap=Yes(Obj(Obj(F,"controls"),"wheel"),"swap");
     const FString Command[]={TEXT("转向"),TEXT("油门 / 制动"),TEXT("手动升挡"),TEXT("手动降挡"),TEXT("切换视角"),TEXT("按住后视"),TEXT("按住回溯"),TEXT("车队电台 TR"),TEXT("车辆数据"),TEXT("选择轮胎"),TEXT("预约或取消进站"),TEXT("建议走线"),TEXT("回到赛道"),Obj(F,"session")?TEXT("最近八圈"):TEXT("排名与圈速"),Yes(V,"manualERS")?TEXT("按住释放 ERS"):TEXT("控制设置"),TEXT("暂停与继续")};
     const FString Buttons[]={TEXT("盘面"),TEXT("踏板"),Swap?TEXT("左拨片"):TEXT("右拨片"),Swap?TEXT("右拨片"):TEXT("左拨片"),"Y","VIEW","B","_U","_R","_L","_D","A","LSB","RSB",Yes(V,"manualERS")?"X":"VIEW","XBOX"};
+    const TCHAR* Keys[]={TEXT("A / D"),TEXT("W / S"),TEXT("E"),TEXT("Z"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("T"),
+        TEXT("H"),TEXT("V"),TEXT("B"),TEXT("I"),TEXT("X"),TEXT("TAB"),Yes(V,"manualERS")?TEXT("SPACE"):TEXT("F9"),TEXT("P")};
     for(int j=0;j<16;j++){
         const double X0=705+340*(j/8),Y0=244+58*(j%8);
-        RimGlyph(X0,Y0,Buttons[j],74,White,27);
+        if(Wheel)RimGlyph(X0,Y0,Buttons[j],74,White,27);else Keycap(X0,Y0,Keys[j],74,White,27);
         Label(Command[j],X0+94,Y0,18,White,0,0,223);
         Box(X0,Y0+29,307,1,Stroke);
     }
     Box(223,746,1155,1,Stroke);
-    Label(TEXT("十字键选择   /   A 确认   /   B 返回"),226,786,17,Soft);
-    Label(TEXT("Xbox 键或 MENU 返回   /   VIEW 控制设置"),1372,786,17,Soft,0,1);
+    Label(Wheel?TEXT("十字键选择   /   A 确认   /   B 返回"):TEXT("方向键选择   /   回车确认   /   Esc 返回"),226,786,17,Soft);
+    Label(Wheel?TEXT("Xbox 键或 MENU 返回   /   VIEW 控制设置"):TEXT("手柄   十字键选择   /   A 确认   /   B 返回"),1372,786,17,Soft,0,1);
 }

@@ -59,4 +59,4 @@ for(const track of ['spa','sarthe','daytona'])for(const direct of [true,false])f
  rows.push({reached,wrong,cornerStep,maximumStep,arrivalFrames,track,direct,entryAngle,frames,first,max,min,out,osc,spin,last,park,motion});
 }
 fs.mkdirSync('Checks',{recursive:true});
-fs.writeFileSync('Checks/pit-steering-240.json',JSON.stringify(rows,null,2)+'\n');
+fs.writeFileSync('Checks/pit-steering-250.json',JSON.stringify(rows,null,2)+'\n');

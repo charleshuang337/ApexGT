@@ -7,6 +7,7 @@ param(
     [ValidatePattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")] [string] $Variant="",
     [ValidatePattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")] [string] $Bucket="",
     [switch]$Launcher,
+    [switch]$GraphsOnly,
     [string[]] $Extra=@()
 )
 $ErrorActionPreference="Stop"
@@ -33,7 +34,8 @@ if ($Task -in "build","shipping","develop") {
 } elseif ($Task -eq "materials") {
     if ($Scenario -ne 'tour') {
         if ($Scenario -notmatch '^[A-Za-z0-9+]+$'){ throw 'Expected a list of material graphs' }
-        $Extra+=@("-ApexTextures","-ApexGraphs=$Scenario")
+        if (!$GraphsOnly) { $Extra+=@("-ApexTextures") }
+        $Extra+=@("-ApexGraphs=$Scenario")
     }
     & $editor $project -run=pythonscript "-script=$base\Tools\materials.py" -nullrhi @common @Extra
 } elseif ($Task -in "package","packdev","cook") {

@@ -1,0 +1,310 @@
+APEX GT | 赛道极速 · PC 2.5.0
+All moving footage is from the packaged Apex GT 2.5.0 Windows build using its in-game cameras, race physics and audio. Fixed-step offscreen capture at 60 Hz using scripted scenario setups, automated driver controls and radio inputs. This video does not measure live frame rate.
+Separate sessions are intercut. The Kemmel Straight switches from the driver camera to chase on the first leading frame. The tyre service, unannounced stop and replacement wing are separate demonstrations. The Sarthe player finishes second by 0.095 seconds.
+Titles, cuts, original electronic score and sound edits by Apex GT contributors. Synced edit released under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. Individual source terms follow. No affiliation or endorsement by a manufacturer, team, driver or championship. Unreal® Engine © 1998–2026 Epic Games, Inc. All rights reserved. Track data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), IGN France and Tomislav Bacinger.
+
+Apex GT / Engine recordings and track ambience
+
+Edited for in-game use. Selected intervals in seconds are given below.
+Edits include mono downmix, resampling, EQ, order tracking, gain control and crossfades.
+Each excerpt remains under its stated license. Images, music and video are not included.
+Audio edits by Apex GT contributors. No endorsement implied.
+
+McLaren P1 - engine and exhaust sound (YouTube M1xuT1ue10c).opus — Alfisti J
+https://commons.wikimedia.org/wiki/File:McLaren_P1_-_engine_and_exhaust_sound_(YouTube_M1xuT1ue10c).opus
+https://creativecommons.org/licenses/by/3.0/
+  idle  51.91–54.0 s
+  torque  54.36–55.64 s
+
+Honda S2000 - engine and exhaust sound (YouTube aTd8viYxxnU).opus — Y Racing
+https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus
+https://creativecommons.org/licenses/by/3.0/
+  clutch  12.77–13.91 s
+  honda  104.4–106.26 s
+  howl  107.1–109.27 s
+
+Jaguar F-Type R - engine and exhaust sound (YouTube Z31qQ7ptmsA).opus — Supercars of London
+https://commons.wikimedia.org/wiki/File:Jaguar_F-Type_R_-_engine_and_exhaust_sound_(YouTube_Z31qQ7ptmsA).opus
+https://creativecommons.org/licenses/by/3.0/
+  jag  153.12–154.84 s
+
+Ferrari FF - engine and exhaust sound (YouTube XEd7UY4MXeI).opus — MDS Sportcar
+https://commons.wikimedia.org/wiki/File:Ferrari_FF_-_engine_and_exhaust_sound_(YouTube_XEd7UY4MXeI).opus
+https://creativecommons.org/licenses/by/3.0/
+  rev12  34.1–35.77 s
+  twelve  38.06–39.02 s
+
+Ferrari 458 Speciale with Novitec exhaust - engine and exhaust sound (YouTube qlNhpCLAJR4).opus — Supercars67
+https://commons.wikimedia.org/wiki/File:Ferrari_458_Speciale_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_qlNhpCLAJR4).opus
+https://creativecommons.org/licenses/by/3.0/
+  cuda  14.36–15.95 s
+  pulse  71.84–73.78 s
+  shout  10.36–11.64 s
+
+Crowd Cheer — FoolBoyMedia
+https://slapalert.com/sounds/crowd-cheer
+https://creativecommons.org/publicdomain/zero/1.0/
+  crowd  0.08–4.1 s
+
+Ferrari F60 (2009).ogg — Edvvc
+https://commons.wikimedia.org/wiki/File:Ferrari_F60_(2009).ogg
+https://creativecommons.org/licenses/by-sa/3.0/
+  formula  5.012–5.788 s
+  paddock  6.04–6.73 s
+  flyby  7.09–7.93 s
+
+
+Apex GT / High RPM recordings and synthesized rev limiter
+Game sound design and recording edits by Apex GT contributors. Selected time intervals are in seconds.
+Audio only. Downmixed, resampled, pitch tracked, filtered, looped and combined with engine-order synthesis.
+The rev cuts and ignition transients are generated in the game. They are not authentic ECU calibrations.
+The sound bank adaptation is shared under CC BY-SA 4.0. Original recordings retain their licenses.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Formula 1 Turkish GP 2021 - 2.ogg — SAİT71
+https://commons.wikimedia.org/wiki/File%3AFormula_1_Turkish_GP_2021_-_2.ogg
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+Original SHA-256 6573005bce43e211659a85cae8cb86b38abf2f080a235e7f468264edf3051934
+  turboA  10.3–11.3 s
+  turboB  29.71–30.69 s
+  turboC  24.56–25.64 s
+
+Ferrari Enzo - engine and exhaust sound (YouTube lbF-36BGnNc).opus — Luxury Cars Videos (YouTube)
+https://commons.wikimedia.org/wiki/File%3AFerrari_Enzo_-_engine_and_exhaust_sound_%28YouTube_lbF-36BGnNc%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 01d224843c5ad23ad87c791b70bcd491f03b7a7e3c4b2cede2d631f91e6f24f5
+  enzo  17.48–18.59 s
+
+Mazda RX-7 - engine and exhaust sound (YouTube 4z0y1H2REvE).opus — Taz Ringer (YouTube)
+https://commons.wikimedia.org/wiki/File%3AMazda_RX-7_-_engine_and_exhaust_sound_%28YouTube_4z0y1H2REvE%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 e5645052c9ca13e1f9fa0dd05ffbac8a580673fc08a4a55dfa236d1a0f0b87a5
+  rx7  45.76–46.78 s
+
+Ferrari F40 - engine and exhaust sound (YouTube yfF5gtwxBzY).opus — Car Trends (YouTube)
+https://commons.wikimedia.org/wiki/File%3AFerrari_F40_-_engine_and_exhaust_sound_%28YouTube_yfF5gtwxBzY%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 96f950a206e4e36a1264e5f4979ffd96552ee5f9259331f013e43fffb4846150
+  f40  84.36–85.62 s
+  f40b  80.52–81.68 s
+
+Audi RS7 - engine and exhaust sound (YouTube yhPxJkpXjcc).opus — Mehmet AÇIKBAŞ (YouTube)
+https://commons.wikimedia.org/wiki/File%3AAudi_RS7_-_engine_and_exhaust_sound_%28YouTube_yhPxJkpXjcc%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 e4cd06b597ea6d05f92079e7003976050f6e5e75452ea5d7c1c96ff71fa2498a
+  rs7  6.43–7.37 s
+
+Subaru BRZ - engine and exhaust sound (YouTube YtkrB7Hcv7A).opus — M4C477 (YouTube)
+https://commons.wikimedia.org/wiki/File%3ASubaru_BRZ_-_engine_and_exhaust_sound_%28YouTube_YtkrB7Hcv7A%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 c1e81031afe4c6c61ff11f52428880b6e297dadc2ad9f7487c69321c032115ce
+  brz  349.61–350.55 s
+
+Porsche 911 GT3 (997) - engine and exhaust sound (YouTube Eh89UkPfUfA).opus — CARSMANIA (YouTube)
+https://commons.wikimedia.org/wiki/File%3APorsche_911_GT3_%28997%29_-_engine_and_exhaust_sound_%28YouTube_Eh89UkPfUfA%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 7ebf40749937e51192f81162c38991cdc683d902bc6fe3bdd2bfff74f8bbf3ec
+  gt3  64.35–65.87 s
+
+GT3 RS Acceleration Sound - Sets Off Car Alarm.webm — Damian Morys
+https://commons.wikimedia.org/wiki/File%3AGT3_RS_Acceleration_Sound_-_Sets_Off_Car_Alarm.webm
+CC BY 2.0 https://creativecommons.org/licenses/by/2.0
+Original SHA-256 4598020d787ddb3e3c1b327860edb83372615c62af8f4574675ebcd878a07c45
+  rs  0.09–1.18 s
+
+Mazda MX-5 Miata - engine and exhaust sound (YouTube wKeTXxwpkS0).opus — Ride in Japan (YouTube)
+https://commons.wikimedia.org/wiki/File%3AMazda_MX-5_Miata_-_engine_and_exhaust_sound_%28YouTube_wKeTXxwpkS0%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 a38c2cbbda980b6d2611dc7a0c7b772207257a88743f8fd8f88573ef875eedf1
+  mx5  394.98–396.38 s
+
+Honda S2000 - engine and exhaust sound (YouTube aTd8viYxxnU).opus — Y Racing
+https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Original SHA-256 f384be463628c3a2775d6f6d2ff72cc8dfc9936a09865952c5ea7656bf74dd53
+  s2000  107.31–108.87 s
+
+Porsche Carrera GT - engine and exhaust sound (YouTube JwrOv5WzFCk).opus — MDS Sportcar (YouTube)
+https://commons.wikimedia.org/wiki/File%3APorsche_Carrera_GT_-_engine_and_exhaust_sound_%28YouTube_JwrOv5WzFCk%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 5e3d87adebec2fc56f57996ce86a02eafc0b5448a23949d435192619493020b2
+  cgt  58.6–59.65 s
+
+Mercedes-Benz C63 with iPE exhaust - engine and exhaust sound (YouTube Y94HruXpYRY).opus — Luxury Cars Videos (YouTube)
+https://commons.wikimedia.org/wiki/File%3AMercedes-Benz_C63_with_iPE_exhaust_-_engine_and_exhaust_sound_%28YouTube_Y94HruXpYRY%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 70c29c288c9b867d1d1de5f8d371ccdcbab46df22d0ef8102cb8119e26b3189b
+  c63  78.88–79.92 s
+
+BMW M5 F90 - engine and exhaust sound (YouTube GMtRzIc0tP4).opus — mjrk.39 (YouTube)
+https://commons.wikimedia.org/wiki/File%3ABMW_M5_F90_-_engine_and_exhaust_sound_%28YouTube_GMtRzIc0tP4%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 0e97d68fda518a2eda5683a0c6b8871922932d3da7e413bef0a1aa3e9e93032d
+  bmw  6.08–7.22 s
+
+Ford Mustang GT with modified exhaust - engine and exhaust sound (YouTube 3iVvHi5mXLg).opus — Summit Auto 4K Reviews (YouTube)
+https://commons.wikimedia.org/wiki/File%3AFord_Mustang_GT_with_modified_exhaust_-_engine_and_exhaust_sound_%28YouTube_3iVvHi5mXLg%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 c6f4a792e8ce6c44138eca4f598fa61847700d8102ea43768dfc31ae8557d76a
+  mustang  504.09–505.46 s
+
+Chevrolet Camaro Z28 - engine and exhaust sound (YouTube b4ruFRha5dI).opus — Luciano's Classics (YouTube)
+https://commons.wikimedia.org/wiki/File%3AChevrolet_Camaro_Z28_-_engine_and_exhaust_sound_%28YouTube_b4ruFRha5dI%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 03034253fe6101145a6f0a3e1e6f0622b21dc4a2f2e7fd98429d502d5a203f9f
+  z28  22.61–23.88 s
+
+Porsche 918 Spyder - engine and exhaust sound (YouTube LiC9QnoKGA8).opus — CTF Cars (YouTube)
+https://commons.wikimedia.org/wiki/File%3APorsche_918_Spyder_-_engine_and_exhaust_sound_%28YouTube_LiC9QnoKGA8%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 10e8d4359cc8380c72d0703c075e04642d6aa6ea0d611326de5be757b707d009
+  p918  476.48–477.49 s
+
+McLaren P1 - engine and exhaust sound (YouTube M1xuT1ue10c).opus — Alfisti J
+https://commons.wikimedia.org/wiki/File:McLaren_P1_-_engine_and_exhaust_sound_(YouTube_M1xuT1ue10c).opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Original SHA-256 824ded5b6a64a1266fb1b2188d6ae7cfda8dadd871dd70e1eba499d56d7c88cf
+  p1  54.36–55.67 s
+
+Ferrari LaFerrari - engine and exhaust sound (YouTube miX50gTQndk).opus — Erwin Lindsen (YouTube)
+https://commons.wikimedia.org/wiki/File%3AFerrari_LaFerrari_-_engine_and_exhaust_sound_%28YouTube_miX50gTQndk%29.opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0
+Original SHA-256 1372f6a31d3824e74f731d65c599f4fbbe0f78f128e95d0c90eae59fe1a800cb
+  laferrari  78.35–79.54 s
+
+Ferrari FF - engine and exhaust sound (YouTube XEd7UY4MXeI).opus — MDS Sportcar
+https://commons.wikimedia.org/wiki/File:Ferrari_FF_-_engine_and_exhaust_sound_(YouTube_XEd7UY4MXeI).opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Original SHA-256 70fd0ac15a598e2f303206eb1844941d239e9b57b38cb031db731512fd406400
+  ff  38.05–39.01 s
+
+Ferrari 458 Speciale with Novitec exhaust - engine and exhaust sound (YouTube qlNhpCLAJR4).opus — Supercars67
+https://commons.wikimedia.org/wiki/File:Ferrari_458_Speciale_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_qlNhpCLAJR4).opus
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Original SHA-256 fe9a359d8f2b505d1e8e99a75012573a4e8c0f795afc0063d70cd68cf5ca3f74
+  v8  15.76–16.96 s
+
+Per-vehicle sound layers and relation to the original recordings
+
+ferrari — turboA + turboB / 2021 Formula V6 family
+mclaren — turboB + turboA / 2021 Formula V6 family
+mercedes — turboB + turboC / 2021 Formula V6 family
+redbull — turboC + turboA / 2021 Formula V6 family
+aston — turboA + turboC / 2021 Formula V6 family
+williams — turboB + turboC / 2021 Formula V6 family
+alpine — turboB + turboA / 2021 Formula V6 family
+haas — turboA + turboB / 2021 Formula V6 family
+racingbulls — turboC + turboA / 2021 Formula V6 family
+audi — turboC + turboB / 2021 Formula V6 family
+cadillac — turboA + turboC / 2021 Formula V6 family
+prema — turboA + turboC / turbo V6 proxy
+art — turboA + turboC / turbo V6 proxy
+mp — turboA + turboC / turbo V6 proxy
+dams — turboA + turboC / turbo V6 proxy
+499p — turboA + turboC / hybrid V6 proxy
+gr010 — turboC + turboA / hybrid V6 proxy
+963 — p918 + p1 / V8 hybrid proxy
+mustang — mustang + z28 / road V8 proxy
+camaro — z28 + mustang / road V8 proxy
+camry — z28 + v8 / cross-model V8 proxy
+918 — p918 + v8 / same model line
+f40 — f40 + f40b / same model line
+enzo — enzo + ff / same model line
+laferrari — laferrari + enzo / same model line
+mcf1 — ff + enzo / naturally aspirated V12 proxy
+p1 — p1 + p918 / same model line
+senna — p1 + f40 / turbo V8 proxy
+cgt — cgt / same model line
+gt3rs — rs + gt3 / same model line
+c63 — c63 + rs7 / same model line
+m5 — bmw + rs7 / same model line
+rs7 — rs7 + bmw / same model line
+gt86 — brz / Subaru BRZ flat-four proxy
+mx5 — mx5 / same model line
+s2000 — s2000 / same model line
+rx7 — rx7 / same model line
+
+
+APEX GT PC    |    Spectators and track personnel
+
+Head, neck and hand geometry is derived from selected CC0 regions of the MakeHuman hm08 base mesh.
+Authors at release: Data Collection AB, Joel Palmius, Jonas Hauquier, 2020.
+Original asset: https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+Git blob SHA-1: d26635e9326e3cca30778fd7b9c00062b03cce09
+CC0 dedication: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation by APEX GT: extraction of the head, neck and left hand, retopology by reduction, proportions, new shading and vertex colours, face details, hair, headgear and instanced poses.
+The remaining clothing, seats, equipment and spectator movement are made for the PC game. No affiliation or endorsement is implied.
+
+
+APEX GT · Spa-Francorchamps · Ardennes environment
+Terrain and vegetation distribution based on Service public de Wallonie (SPW).
+Both datasets are used under CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+1. Service public de Wallonie (SPW) – Relief de la Wallonie – Modèle Numérique de Terrain (MNT) 2021-2022 (2024-01-23)
+https://geodata.wallonie.be/id/a004e570-99d6-4fe5-b83d-49b774409278
+https://geoportail.wallonie.be/catalogue/a004e570-99d6-4fe5-b83d-49b774409278.html
+2. Service public de Wallonie (SPW) – Orthophotos 2024 (2026-01-15)
+https://geodata.wallonie.be/id/a12b5915-e56e-4827-8e4c-1f774934a2b1
+https://geoportail.wallonie.be/catalogue/a12b5915-e56e-4827-8e4c-1f774934a2b1.html
+
+Changes by the APEX GT project
+The terrain uses the height classes in SPW's Lambert 2008 relief map, checked against sampled elevations. The published 50 cm relief model is derived from LiDAR. The game uses a smoothed 6 m landscape grid reconstructed from the display bands, separate from the existing racing surface. The track is not a laser-scanned replica.
+We sampled red and near-infrared channels of the 2024 B8 orthophoto coverage, classified tree cover and clearings, transformed both layers to the simulation and graded the racing corridor, grandstands and pit areas. The foliage and buildings are artist approximations. No endorsement or official affiliation is implied.
+
+中文说明
+斯帕外围地形和林地分布参考瓦隆大区公共服务部门（SPW）开放数据。高程从 2021–2022 地形分级图估算，林地覆盖根据 2024 年正射影像红光和近红外波段计算。使用 6 米场外网格，保留游戏既有赛道起伏、维修区和护墙边界。建筑、植被、赛道和赛车均为游戏模拟。
+
+
+Apex GT / Road, tyre and weather recordings
+
+BigSoundBank • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts resampled, level matched, filtered and crossfaded for real-time mix. The gravel recording is from a bicycle. Grass is a wind texture. The two car recordings were made inside a vehicle. These are sound-design layers.
+
+shingle.wav  1.91–10.690 s   380–10700 Hz
+https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html
+Original SHA256  369a0502df6ddd49b4ac458d5a5965cb768d640e87109ab5367a68e4e6561a8f
+
+brush.wav  16.91–26.360 s   360–7250 Hz
+https://bigsoundbank.com/wind-in-tall-grass-s0908.html
+Original SHA256  153ec87a4b9889efa6c7fa3c9f7115d24a234f25d3178de0056d8cf7f30cd6c1
+
+screech.wav  4.585–5.885 s   530–5480 Hz
+https://bigsoundbank.com/screeching-tires-4-s2371.html
+Original SHA256  6648d208986d24fb5272710949422ee8c02bd868616a5759cd3f62d4c5ee6b07
+
+glass-rain.wav  12.02–25.220 s   195–8100 Hz
+https://bigsoundbank.com/rain-on-car-windshield-s1295.html
+Original SHA256  f40678cf909f21200e746478021b3be75a7e2a9aa88b0b6c279ce89dc012a42e
+
+roof-rain.wav  24.51–37.250 s   146–6640 Hz
+https://bigsoundbank.com/big-rain-on-car-roof-s1294.html
+Original SHA256  ff9e12b1e04a5f6dce2030bd659d2eda8fc8db91693fd72bf18b899d4177dca1
+
+splash.wav  8.46–18.560 s   670–11320 Hz
+https://bigsoundbank.com/rain-on-puddle-s1290.html
+Original SHA256  412c59465f8b2c1e0d6f5d44b5a38d3b916347d2de2f38f4c2c360cf6788c06c
+
+
+Apex GT / Race ambience and pneumatic tool sounds
+
+Separate edits from Wikimedia Commons recordings, downmixed, trimmed, equalized,
+denoised and gain adjusted by Apex GT contributors. Engine loops use crossfades
+and the harmonic layer also uses pitch stabilization. Only audio is included.
+Each of these sound edits is available under CC BY-SA 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+2021 Russian Grand Prix - start for warm-up.webm — rubin16
+https://commons.wikimedia.org/wiki/File:2021_Russian_Grand_Prix_-_start_for_warm-up.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  grid.wav   0.11 – 4.69 s   pack at low speed
+  pack.wav   9.18 – 12.54 s   accelerating traffic
+  hybrid.wav   12.64 – 15.414 s   engine harmonic layer
+
+Red Bull Racing Pit Stop Practice.webm — ProtoplasmaKid
+https://commons.wikimedia.org/wiki/File:Red_Bull_Racing_Pit_Stop_Practice.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+  remove.wav   20.942 – 21.684 s   release and spin out
+  fasten.wav   21.746 – 22.644 s   second wheel-tool transient
+  snap.wav   29.69 – 29.984 s   short impact

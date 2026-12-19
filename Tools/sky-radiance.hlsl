@@ -24,6 +24,32 @@ float f=0.,weight=.57;
     weight*=.489;
 }
 float deck=smoothstep(.477-.13*cloud,.715-.11*cloud,f)*smoothstep(.025,.275,h);
+// The moon and fainter stars remain fixed to world directions. Only the
+// cloud layers advect with the simulation. Fade all small sources in rain.
+if(NightLevel>.5){
+    float az=atan2(ray.y,ray.x);
+    float2 skyGrid=float2(az*(668.0/6.2831853),h*118.0);
+    float2 gridCell=floor(skyGrid);
+    float3 key=frac(float3(gridCell.xyx)*float3(.1031,.1030,.0973));
+    key+=dot(key,key.yzx+33.33);
+    float3 seeds=frac((key.xxy+key.yzz)*key.zyx);
+    float2 starOffset=frac(skyGrid)-(.16+.68*seeds.xy);
+    float starSize=.042+.061*seeds.z;
+    float stars=(1.-smoothstep(.0,starSize,length(starOffset)))*smoothstep(.898,.999,seeds.z)*smoothstep(.028,.215,h);
+    float horizonN=exp(-8.4*h);
+    float veil=saturate(deck*.89+cloud*cloud*.9+rain*.66);
+    float3 base=lerp(float3(.0023,.0055,.017),float3(.027,.047,.084),horizonN);
+    float city=.47+.28*sin(az*3.21)+.18*cos(az*8.12);
+    base+=float3(.079,.045,.016)*city*exp(-19.*h);
+    float3 cloudyNight=float3(.013,.020,.039)+float3(.021,.023,.029)*horizonN;
+    float structure=.61+f*.63+min(.38,dot(probe,float3(.23,.52,.25)));
+    float3 cloudsAtNight=lerp(base,cloudyNight*structure,veil);
+    float3 moonTint=float3(.72,.84,1.);
+    float disc=1.-smoothstep(.010,.0118,length(ray-sun));
+    float aura=.052*pow(alignment,42.)+.168*pow(alignment,976.)+.32*pow(alignment,10465.);
+    float3 glow=moonTint*(aura*(1.-.83*veil)+(stars*1.8+disc*3.7)*(1.-veil));
+    return (cloudsAtNight+glow)*lerp(.72,1.,smoothstep(-.05,.012,ray.z));
+}
 float3 whiteCloud=lerp(float3(1.38,1.46,1.48),float3(1.13,.618,.401),dusk);
 float3 fair=lerp(natural,probe,smoothstep(.01,.27,h)*(.651-.139*dusk));
 fair=lerp(fair,whiteCloud,deck*(.4+.11*alignment));

@@ -1,13 +1,35 @@
-import {clamp,lerp,mod,ramp,halfRoad,LEN,route} from './track.js';
+import {clamp,lerp,mod,ramp,halfRoad,LEN,route,rng} from './track.js';
 
 // The weather timeline is in simulation seconds, independent of the player position.
 // One compressed storm fits the expected race duration. Water is normalized 0..1.
-export const patterns={shower:'阵雨',front:'晴转雨',clearing:'先雨后晴'};
+export const patterns={shower:'阵雨',front:'晴转雨',clearing:'先雨后晴',random:'随机'};
+export const patternTypes=Object.keys(patterns);
+export const lights=['auto','day','sunset','night'];
+export const randomClimate=o=>o.weather==='dynamic'&&o.pattern==='random';
+// One immutable draw per event. Skies, water, the radar, AI and wipers all
+// sample the same curve in simulation time. The seed is never a save option.
+export function rollClimate(seed=Math.floor(Math.random()*4294967296)){
+  seed=seed>>>0;
+  const draw=rng(seed);
+  const kind=['shower','front','clearing'][Math.floor(seed/4294967296*3)];
+  const lead=draw()*(kind==='front'?.21:.29);
+  const width=.68+draw()*(kind==='clearing'?.51:.39);
+  const fine=kind==='clearing'&&draw()<.46;
+  const strength=fine?.29+.145*draw():kind==='clearing'?.858+.142*draw():.45+.55*draw();
+  return Object.freeze({kind,seed,lead,width,strength,fine});
+}
+export const stormTime=(p,t)=>typeof p==='object'?(t-p.lead)/p.width:t;
+export const initialTyre=(o,sequence)=>{
+  if(randomClimate(o))return sequence?.kind==='clearing'?(sequence.fine?'inter':'wet'):'medium';
+  return startsWet(o)?recommendedWet(o):'medium';
+};
+export const gridSky=(o,p)=>randomClimate(o)?skyLabel({rain:rainfall(p,0),cloud:p.kind==='clearing'?1:0}):skyLabel({rain:fixedRain(o),cloud:o.weather==='overcast'?1:0});
 export const columns=15;
 export const wetStart=.79,drizzleStart=.36,drizzleRate=.28,drizzlePlan=.954;
 export const recommendedWet=o=>o.weather==='drizzle'?'inter':'wet';
 export const fixedRain=o=>o.weather==='drizzle'?drizzleRate:startsWet(o)?.88:0;
 export function rainfall(pattern,t){
+  if(typeof pattern==='object')return pattern.strength*rainfall(pattern.kind,stormTime(pattern,t));
   if(pattern==='clearing')return .88*(1-ramp(.13,.37,t));
   if(pattern==='front')return .35*ramp(.1,.25,t)+.61*ramp(.47,.68,t);
   return (.31*ramp(.065,.15,t)+.69*ramp(.31,.39,t))*(1-ramp(.46,.56,t));
@@ -15,12 +37,13 @@ export function rainfall(pattern,t){
 export function startsWet(o){
   return o.weather==='drizzle'||o.weather==='rain'||o.weather==='dynamic'&&o.pattern==='clearing';
 }
-export function createClimate(options,duration){
-  const dynamic=options.weather==='dynamic',wet=startsWet(options);
+export function createClimate(options,duration,draw){
+  const dynamic=options.weather==='dynamic',sequence=randomClimate(options)?draw??rollClimate():null;
+  const startTyre=initialTyre(options,sequence),wet=startTyre!=='medium';
   const rows=dynamic?Math.ceil(LEN/14):0;
-  const initial=options.weather==='drizzle'?drizzleStart:wet?wetStart:0;
-  return {dynamic,pattern:options.pattern,duration:Math.max(45,duration),
-    rain:fixedRain(options),cloud:options.weather==='drizzle'?.84:options.weather==='overcast'||wet?1:0,
+  const initial=startTyre==='inter'?drizzleStart:wet?wetStart:0;
+  return {dynamic,pattern:sequence?.kind??options.pattern,sequence,startTyre,duration:Math.max(45,duration),
+    rain:sequence?rainfall(sequence,0):fixedRain(options),cloud:options.weather==='drizzle'?.84:options.weather==='overcast'||wet?1:0,
     line:initial,edge:initial,mean:initial,tick:0,rows,
     grid:dynamic?new Float32Array(rows*columns).fill(initial):null};
 }
@@ -60,8 +83,9 @@ export const climateRate=duration=>clamp(380/duration,.48,6);
 export function advanceClimate(climate,time,cars,offset){
   if(!climate.dynamic)return;
   const {duration,pattern,rows,grid}=climate;
-  const elapsed=time/duration;
-  climate.rain=rainfall(pattern,elapsed);
+  const schedule=climate.sequence??pattern;
+  const elapsed=stormTime(schedule,time/duration);
+  climate.rain=rainfall(schedule,time/duration);
   climate.cloud=pattern==='clearing'?1-ramp(.38,.61,elapsed):
     ramp(0,.075,elapsed)*(pattern==='front'?1:1-ramp(.58,.8,elapsed));
   const next=Math.floor(time*4);
@@ -71,7 +95,7 @@ export function advanceClimate(climate,time,cars,offset){
   const dt=.25*climateRate(duration);
   // 4 Hz integration. A tyre displaces water in its wake, including off line.
   while(climate.tick<next){
-    const r=rainfall(pattern,++climate.tick/(duration*4));
+    const r=rainfall(schedule,++climate.tick/(duration*4));
     if(globalThis.apexWaterStep)globalThis.apexWaterStep(grid.buffer,flow.buffer,groove.buffer,dt,r);else for(let k=0;k<grid.length;k++){
       const w=grid[k],g=groove[k];
       const runoff=w*(.011*flow[k]+.007*g);

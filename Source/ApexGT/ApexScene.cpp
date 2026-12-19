@@ -95,6 +95,10 @@ namespace
 {
 void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality,bool Broadcast=false)
 {
+    if(H->ComponentHasTag("ForestShadow")){
+        H->SetCastShadow(Quality>0);
+        return;
+    }
     if(H->ComponentHasTag("TrackCrew")){
         const int Limit=Broadcast?(Quality==0?23700:32900):(Quality==0?10400:Quality==1?16100:22300);
         H->SetCullDistances(Limit*3/4,Limit);
@@ -109,11 +113,48 @@ void SetRange(UHierarchicalInstancedStaticMeshComponent* H,int Quality,bool Broa
         H->SetCullDistances(Limit*3/4,Limit);
         return;
     }
-    bool Tree=H->ComponentHasTag("Canopy"),Meadow=H->ComponentHasTag("Meadow");
+    const bool Shadow=H->ComponentHasTag("CanopyDepth");
+    const bool Tree=Shadow||H->ComponentHasTag("Canopy"),Meadow=H->ComponentHasTag("Meadow");
     const int Limit=H->ComponentHasTag("Shrubs")?(Quality==0?4300:Quality==1?8100:11600):Meadow?(Quality==0?3200:Quality==1?5200:7500):Tree?
         (Quality==0?11600:Quality==1?20300:28300):(Quality==0?8750:Quality==1?16400:25500);
     H->SetCullDistances(Limit*3/4,Limit);
-    H->SetCastShadow(Tree&&Quality>0);
+    H->SetCastShadow(Tree&&!H->ComponentHasTag("CanopyColour")&&Quality>0);
+}
+// In the low evening sun, the same shadow texel can see hundreds of leaves.
+// Draw the original full-detail foliage in the colour pass, but use opaque
+// silhouettes only where their long shadows can reach the driving corridor.
+bool PlaceForestShadows(FRig& Road,const J& Data,int Quality)
+{
+    const auto& Rows=Arr(Data,"stands");
+    if(Rows.IsEmpty())return false;
+    TArray<FTransform> Batches[8];
+    for(const auto& Row:Rows){
+        const auto& T=Row->AsArray();
+        const int Type=int(D(T,0));
+        if(T.Num()!=7||Type<0||Type>=8)return false;
+        const double Span=D(T,4)*.01;
+        Batches[Type].Emplace(FRotator(0,D(T,6),0),Vec(T,1),FVector(Span,Span,D(T,5)*.01));
+    }
+    for(int K=0;K<8;++K){
+        if(Batches[K].IsEmpty())continue;
+        auto* Asset=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/spa_shade/SM_spa_shade_%03d"),K));
+        if(!Asset)return false;
+        auto* H=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
+        H->SetStaticMesh(Asset);
+        H->SetRenderInMainPass(false);H->SetRenderInDepthPass(false);
+        H->SetVisibleInRayTracing(false);H->SetAffectDistanceFieldLighting(false);
+        H->bReceivesDecals=false;H->bCastShadowAsTwoSided=true;
+        H->ComponentTags.Add("ForestShadow");
+        H->InstancingRandomSeed=2753+K;
+        SetRange(H,Quality);
+        H->bAutoRebuildTreeOnInstanceChanges=false;
+        H->AddInstances(Batches[K],false,false,false);
+        H->RegisterComponent();
+        H->bAutoRebuildTreeOnInstanceChanges=true;
+        H->BuildTreeIfOutdated(true,true);
+    }
+    UE_LOG(LogTemp,Display,TEXT("APEX FOREST %d opaque crowns for %d crossed trees"),Rows.Num(),I(Data,"billboards"));
+    return true;
 }
 void Vegetation(FRig& Road,const J& Manifest,int Quality)
 {
@@ -131,7 +172,27 @@ void Vegetation(FRig& Road,const J& Manifest,int Quality)
         if(!Points[K].Num())continue;
         auto* Asset=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/woodland/SM_woodland_%03d"),K));
         if(!Asset)continue;
+        UStaticMesh* Shade=nullptr;
+        if(K>=5&&K<=9)Shade=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Models/canopy_shade/SM_canopy_shade_%03d"),K-5));
+        if(Shade){
+            // Share plant transforms and culling. Keep trunk and major limb
+            // geometry exactly aligned, and leave wind on the visible leaves.
+            auto* Depth=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
+            Depth->SetStaticMesh(Shade);
+            Depth->ComponentTags.Add("CanopyDepth");
+            Depth->SetRenderInMainPass(false);Depth->SetRenderInDepthPass(false);
+            Depth->SetVisibleInRayTracing(false);Depth->SetAffectDistanceFieldLighting(false);
+            Depth->bReceivesDecals=false;Depth->bCastShadowAsTwoSided=true;
+            Depth->InstancingRandomSeed=9713+K*107;
+            SetRange(Depth,Quality);
+            Depth->bAutoRebuildTreeOnInstanceChanges=false;
+            Depth->AddInstances(Points[K],false,false,false);
+            Depth->RegisterComponent();
+            Depth->bAutoRebuildTreeOnInstanceChanges=true;
+            Depth->BuildTreeIfOutdated(true,true);
+        }
         auto* Greenery=Add<UHierarchicalInstancedStaticMeshComponent>(Road.Root);
+        if(Shade)Greenery->ComponentTags.Add("CanopyColour");
         Greenery->SetStaticMesh(Asset);
         Greenery->ComponentTags.Add(K<5?FName(TEXT("Meadow")):K>=10?FName(TEXT("Shrubs")):FName(TEXT("Canopy")));
         SetRange(Greenery,Quality);
@@ -254,6 +315,18 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
     Rig.Root=MakeHost(World);
     Rig.Id=Id;
     Rig.Eye=Vec(Arr(Data,"eye"));
+    Rig.HalfLength=100.*Num(Obj(Data,"dim"),"L",2.26);
+    const bool NightRig=Id.StartsWith("night_");
+    if(NightRig){
+        NightSources=Masts;
+        for(const auto& Row:Arr(Data,"lights")){
+            const auto& L=Row->AsArray();
+            if(L.Num()!=8)continue;
+            const auto P=Vec(L,1);
+            const auto Aim=Vec(L,4)-P;
+            NightSources.Add({D(L,0),P,Aim.Rotation(),D(L,7)>0,Aim.Size()});
+        }
+    }
     int Index=0;
     const bool Track=Id.StartsWith("track_"),Site=Id.StartsWith("event_");
     if(Site&&!PlaceStaff(Rig,Data,LastQuality,Obj(F,"trackCam").IsValid())){
@@ -263,12 +336,16 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
         LastBoardTick=INDEX_NONE;
         SeatAudience(Rig,Data,LastQuality,Obj(F,"trackCam").IsValid());
         Vegetation(Rig,Data,LastQuality);
+        if(Id=="track_spa"&&!PlaceForestShadows(Rig,Read(TEXT("spa_shade.json")),LastQuality)){
+            Failure=TEXT("Missing Spa forest silhouettes");return false;
+        }
         Masts.Reset();
         for(const auto& R:Arr(Data,"lights")){
             const auto& L=R->AsArray();
             if(L.Num()!=7)continue;
             const auto P=Vec(L,1);
-            Masts.Add({D(L,0),P,(Vec(L,4)-P).Rotation()});
+            const auto Aim=Vec(L,4)-P;
+            Masts.Add({D(L,0),P,Aim.Rotation(),false,Aim.Size()});
         }
     }
     // Per-circuit surfaces with identical source materials share weather
@@ -293,8 +370,16 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
         const int Wheel=(Role.StartsWith("wheel")||Role.StartsWith("rotor")||Role.StartsWith("blur")||Role.StartsWith("brake"))?FCString::Atoi(*Role.Right(1)):-1;
         if(Track){
             Mesh->SetCullDistance(Role.StartsWith("far")?450000:Role.StartsWith("wide")?195000:126000);
-            Mesh->SetCastShadow(!Role.StartsWith("far"));
+            const auto& Sections=Arr(Part,"list");
+            // Mixed cells still cast their original shadows (signs, lamps).
+            const bool Cards=Id=="track_spa"&&Role.StartsWith("wide")&&!Sections.IsEmpty()&&
+                !Sections.ContainsByPredicate([](const auto& V){
+                    return Str(V->AsObject(),"type")!="Foliage"||Str(V->AsObject(),"tex")!="Canopy";
+                });
+            Mesh->SetCastShadow(!Cards&&!Role.StartsWith("far"));
+            if(Cards)Mesh->ComponentTags.Add("ForestColour");
         }
+        if(NightRig){Mesh->SetCastShadow(false);Mesh->SetCullDistance(136000);}
         if(Site){
             Mesh->SetCullDistance(Role.StartsWith("venue")&&Index<=Arr(Data,"locations").Num()?36700:60600);
             Mesh->SetCastShadow(true);
@@ -315,7 +400,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
                 const int Actual=Mesh->GetMaterialIndex(FName(*FString::Printf(TEXT("Surface_%02d"),Slot)));
                 const int MaterialSlot=Actual<0?Slot:Actual;
                 auto* Source=Mesh->GetMaterial(MaterialSlot);
-                const bool Batch=Track&&(Fx=="road"||Fx=="porous"||Fx=="flag");
+                const bool Batch=NightRig||Track&&(Fx=="road"||Fx=="porous"||Fx=="flag");
                 if(Batch&&Source&&Shared.Contains(Source)){
                     Mesh->SetMaterial(MaterialSlot,Shared.FindChecked(Source));
                     ++Slot;continue;
@@ -329,6 +414,7 @@ bool FApexSession::LoadRig(FRig& Rig,const FString& Id,bool Other)
                         if(Stations.IsValidIndex(Index-1))Channel=int(D(Stations[Index-1]->AsArray(),0));
                     }
                     Rig.Materials.Add({Fx,MID,Channel});
+                    if(NightRig&&Fx=="stripLight")Rig.Materials.Last().Color(FLinearColor(5.5f,6.4f,8.f));
                     if(Fx=="clearcoat"){
                         const bool StudioCar=&Rig==&DisplayCar;
                         MID->SetTextureParameterValue("Environment",StudioCar?StudioHDR.Get():DayHDR.Get());
@@ -544,6 +630,7 @@ void FApexSession::UpdateLighting(float E)
     const float Cloud=Parked?0.f:float(Num(Climate,"cloud"));
     const float Rain=Parked?0.f:float(Num(Climate,"rain"));
     const bool Storm=Str(Obj(F,"options"),"weather")=="rain";
+    const bool Night=!Parked&&Yes(F,"night");
     if(Firmament&&!Parked){
         const double Clock=Str(F,"state")=="ready"?Elapsed:Num(Obj(F,"venue"),"time");
         Firmament->SetScalarParameterValue("SkySeconds",Clock);
@@ -551,7 +638,7 @@ void FApexSession::UpdateLighting(float E)
     const auto Environment=Gallery?StudioHDR.Get():Speedway?DayHDR.Get():ArdennesHDR.Get();
     const auto SkyOvercast=Storm?MistHDR.Get():CloudHDR.Get();
     const bool BehindWheel=Test.Active&&Test.Sequence.IsValidIndex(Test.Shot)&&Test.Sequence[Test.Shot].Contains("knuckle");
-    const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather")+(BehindWheel?TEXT("-finger"):TEXT(""));
+    const FString Id=Str(F,"track")+LastScene+Str(Obj(F,"options"),"weather")+(BehindWheel?TEXT("-finger"):TEXT(""))+(Night?TEXT("-night"):TEXT(""));
     if(ClimateId==Id&&FMath::Abs(E-PrevWeather)<.002f&&FMath::Abs(Cloud-PrevCloud)<.003f&&FMath::Abs(Rain-PrevRain)<.003f)return;
     ClimateId=Id;PrevWeather=E;PrevCloud=Cloud;PrevRain=Rain;
     Sun->SetWorldRotation(FRotator((Speedway?-42.:-36.)+E*(Speedway?33.:28.),127-17*E,0));
@@ -566,7 +653,18 @@ void FApexSession::UpdateLighting(float E)
     Fog->SetDirectionalInscatteringStartDistance(4200-1700*Rain);
     Fog->SetDirectionalInscatteringColor(Blend(FLinearColor(.92f,.82f,.735f),FLinearColor(1.f,.424f,.159f),E)*(.119f+.27f*E)*(1-.88f*Cloud));
     Fog->SetStartDistance(3400-2175*Rain);
+    if(Night){
+        Sun->SetWorldRotation(FRotator(-13.,Speedway?58.:148.,0.));
+        Sun->SetLightColor(FLinearColor(.37f,.565f,1.f));
+        Sun->SetIntensity((.37f-.26f*Cloud)*(1-.42f*Rain));
+        Sun->SetLightSourceAngle(2.1f);
+        Sky->SetIntensity(.138f-.037f*Rain);
+        Fog->SetFogInscatteringColor(Blend(FLinearColor(.023f,.041f,.079f),FLinearColor(.116f,.158f,.212f),Rain));
+        Fog->SetDirectionalInscatteringColor(FLinearColor(.015f,.021f,.044f));
+        Fog->SetFogDensity(.008f+.006f*Cloud+.052f*Rain);
+    }
     if(Firmament){
+        Firmament->SetScalarParameterValue("NightLevel",Night?1.f:0.f);
         Firmament->SetTextureParameterValue("Sky",Environment);
         Firmament->SetTextureParameterValue("Storm",SkyOvercast);
         Firmament->SetScalarParameterValue("Cloud",Cloud);
@@ -597,6 +695,14 @@ void FApexSession::UpdateLighting(float E)
     PP.BloomIntensity=.286f+.073f*Cloud+.088f*E;
     PP.VignetteIntensity=Gallery?.18f:.239f;
     PP.AutoExposureBias=BehindWheel?1.21f:Gallery?.25f:float(.075+.19*Rain+.115*E+.74*E*Cloud+(Photo.Active?.18+Photo.Exposure:0.));
+    if(Night){
+        PP.ColorSaturation=FVector4(1.,1.,1.,.93-.06*Cloud);
+        PP.ColorGainShadows=FVector4(.90,.976,1.115,1.);
+        PP.ColorGainHighlights=FVector4(1.,1.,1.024,1.);
+        PP.BloomIntensity=.56f+.16f*Rain;
+        PP.FilmToe=.43f;
+        PP.AutoExposureBias=.14f+.19f*Rain+(Photo.Active?float(Photo.Exposure):0.f);
+    }
 }
 void FApexSession::SurfaceWater()
 {
@@ -730,6 +836,9 @@ void FApexSession::UpdateScene(float Dt)
     if(!LoadRig(PitShop,TEXT("pitshop"))||!LoadRig(EventSite,TEXT("event_")+Track))return;
     EventSite.Show(!Podium&&!StudioView);
     if(Podium||StudioView||!Obj(Car,"bay"))PitShop.Show(false);
+    const bool Night=Yes(F,"night")&&!Podium&&!StudioView;
+    if(Night&&!LoadRig(NightGrid,TEXT("night_")+Track))return;
+    if(!Night)NightLighting(false);
     Road.Show(!Podium&&!StudioView);LightCircuit();
     Stage.Show(Podium);DisplayCar.Show(StudioView);
     if(StudioView||Podium){
@@ -790,6 +899,7 @@ void FApexSession::UpdateScene(float Dt)
         if(Visible)Animate(Rig,C,Seat&&!k,Dt);
     }
     Camera(Dt);
+    if(Night)NightLighting(true);
     if(Seat)Dashboard();
     if(Photo.Active)Line->SetVisibility(false);else Guide();
     Particles();
@@ -1120,15 +1230,119 @@ void FApexSession::LightCircuit()
         B.Color(FLinearColor(.82f,.93f,1.f)*(.87f+5.8f*Power));
     }
     auto Distance=[&](const FLamp& Lamp){return FMath::Abs(Wrap(Lamp.S-S+L*.5,L)-L*.5);};
-    if(Power>.05f)Masts.Sort([&](const FLamp& A0,const FLamp& B){return Distance(A0)<Distance(B);});
+    const bool DayFloods=Power>.05f&&!Yes(F,"night");
+    if(DayFloods)Masts.Sort([&](const FLamp& A0,const FLamp& B){return Distance(A0)<Distance(B);});
     for(int K=0;K<Floods.Num();K++){
         USpotLightComponent* Spotlight=Floods[K];
-        const bool Visible=!Test.SkipFloods&&LastScene=="track"&&Power>.05f&&Masts.IsValidIndex(K)&&Distance(Masts[K])<62;
+        const bool Visible=!Test.SkipFloods&&LastScene=="track"&&DayFloods&&Masts.IsValidIndex(K)&&Distance(Masts[K])<62;
         if(Visible){
             const auto& Lamp=Masts[K];
             Spotlight->SetWorldLocationAndRotation(Lamp.Position,Lamp.Aim);
             Spotlight->SetIntensity(Power*float(2600*Sat((62.-Distance(Lamp))/21)));
         }
         if(Spotlight->IsVisible()!=Visible)Spotlight->SetVisibility(Visible);
+    }
+}
+
+// Night-only lamps are mounted on the authored structures. A bounded set
+// of lights follows the visible section of the circuit, never the car's
+// yaw. The next bank fades in before the last one leaves range.
+void FApexSession::NightLighting(bool Enabled)
+{
+    NightGrid.Show(Enabled);
+    if(!Enabled){
+        if(NightWasOn){
+            for(auto* Light:NightSpots)Light->SetVisibility(false);
+            for(auto* Light:CarBeams)Light->SetVisibility(false);
+            NightWasOn=false;
+        }
+        return;
+    }
+    NightWasOn=true;
+    auto NewLight=[this](float Radius,float Inner,float Outer,float Source,const FLinearColor& Tint){
+        auto* Light=Add<USpotLightComponent>(Host);
+        Light->SetVisibility(false);
+        Light->SetCastShadows(false);
+        Light->SetIntensityUnits(ELightUnits::Candelas);
+        Light->SetAttenuationRadius(Radius);
+        Light->SetInnerConeAngle(Inner);
+        Light->SetOuterConeAngle(Outer);
+        Light->SetSourceRadius(Source);Light->SetSoftSourceRadius(2*Source);
+        Light->SetLightColor(Tint);
+        Light->RegisterComponent();
+        return Light;
+    };
+    if(NightSpots.IsEmpty()){
+        for(int j=0;j<16;j++)NightSpots.Add(NewLight(6200,47,74,27,FLinearColor(.835f,.916f,1.f)));
+        for(int j=0;j<7;j++){
+            const bool Tail=j==6;
+            CarBeams.Add(Tail?NewLight(460,32,63,12,FLinearColor(1,.012f,.004f)):
+                NewLight(j<2?8250:5400,8,24,7,FLinearColor(1,.945f,.81f)));
+        }
+    }
+    const auto CameraLocation=Cam->GetActorLocation();
+    const FVector Along=Cam->GetActorForwardVector();
+    const FVector Interest=CameraLocation+Along*3150.;
+    struct FNearLamp { int Index;double Dist; };
+    TArray<FNearLamp,TInlineAllocator<32>> Candidates;
+    const double Radius=LastQuality==0?9800.:14300.;
+    for(int k=0;k<NightSources.Num();k++){
+        const auto& Source=NightSources[k];
+        const double D2=FVector::DistSquared(Interest,Source.Position);
+        if(D2<Radius*Radius)Candidates.Add({k,FMath::Sqrt(D2)});
+    }
+    Candidates.Sort([](const FNearLamp& A0,const FNearLamp& B){return A0.Dist<B.Dist;});
+    const bool Oval=Str(F,"track")=="daytona";
+    const int Capacity=LastQuality==0?10:NightSpots.Num();
+    for(int j=0;j<NightSpots.Num();j++){
+        auto* Light=NightSpots[j];
+        const bool Show=!Test.SkipFloods&&j<Capacity&&Candidates.IsValidIndex(j);
+        if(Show){
+            const auto& Picked=Candidates[j];const auto& Lamp=NightSources[Picked.Index];
+            const float Fade=Sat((Radius-Picked.Dist)/3850.);
+            Light->SetWorldLocationAndRotation(Lamp.Position,Lamp.Aim);
+            // Compensation for tall banks and lamps behind wide runoff.
+            // Respect the wall instead of moving the pole onto the asphalt.
+            const float Reach=Lamp.Pit?4700.f:FMath::Clamp(float(3200.+1.42*Lamp.Throw),5800.f,10000.f);
+            const float Power=Lamp.Pit?870.f:Oval?1930.f:
+                1320.f*FMath::Clamp(float(FMath::Pow(Lamp.Throw/1980.,2.45)),.84f,11.f);
+            if(FMath::Abs(Light->AttenuationRadius-Reach)>1.f)Light->SetAttenuationRadius(Reach);
+            Light->SetIntensity(Power*Fade*Fade*(3.f-2.f*Fade));
+        }
+        if(Light->IsVisible()!=Show)Light->SetVisibility(Show);
+    }
+
+    // Formula cars run under circuit floodlights. A closed car instead
+    // projects two beams from its nose. Nearest rivals also light the road.
+    const auto& Field=Arr(F,"cars");
+    TArray<FNearLamp,TInlineAllocator<12>> Nearby;
+    for(int j=1;j<Cars.Num()&&j<Field.Num();j++){
+        const auto& R=Cars[j];
+        if(!R.Root||R.Root->IsHidden()||Yes(Vehicle(Str(At(Field,j),"vehicle")),"open"))continue;
+        const double D0=FVector::Dist(CameraLocation,R.Root->GetActorLocation());
+        if(D0<7600.)Nearby.Add({j,D0});
+    }
+    Nearby.Sort([](const FNearLamp& A0,const FNearLamp& B){return A0.Dist<B.Dist;});
+    for(int j=0;j<CarBeams.Num();j++){
+        auto* Light=CarBeams[j];
+        const bool Main=j<2,Tail=j==6;
+        const int k=Main||Tail?0:Nearby.IsValidIndex(j-2)&&j<(LastQuality==0?4:6)?Nearby[j-2].Index:INDEX_NONE;
+        const bool Show=Cars.IsValidIndex(k)&&Cars[k].Root&&!Cars[k].Root->IsHidden()&&
+            (Tail||!Main||!Yes(Model,"open"));
+        if(Show){
+            const auto& R=Cars[k];const auto Current=At(Field,k);
+            const double Sign=Main?(j==0?-1.:1.):0.;
+            const FVector Nose=R.WheelState[0].Mount;
+            const double Angle=FMath::Clamp(Num(Current,"angle")*6.,-2.5,2.5);
+            const FVector Local=Tail?FVector(-R.HalfLength-14.,0.,56.):
+                FVector(R.HalfLength+3.,Sign*FMath::Abs(Nose.Y)*.86,FMath::Clamp(Nose.Z+24.,46.,67.));
+            const FRotator Aim=Tail?FRotator(-39.,180.,0.):FRotator(-2.1,Angle+Sign*4.2,0.);
+            const auto Transform=R.Root->GetActorTransform();
+            Light->SetWorldLocationAndRotation(Transform.TransformPosition(Local),Transform.GetRotation()*Aim.Quaternion());
+            const float Strength=Tail?(Num(Current,"brake")>.03?7.2f:1.15f):
+                Main?2680.f:float(2090.*Sat((7600.-Nearby[j-2].Dist)/3500.));
+            Light->SetIntensity(Strength);
+        }
+        if(Light->IsVisible()!=Show)Light->SetVisibility(Show);
     }
 }
