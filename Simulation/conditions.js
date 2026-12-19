@@ -46,8 +46,17 @@ function drainage(rows,offset){
         Math.min(.34,Math.abs(p.grade)*2.8+Math.abs(p.bank)*.6);
     }
   }
-  const result={flow,groove};layers.set(route,result);return result;
+  const lane=new Uint8Array(rows);
+  let meanFlow=0,meanGroove=0;
+  for(let i=0;i<rows;i++){
+    const centre=offset[Math.floor(i*LEN/rows)];
+    lane[i]=Math.round((centre/halfRoad+1)*.5*(columns-1));
+    meanFlow+=flow[i*columns+lane[i]];meanGroove+=groove[i*columns+lane[i]];
+  }
+  const result={flow,groove,lane,meanFlow:meanFlow/rows,meanGroove:meanGroove/rows};
+  layers.set(route,result);return result;
 }
+export const climateRate=duration=>clamp(380/duration,.48,6);
 export function advanceClimate(climate,time,cars,offset){
   if(!climate.dynamic)return;
   const {duration,pattern,rows,grid}=climate;
@@ -57,8 +66,9 @@ export function advanceClimate(climate,time,cars,offset){
     ramp(0,.075,elapsed)*(pattern==='front'?1:1-ramp(.58,.8,elapsed));
   const next=Math.floor(time*4);
   if(next<=climate.tick)return;
-  const {flow,groove}=drainage(rows,offset);
-  const dt=.25*clamp(380/duration,.48,6);
+  const {flow,groove,lane,meanFlow,meanGroove}=drainage(rows,offset);
+  climate.lineFlow=meanFlow;climate.lineGroove=meanGroove;
+  const dt=.25*climateRate(duration);
   // 4 Hz integration. A tyre displaces water in its wake, including off line.
   while(climate.tick<next){
     const r=rainfall(pattern,++climate.tick/(duration*4));
@@ -68,6 +78,7 @@ export function advanceClimate(climate,time,cars,offset){
       const evaporation=(1-r)*(.0024+.0105*g*(1-r));
       grid[k]=clamp(w+dt*(r*.046*(1-.36*w)-runoff-evaporation));
     }
+    let displaced=0;
     for(const c of cars){
       if(c.v<4||c.retired||c.finish||c.pit.stage||c.off)continue;
       const passes=Math.ceil(c.v*.25*rows/LEN);
@@ -76,16 +87,18 @@ export function advanceClimate(climate,time,cars,offset){
         const base=Math.floor(mod(c.s-i*LEN/rows)*rows/LEN)*columns;
         for(const side of [-1,1]){
           const j=Math.round(clamp(.5+(c.x+side*.85)/(2*halfRoad))*(columns-1));
+          if(j===lane[base/columns])displaced+=remove;
           grid[base+j]*=1-remove;
         }
       }
     }
+    const previous=climate.sweepRate||0;
+    climate.sweepRate=previous+(4*displaced/rows-previous)*.025;
   }
   let sum=0,line=0,edge=0;
   for(let i=0;i<grid.length;i++)sum+=grid[i];
   for(let i=0;i<rows;i++){
-    const centre=offset[Math.floor(i*LEN/rows)];
-    line+=grid[i*columns+Math.round((centre/halfRoad+1)*.5*(columns-1))];
+    line+=grid[i*columns+lane[i]];
     edge+=grid[i*columns]+grid[i*columns+columns-1];
   }
   climate.mean=sum/grid.length;climate.line=line/rows;climate.edge=edge/(rows*2);

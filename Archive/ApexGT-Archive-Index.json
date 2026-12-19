@@ -178,5 +178,35 @@
     "sha256": "83d3635af7fc2804159757b972be91ef608269832bf42d7a6190f735107e39d8",
     "exe": "6e6e889f548587c489ab742805e6e7b900fd7cd124d70afa812386e1e74f4010",
     "files": 60
+  },
+  {
+    "version": "v2.2.0",
+    "title": "教学与限时练习",
+    "tag": "v2.2.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-Win64.zip",
+    "bytes": 1201235364,
+    "sha256": "2f8f811dd14636a4d71388dbedbfc1c04210ec170d1ed2ec2e8f41517b733258",
+    "exe": "f04d2598edbab96eff3669db1a1c8042c0582577022e379ed98e5aadf58a7584",
+    "files": 60
+  },
+  {
+    "version": "v2.3.0",
+    "title": "F1 抓地与过弯",
+    "tag": "v2.3.0",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip",
+    "bytes": 1207778529,
+    "sha256": "c306c29cbfb7ff1a422c50553198a3f11f91c44f19ec8fe2d77e69b12a0af5f9",
+    "exe": "41ddc6fd16bfb19335e948728653744593a9d1121de2ece926e8281a76c27976",
+    "files": 60
+  },
+  {
+    "version": "v2.3.1",
+    "title": "满编比赛性能",
+    "tag": "v2.3.1",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip",
+    "bytes": 1207779606,
+    "sha256": "d3182e5f5698fa1d84e42aeb06067ed7213212b648773cd30bf87152bb9552c9",
+    "exe": "b5f38aad20d9c957c9a7f1d9a77fcceada35645ca7db0c062b2549c9f852b07a",
+    "files": 60
   }
 ]

@@ -435,7 +435,16 @@ export class Race {
       // have less reserve on a dry racing line even before the next stop.
       const film=waterAt(this.climate,c.s+c.v*.69,aim);
       const usable=Math.min(paceGrip(c),waterGrip(c.compound,film,c.v));
-      const care=wetTyre&&c.water<.32?.89:.97;
+      let care=wetTyre&&c.water<.32?.89:.97;
+      if(c.rig){
+         // Plan for the worn set while a track crosses over from dry to
+         // wet or back. This only applies to AI-controlled pedal requests.
+         const loss=clamp((.86-usable)/.31);
+         const wear=c.wheels.reduce((p,t)=>Math.max(p,t.wear),0);
+         const critical=loss*clamp((wear-.28)/.44);
+         const bend=clamp(Math.max(Math.abs(k),Math.abs(route[mod(i+Math.round(.89*c.v))].k))*c.v*c.v/16.);
+         care*=1.-.18*critical*(.34+.66*bend);
+      }
       v*=care*Math.min(1,guideScale(c)*Math.sqrt(usable/band));
     }
     // Leave space for overlapping front wings and avoid crossing the path

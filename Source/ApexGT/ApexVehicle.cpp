@@ -151,7 +151,9 @@ void FApexSession::Dashboard()
     UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(PC,Display,C,Size,Ctx);
     if(C){
         Fill(C,0,0,512,320,RGB(0x080b10));
-        for(int i=0;i<15;i++)Fill(C,18.f+32*i,16,26,15,(i+1)/15.f>Rev?RGB(0x202832):i<5?Green:i<10?Red:RGB(0x3e8eff));
+        const auto Cue=Obj(F,"revCue");
+        const int Band=I(Cue,"band");const bool Bright=Yes(Cue,"bright");
+        for(int i=0;i<15;i++)Fill(C,18.f+32*i,14,26,Band?21:15,RevLamp(i,Rev,Band,Bright));
         if(ERS){
             // Central wheel display: gear remains the visual anchor. The outer
             // fields come from the current lap, battery and four contact patches.
@@ -282,23 +284,29 @@ struct FServiceMotion {
 void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
 {
     const double Garage=Str(F,"track")=="daytona"?-1.:1.;
-    const FServiceMotion Move(true,Pit,Garage);
-    PitShop.Show(Move.Present);
-    if(!Move.Present)return;
-    PitShop.Root->SetActorLocationAndRotation(Rig.Root->GetActorLocation(),Rig.Root->GetActorQuat());
-    const double T=Move.Work;
-    const double Arrive=PitBlend(-.02,.34,T)*(1.-PitBlend(2.18,2.61,T));
-    const double Exchange=Move.NewSet?1.:-1.;
+    const auto Bay=Obj(Car,"bay");
+    if(!Bay){PitShop.Show(false);return;}
+    const bool InBox=Str(Car,"stage")=="box";
+    const FServiceMotion Move(InBox,Pit,Garage);
+    const double T=Num(Bay,"work");
+    // The group is already standing on the apron before the close view.
+    // Everyone, including the tyres, stays in the scene on the return walk.
+    PitShop.Show(true);
+    // World-space stall anchor, independent of the approaching car's pose.
+    const auto& Axis=Arr(Bay,"pose");
+    const FQuat Pad=FRotator(Deg(D(Axis,1)),Deg(D(Axis,0)),-Deg(D(Axis,2))).Quaternion();
+    PitShop.Root->SetActorLocationAndRotation(Vec(Arr(Bay,"xyz")),Pad);
+    const double Arrive=PitBlend(-.68,.19,T)*(1.-PitBlend(2.19,2.81,T));
     const double Nose=Open?249.:Rig.WheelState[0].Mount.X+87.;
-    const auto OtherTyre=Move.NewSet?Str(Car,"compound"):Str(Pit,"next");
+    const auto OtherTyre=T>=1.31?(Str(Pit,"previousCompound").IsEmpty()?Str(Car,"compound"):Str(Pit,"previousCompound")):Str(Pit,"next");
     const auto Stripe=FLinearColor::FromSRGBColor(FColor::FromHex(Str(Obj(Obj(Catalog,"tyres"),OtherTyre),"color")));
     for(auto& Tag:PitShop.Materials)if(Tag.Fx=="stripe")Tag.Color(Stripe);
     // Body and limbs are solved once per person. The feet lower into the
     // kneeling pose and step sideways as the fitters carry the assembly.
     struct FPose {
         bool Visible=false;
-        FTransform Waist,Shirt,Tool,Spare,Thigh[2],Shin[2],Boot[2],Sleeve[2],Wrist[2];
-    } Body[6];
+        FTransform Waist,Shirt,Tool,Spare,Thigh[2],Shin[2],Boot[2],Sleeve[2],Wrist[2],Finger[2];
+    } Body[10];
     auto Segment=[](const FVector& A,const FVector& B){
         const auto Delta=B-A;
         return FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Delta.GetSafeNormal()),
@@ -312,15 +320,51 @@ void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
         const auto Pole=FVector::VectorPlaneProject(Bend,Axis).GetSafeNormal();
         return A+Along*Axis+Pole*FMath::Sqrt(FMath::Max(0.,First*First-Along*Along));
     };
-    for(int Index=0;Index<6;Index++){
+    // The far-side team runs around the nose on arrival and behind the
+    // car on departure. A turn is described by a position curve, so feet
+    // keep moving as the technicians change direction. The four routes
+    // have distinct offsets to leave a passage for the gun operators.
+    auto TravelRoute=[&](int Corner,bool Carry,double Side,const FVector& Ready,double Alpha,bool Leaving){
+        const bool Across=Garage*Side<0;
+        const bool RearCorner=Corner>=2;
+        const double Radius=Carry?254.:164.;
+        // The person walking farthest along the car takes the inside turn.
+        // Two gun operators and two tyre carriers have four separate lanes.
+        const double Offset=Leaving==RearCorner?(Carry?72.:75.):0.;
+        const double Gate=(Leaving?-1.:1.)*((Carry?504.:349.)+Offset);
+        const double Origin=Across?Gate:(RearCorner?-1.:1.)*(Carry?267.:170.);
+        const double Depth=Across?455.:Carry?444.:415.;
+        const FVector Start(Origin,Garage*Depth,0);
+        const FVector Waypoint(Origin,Side*Radius,0);
+        if(!Across)return FMath::Lerp(Start,Ready,Alpha);
+        const double Split=(Depth+Radius)/(Depth+Radius+FMath::Abs(Gate-Ready.X));
+        const double Bend=.103;
+        if(Alpha<Split-Bend)return FMath::Lerp(Start,Waypoint,Alpha/Split);
+        if(Alpha>Split+Bend)return FMath::Lerp(Waypoint,Ready,(Alpha-Split)/(1.-Split));
+        const auto A0=FMath::Lerp(Start,Waypoint,(Split-Bend)/Split);
+        const auto A1=FMath::Lerp(Waypoint,Ready,Bend/(1.-Split));
+        const double U=(Alpha-Split+Bend)/(2.*Bend);
+        return A0*(1.-U)*(1.-U)+Waypoint*2.*(1.-U)*U+A1*U*U;
+    };
+    for(int Index=0;Index<10;Index++){
         FPose& Pose=Body[Index];
         const double Side=Index%2?1.:-1.;
-        const bool Fitting=Index>3;
+        const bool Carrying=Index>=6,Fitting=Index>=4&&!Carrying;
+        const int Corner=Carrying?Index-6:Index;
+        const bool Far=Garage*Side<0;
         const double RepairTime=T-(Move.Wing?10.4:2.6);
-        const bool Cooling=Fitting&&Yes(Pit,"cooling")&&RepairTime>=0.;
-        Pose.Visible=Fitting?(Cooling||(Move.Wing&&Move.Meet>.0001)):Arrive>.001;
+        const bool Cooling=Fitting&&Move.Present&&Yes(Pit,"cooling")&&RepairTime>=0.;
+        // The near-side pair gives way to the gun on arrival and to the
+        // mechanic with the old tyre on departure. Times use the work clock.
+        const bool RearCorner=Corner>=2;
+        const double Start=Far?(Carrying?(RearCorner?-4.2:-3.8):(RearCorner?-4.03:-3.6)):
+            (Carrying?(RearCorner?-1.52:-2.1):(RearCorner?-2.45:-2.08));
+        const double Leaving=Carrying?2.12:2.32;
+        const double End=Far?(Carrying?(RearCorner?5.39:5.93):(RearCorner?5.12:5.67)):
+            (Carrying?(RearCorner?4.29:3.73):(RearCorner?4.2:4.86));
+        Pose.Visible=!Fitting||Cooling||(Move.Wing&&Move.Meet>.0001);
         if(!Pose.Visible)continue;
-        double Walk=0,Yaw=0,GripHeight=0,Path=0,Stance=0;
+        double Walk=0,Yaw=0,GripHeight=0,Path=0,Stance=0,Grasp=0,Stride=1.,ReachStep=18.;
         FVector Where;
         if(Cooling){
             const double Work=PitBlend(.0,.57,RepairTime)*(1.-PitBlend(3.49,4.19,RepairTime));
@@ -343,31 +387,62 @@ void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
             Path=Move.WingOffset.Y+Move.WingOffset.X*.63+96*Approach;
             Stance=Move.Pull;
         }else{
-            const FVector Hub=Rig.WheelState[Index].Mount;
-            const double Back=74*(1.-Arrive)+Move.WheelOut*37;
-            Where=FVector(Hub.X,Hub.Y+Side*(77+Back),0);
-            Walk=Sat(.71*(1.-Arrive)+.26*Move.WheelOut);
-            Yaw=-90*Side;
-            GripHeight=Hub.Z+Move.Raise-42;
-            Path=Back;Stance=Move.WheelOut;
-            const double R=Rig.WheelState[Index].Radius;
-            const FVector Off(-Exchange*(87-19*Move.Travel),Side*(65+46*(1.-Move.Travel)+93*(1.-Arrive)),0);
-            Pose.Spare=FTransform(FQuat::Identity,Hub+Off,FVector(R/36.9,R/36.9,R/36.9));
+            const FVector Hub=Rig.WheelState[Corner].Mount;
+            const double Back=Move.WheelOut*37.;
+            const bool Going=T>=Leaving;
+            // Ease only at the endpoints: this gives a running stride over
+            // the open apron rather than a slide out of the garage.
+            auto EaseFeet=[](double U){return U+.075*FMath::Sin(UE_PI*(2.*U-1.));};
+            const double Approach=EaseFeet(Going?1.-Sat((T-Leaving)/(End-Leaving)):Sat((T-Start)/(-Start+.05)));
+            const double Shuffle=PitBlend(.28,1.91,T);
+            const double Clearance=FMath::Sin(UE_PI*Shuffle);
+            const double StayBack=Carrying?(158.+Clearance*56.):77.+Back;
+            const double Advance=Carrying?87.-174.*Shuffle:0.;
+            const FVector StanceAt(Hub.X+Advance,Hub.Y+Side*StayBack,0.);
+            Where=TravelRoute(Corner,Carrying,Side,StanceAt,Approach,Going);
+            const double Run=1.-PitBlend(.76,1.,Approach);
+            Stride=PitBlend(Start,Start+.3,T)*(1.-PitBlend(End-.28,End,T));
+            ReachStep=FMath::Lerp(16.,Far?36.:24.,Run);
+            const FVector Tangent=TravelRoute(Corner,Carrying,Side,StanceAt,FMath::Min(1.,Approach+.016),Going)-
+                 TravelRoute(Corner,Carrying,Side,StanceAt,FMath::Max(0.,Approach-.016),Going);
+            const double Heading=(Going?-Tangent:Tangent).Rotation().Yaw;
+            Yaw=-90.*Side+FMath::FindDeltaAngleDegrees(-90.*Side,Heading)*Run;
+            Walk=Carrying?FMath::Max(Run,.32+.55*Clearance):FMath::Max(Run,.68*(1.-Arrive)+.17*Move.WheelOut);
+            Walk=Sat(Walk);Stance=Move.WheelOut;
+            // A continuous step phase on both sides of the handoff.
+            Path=(T*13.2+Corner*1.7)*(1./.0806);
+            GripHeight=Hub.Z+Move.Raise-42.+Walk*37.;
+            if(Carrying){
+                const double R=Rig.WheelState[Corner].Radius;
+                const double Bob=Stride*Run*2.2*FMath::Sin(T*26.4+Corner);
+                const FQuat Facing=FRotator(0.,Yaw,0.).Quaternion();
+                const double Pick=Going?PitBlend(2.12,2.54,T):1.-PitBlend(-.37,.07,T);
+                const FVector Carried=Where+Facing.RotateVector(FVector(47.,0.,R+43.+Bob));
+                // The mounted and detached wheel swap mesh ownership at the
+                // same physical positions. The mechanic walks between them.
+                const double Which=T>=1.31?1.:-1.;
+                const double Handling=Move.Travel;
+                const FVector SetDown=FVector(Hub.X-Which*(87.-19.*Handling),Hub.Y+Side*(65.+46.*(1.-Handling)),Hub.Z+Move.Raise*Handling);
+                const FVector Tyre=FMath::Lerp(SetDown,Carried,Pick);
+                const double AngleWheel=FMath::FindDeltaAngleDegrees(-90.*Side,Yaw)*Pick;
+                Pose.Spare=FTransform(FRotator(0.,AngleWheel,0.).Quaternion(),Tyre,FVector(R/36.9));
+                Grasp=1.-PitBlend(.08,.38,T)+PitBlend(1.79,2.12,T);
+            }
         }
         const FQuat Root=FRotator(0.,Yaw,0.).Quaternion();
         const FQuat Lean=Root*FRotator(-6.-Walk*17.-2.2*FMath::Sin(3*T+.6*Index),0.,0.).Quaternion();
         const double Cycle=Path*.0806+Index*1.701;
         const FVector Waist(-9.6,0.,46.);
-        const double Rise=Walk*34.+1.6*Walk*FMath::Cos(2*Cycle);
+        const double Rise=Walk*34.+1.6*Walk*Stride*FMath::Cos(2*Cycle);
         const FVector Hips=Where+FVector(0.,0.,Rise);
         Pose.Waist=FTransform(Root,Hips);
         Pose.Shirt=FTransform(Lean,Hips+Root.RotateVector(Waist)-Lean.RotateVector(Waist));
         Pose.Tool=FTransform(Root,Where+FVector(0.,0.,GripHeight));
         for(int K=0;K<2;K++){
             const double Sign=K?1.:-1.;
-            const double Step=Sign*FMath::Sin(Cycle),Heel=FMath::Max(0.,Sign*FMath::Cos(Cycle));
+            const double Step=Stride*Sign*FMath::Sin(Cycle),Heel=Stride*FMath::Max(0.,Sign*FMath::Cos(Cycle));
             const double Lift=Heel*Walk*8.;
-            const FVector Boot(FMath::Lerp(K?7.:-49.,-6.,Walk)+Walk*Step*(Fitting?7.:18.),
+            const FVector Boot(FMath::Lerp(K?7.:-49.,-6.,Walk)+Walk*Step*(Fitting?7.:ReachStep),
                 Sign*(15.+Stance*3.)+(Fitting?Walk*Step*13.:0.),7.+Lift);
             const FVector Ankle=Where+Root.RotateVector(Boot);
             Pose.Boot[K]=FTransform(Root*FRotator(!K?-34.*(1.-Walk):0.,Sign*9.,0.).Quaternion(),Ankle);
@@ -375,7 +450,14 @@ void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
             const FVector Knee=Joint(Hip,Ankle,Root.RotateVector(FVector(1.,.08*Sign,-.2)),42.,41.);
             Pose.Thigh[K]=Segment(Hip,Knee); Pose.Shin[K]=Segment(Knee,Ankle);
             const FVector Shoulder=Pose.Shirt.TransformPosition(FVector(1.9,Sign*18.,81.5));
-            const FVector Hand=Pose.Tool.TransformPosition(FVector(Fitting?38.4:39.1,Sign*(Fitting?10.7:5.5),Fitting?35.9:41.7));
+            FVector Hand=Pose.Tool.TransformPosition(FVector(Fitting?38.4:39.1,Sign*(Fitting?10.7:5.5),Fitting?35.9:41.7));
+            if(Carrying){
+                const double Ratio=Rig.WheelState[Corner].Radius/36.9;
+                const FVector Contact=Pose.Spare.GetTranslation()+Root.RotateVector(FVector(-10.5,Sign*30.7,16.2)*Ratio);
+                const FVector Free=Hips+Root.RotateVector(FVector(22.-Step*9.,Sign*26.,56.+Step*4.));
+                Hand=FMath::Lerp(Free,Contact,Grasp);
+                Pose.Finger[K]=FTransform(Root*FRotator(-26.,-Sign*16.,Sign*41.).Quaternion(),Hand);
+            }
             const FVector Elbow=Joint(Shoulder,Hand,Root.RotateVector(FVector(-.61,.49*Sign,-.78)),32.,30.);
             Pose.Sleeve[K]=Segment(Shoulder,Elbow);Pose.Wrist[K]=Segment(Elbow,Hand);
         }
@@ -383,19 +465,20 @@ void FApexSession::ServicePeople(FRig& Rig,const J& Pit,bool Open)
     for(auto& Part:PitShop.Parts){
         const FString& Role=Part.Role;
         if(Role=="bayjack"){
-            Part.Show(true);
-            Part.Mesh->SetRelativeLocation(FVector(Rig.WheelState[2].Mount.X-119-74*(1.-PitBlend(.0,.21,T)),0,0));
+            Part.Show(T>-.44&&InBox);
+            Part.Mesh->SetRelativeLocation(FVector(Rig.WheelState[2].Mount.X-119-123*(1.-PitBlend(-.08,.21,T)),0,0));
             continue;
         }
-        const int Index=FCString::Atoi(*Role.Right(1));
-        if(Index<0||Index>=6)continue;
+        int Index=FCString::Atoi(*Role.Right(1));
+        if(Role.StartsWith("bayrubber"))Index+=6;
+        if(Index<0||Index>=10)continue;
         const auto& Pose=Body[Index];
         Part.Show(Pose.Visible);if(!Pose.Visible)continue;
         const int K=Role[Role.Len()-2]=='R'?1:0;
         const FTransform& PosePart=Role.StartsWith("bayleg")?Pose.Waist:Role.StartsWith("baybody")?Pose.Shirt:
             Role.StartsWith("baytool")?Pose.Tool:Role.StartsWith("bayrubber")?Pose.Spare:
             Role.StartsWith("baythigh")?Pose.Thigh[K]:Role.StartsWith("baycalf")?Pose.Shin[K]:
-            Role.StartsWith("bayboot")?Pose.Boot[K]:Role.StartsWith("baysleeve")?Pose.Sleeve[K]:Pose.Wrist[K];
+            Role.StartsWith("bayboot")?Pose.Boot[K]:Role.StartsWith("baygrip")?Pose.Finger[K]:Role.StartsWith("baysleeve")?Pose.Sleeve[K]:Pose.Wrist[K];
         Part.Mesh->SetRelativeTransform(PosePart);
     }
 }
@@ -411,7 +494,7 @@ void FApexSession::Animate(FRig& Rig,const J& C,bool Seat,float Dt)
     const FServiceMotion PitWork(Box,Pit,Str(F,"track")=="daytona"?-1.:1.);
     const double Progress=PitWork.Work,Pull=PitWork.WheelOut,Lift=PitWork.Raise;
     const bool Swap=PitWork.NewSet;
-    if(Box&&!I(C,"id"))ServicePeople(Rig,Pit,Open);
+    if(!I(C,"id"))ServicePeople(Rig,Pit,Open);
     const double Age=Num(Crash,"elapsed"),Settle=1-FMath::Exp(-Age*4);
     const double Front=PitWork.NewWing?0.:Num(Loss,"front");
     const double RearDamage=Num(Loss,"rear"),Angle=Num(C,"angle");

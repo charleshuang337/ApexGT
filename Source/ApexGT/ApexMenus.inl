@@ -284,7 +284,9 @@ void FBoard::DrawSetup(){
     Label(TyreName(Data,K),X+W-29,661,22,TireColor(K),0,1);
     Label(Wth=="drizzle"?TEXT("持续小雨，浅积水。半雨胎兼顾排水和制动。"):Wet?TEXT("潮湿起步，深水使用全雨胎。雨后观察赛车线。"):
        Dynamic?TEXT("干地起步，雨量增大时留意电台的换胎提醒。"):
-       Wth=="overcast"?TEXT("阴天是干地，路面温度较低，注意暖胎。"):TEXT("干地起步，选择适合赛程的干胎。"),X+29,716,18,Soft,2,0,W-60);
+       Wth=="overcast"?TEXT("阴天是干地，路面温度较低，注意暖胎。"):TEXT("干地起步，选择适合赛程的干胎。"),X+29,Dynamic?704:716,18,Soft,2,0,W-60);
+    if(Dynamic)Label(Rim()?TEXT("十字键上打开电台，选择「天气雷达」查看雨量和路况。"):
+        TEXT("驾驶中按 T 再按 7，查询降雨和赛车线变化时间。"),X+29,736,17,Blue,2,0,W-60);
     Label(Rim()?TEXT("十字键上下选择    /    左右调整    /    A 保存"):TEXT("上下选择    /    左右调整    /    回车保存"),66,821,18,Soft);
     Button(1147,788,384,66,TEXT("保存设置"),"confirm","ENTER",true);
 }
@@ -296,7 +298,8 @@ void FBoard::DrawHelp(){
     const FString A0[]={TEXT("油门 / 制动"),TEXT("左转 / 右转"),TEXT("切换视角"),TEXT("按住向后看"),TEXT("按住回溯"),TEXT("回到赛道"),TEXT("重新发车")};
     const FString B[]={TEXT("W / S"),TEXT("A / D"),TEXT("C"),TEXT("Q"),TEXT("R"),TEXT("X"),TEXT("N")};
     const FString A1[]={TEXT("进站预约"),TEXT("选择下一套胎"),TEXT("车辆数据"),TEXT("车队无线电"),TEXT("静音 / 全屏"),TEXT("切换画质"),Yes(V,"manualERS")?TEXT("释放 ERS"):TEXT("隐藏界面")};
-    const FString B1[]={"B","V","H","T  1–6","M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
+    const FString RadioKeys=Obj(F,"tutorial")?TEXT("T  1–5"):Obj(F,"radar")?TEXT("T  1–7"):TEXT("T  1–6");
+    const FString B1[]={"B","V","H",RadioKeys,"M / F","F1",Yes(V,"manualERS")?"SPACE":"F2"};
     for(int k=0;k<7;k++){
         const double Y=246+k*50;
         Box(394,Y+24,811,1,Stroke);

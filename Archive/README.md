@@ -6,6 +6,9 @@
 
 | 游戏版本 | 版本内容 | 下载 |
 |---|---|---:|
+| v2.3.1 | 满编比赛性能 | [Win64 · 1152 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip) |
+| v2.3.0 | F1 抓地与过弯 | [Win64 · 1152 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip) |
+| v2.2.0 | 教学与限时练习 | [Win64 · 1146 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-Win64.zip) |
 | v2.1.0 | 驾驶反馈 | [Win64 · 1145 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v2.1.0-Win64.zip) |
 | v2.0.0 | 视听与界面 | [Win64 · 1145 MiB](https://github.com/charleshuang337/ApexGT/releases/download/v2.0.0/ApexGT-v2.0.0-Win64.zip) |
 | v1.9.0 | 赛场与看台 | [Win64 · 1110 MiB](https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.9.0-Win64.zip) |

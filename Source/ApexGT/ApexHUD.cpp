@@ -111,6 +111,9 @@ struct FBoard
     bool Rim() const {return S.RimMode();}
     FString WheelCap(const FString& Act,const FString& Normal,bool Focus) const {
         if(!Rim())return Normal;
+        if(Act=="exit")return Menu=="welcome"?"MENU":"B";
+        if(Act=="quitCancel")return S.ExitYes?"B":"A";
+        if(Act=="quitAccept")return S.ExitYes?"A":"";
         if(Act=="chapters")return "VIEW";
         if(Act=="handsOn")return Menu=="welcome"?"X":"A";
         if(Act=="retry"||(Act=="F6"&&!S.Photo.Active&&State=="ready"))return "LSB";
@@ -272,11 +275,10 @@ void FBoard::DrawOptions(){
     Label(Enabled?Str(Music,"title"):Cn(TEXT("音乐与电台")),890,57,17,Enabled?Green:White,0,0,96);
     if(!Rim())Keycap(990,57,"F10",42,Soft);
     else RimGlyph(983,57,"RSB",48);
-    const double Right=1536;
     if(Rim()){
-        Disk({1194,57},4,S.G920.Armed?Green:Gold);
-        Label(S.G920.Armed?Cn(TEXT("G920")):Cn(TEXT("松开踏板")),1209,57,17,S.G920.Armed?Green:Gold,3,0,98);
-        Button(1320,31,215,49,TEXT("更多设置"),"rimMenu");
+        Disk({1073,57},4,S.G920.Armed?Green:Gold);
+        Label(S.G920.Armed?Cn(TEXT("G920")):Cn(TEXT("松开踏板")),1088,57,17,S.G920.Armed?Green:Gold,3,0,98);
+        Button(1196,31,217,49,TEXT("更多设置"),"rimMenu");
     }else{
         const bool Quiet=Yes(F,"muted");
         auto Tiny=[&](double X,const FString& Act,const FString& Key,const FString& Caption,double W){
@@ -285,12 +287,18 @@ void FBoard::DrawOptions(){
             Label(Caption,X+10,57,16,Hot?White:Soft,2,0,W-50);
             Keycap(X+W-36,57,Key,31,Soft,23);
         };
-        Tiny(1081,"quality","F1",I(F,"quality")==3?TEXT("LUMEN"):I(F,"quality")==2?TEXT("极致"):I(F,"quality")==1?TEXT("高清"):TEXT("流畅"),104);
-        Tiny(1192,"F5","F5",TEXT("摄影"),92);
-        Tiny(1289,"M","M",Quiet?TEXT("静音"):TEXT("声音"),89);
-        Tiny(1383,"F","F",TEXT("全屏"),91);
-        const bool Exit=Hit(1481,32,55,49,"exit");
-        Label(TEXT("退出"),Right-6,57,16,Exit?Red:Muted,0,1);
+        Tiny(1051,"quality","F1",I(F,"quality")==3?TEXT("LUMEN"):I(F,"quality")==2?TEXT("极致"):I(F,"quality")==1?TEXT("高清"):TEXT("流畅"),101);
+        Tiny(1158,"F5","F5",TEXT("摄影"),86);
+        Tiny(1249,"M","M",Quiet?TEXT("静音"):TEXT("声音"),82);
+        Tiny(1334,"F","F",TEXT("全屏"),82);
+    }
+    if(State=="ready"&&Menu.IsEmpty()){
+        const bool Over=Hit(1424,31,132,50,"exit");
+        Box(1424,31,132,50,Over?RGB(0xc62a43):RGB(0x271b28,.94f));
+        Frame(1424,31,132,50,Over?White:Fade(Red,.55));
+        Label(TEXT("退出游戏"),1435,56,16,White,0,0,70);
+        if(Rim())RimGlyph(1511,56,"B",32,White,26);
+        else Keycap(1506,56,"ESC",40,White,25);
     }
 }
 void FBoard::DrawReady(){
@@ -435,7 +443,7 @@ void FBoard::DrawWelcome(bool Done){
     Gradient(Left,644,Wide,256-Top,Fade(Ink,0),Fade(Ink,.88),true);
     Insignia(68,66,1.03);
     Label(TEXT("赛道极速"),294,65,22);
-    Label(Done?"STAR LAP   /   COMPLETE":"STAR LAP   /   DRIVER SCHOOL",1525,64,19,Soft,1,1);
+    Label(Done?"STAR LAP   /   COMPLETE":"STAR LAP   /   DRIVER SCHOOL",Done?1525:1294,64,19,Soft,1,1,348);
     Box(69,112,1462,1,Stroke);
     Box(72,215,47,5,Tint,2);
     Label(Done?TEXT("星辰一圈    /    教学完成"):TEXT("首次驾驶    /    星辰一圈"),72,255,23,Tint);
@@ -544,6 +552,24 @@ void FApexSession::Interface(UCanvas* Canvas)
     if(Yes(Obj(F,"music"),"open")){UI.DrawMusic();return;}
     if(RimOverlay()){UI.DrawRimMenu();return;}
     if(HideUI)return;
+    // A clean test image uses the same framing as the interactive studio.
+    if(Test.Active&&UI.Menu=="garage"&&Test.Sequence.IsValidIndex(Test.Shot)&&
+       Test.Sequence[Test.Shot].StartsWith("studio240_"))return;
     UI.Draw();
+    if(UI.Menu=="welcome"&&UI.State=="ready"){
+        UI.Button(1334,30,219,51,TEXT("退出游戏"),"exit","Q");
+    }
+    if(ExitPrompt){
+        Buttons.Reset();
+        UI.Backdrop(Fade(Ink,.76));
+        UI.Box(459,293,682,314,RGB(0x0e1725,.99f));
+        UI.Box(459,293,682,4,Red);
+        UI.Label(TEXT("退出游戏？"),502,361,32,White);
+        UI.Label(TEXT("确认后将关闭《赛道极速》并返回桌面。"),504,422,19,Soft);
+        UI.Button(503,485,282,72,TEXT("继续游戏"),"quitCancel",ExitYes?"ESC":"ENTER",!ExitYes);
+        UI.Button(809,485,286,72,TEXT("退出游戏"),"quitAccept",ExitYes?"ENTER":"",ExitYes);
+        UI.Label(UI.Rim()?TEXT("十字键选择    A 确认    B 取消"):TEXT("方向键选择    回车确认    Esc 取消"),800,580,14,Muted,0,.5,535);
+        return;
+    }
     if(WheelDock())UI.DrawWheelPanel(true);
 }

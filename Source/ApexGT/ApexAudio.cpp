@@ -79,6 +79,13 @@ void FMix::Setup(AActor* Host)
         Tracks[17+k]={Library.Num()/2,int(Size/2),0.};
         Library.Append(Audio+44,int(Size));
     }
+    // One compact set of 48 kHz high-RPM textures. The per-car cut timing
+    // is synthesized during playback rather than baked into a warning beep.
+    RevBank=Read("limiter.json");
+    TArray<uint8> HighRev;
+    if(RevBank&&FFileHelper::LoadFileToArray(HighRev,*DataPath("limiter.pcm"))&&HighRev.Num()%2==0){
+        RevStart=Library.Num()/2;RevSamples=HighRev.Num()/2;Library.Append(HighRev);
+    }
     FFileHelper::LoadFileToArray(PCM,*DataPath("voice.pcm"));
     Bank=Read("voice.json");
     if(Capture)return;
@@ -152,6 +159,24 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         Str(Model,"category")=="jdm"?2:Fire>4?3:Str(Model,"category")=="nascar"?4:
         Str(Model,"category")=="lemans"?5:Str(Model,"category")=="sport"?6:7;
     const double Limit=Num(Model,"redline")/60;
+    const FString Id=Str(Car,"vehicle");
+    if(RevModel!=Id){
+        RevModel=Id;LimiterMix=LimiterPhase=0.;CutSmooth=1.;Tracks[29]={};
+        const auto& Data=Arr(RevBank,Id);
+        if(Data.Num()==5){
+            const int At=int(D(Data,0)),Length=int(D(Data,1));
+            if(At>=0&&Length>8000&&Length<=RevSamples&&At<=RevSamples-Length){
+                Tracks[29]={RevStart+At,Length,0.};
+                CutRate=FMath::Clamp(D(Data,2),6.,21.);
+                CutDuty=FMath::Clamp(D(Data,3),.20,.70);
+                Ignitions=FMath::Clamp(D(Data,4),1.,8.);
+            }
+        }
+    }
+    if(!Active||Yes(F,"reset")){LimiterMix=LimiterPhase=0.;CutSmooth=1.;}
+    const bool AtLimit=Active&&!Finish&&Yes(Obj(F,"revCue"),"limiter")&&Tracks[29].Length>8000;
+    if(AtLimit&&LimiterMix<.001)LimiterPhase=0.;
+    if(Tracks[29].Length>0)Fire=Ignitions;
     // The 120 Hz simulation already accounts for gear changes, clutch slip and limiter.
     // RPM is converted to revolutions per second exactly once before pitch modulation.
     const double Target=FMath::Clamp(Num(F,"rpm")/60.,0.,Limit*1.015);
@@ -249,6 +274,22 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         if(Whine>UE_PI*2)Whine-=UE_PI*2;
         if(Turbo>UE_PI*2)Turbo-=UE_PI*2;
         if(Slips>UE_PI*2)Slips-=UE_PI*2;
+        LimiterMix+=((AtLimit?1.:0.)-LimiterMix)*(AtLimit?.0031:.0058);
+        double SparkLoss=0.,Bark=0.;
+        if(LimiterMix>.0001&&Tracks[29].Length>0){
+            const double Ratio=FMath::Clamp(Rev/Limit,.69,1.22);
+            LimiterPhase+=CutRate*Ratio*(1.+.026*Sin(Tick*2.9))/48000.;
+            if(LimiterPhase>=1.)LimiterPhase-=1.;
+            // Combustion cuts alternate with firing pulses. Short envelopes
+            // avoid discontinuities when RPM crosses the redline or shifts.
+            const double Edge=Sat((LimiterPhase-(1.-CutDuty))/.036)*Sat((1.-LimiterPhase)/.023);
+            const double Prior=CutSmooth;
+            CutSmooth+=((1.-Edge)-CutSmooth)*.012;
+            SparkLoss=LimiterMix*(1.-CutSmooth);
+            const double Attack=FMath::Max(0.,CutSmooth-Prior)*31.;
+            Bark=LimiterMix*(.64*Play(29,Ratio*(1.-.024*SparkLoss))*(.17+.83*CutSmooth)+
+                 Attack*(.084*Hi+.08*Sin(Phase*Fire*1.5)));
+        }
         const double Cycle=Phase*Fire+.077*Sin(Phase)+.041*Sin(Phase*1.5);
         const double Exhaust=Sin(Cycle)*.59+Sin(2*Cycle+.44)*.3+Sin(3*Cycle-.56)*.21+Sin(4*Cycle)*.12+Sin(6*Cycle+.15)*.083;
         const double SubOrder=Sin(Phase)*.25+Sin(Phase*1.5+.3)*.17+Sin(Phase*.5)*.073;
@@ -320,7 +361,7 @@ void FMix::Update(const J& F,const J& Car,const J& Model,bool Cockpit)
         BladeClack+=(ClackTarget-BladeClack)*.0028;
         const double Glass=BladeRub*(.73*Wind+.22*Hi)+BladeClack*(.035*Sin(Tick*137)+.093*Wind);
         const double Downpour=Wet*(Rain*.69+Wind+.32*(Dirt-Hi))*(Cockpit?.72:WheelView?1.24:1.)+Glass;
-        const double EngineMix=Finish?0.:CamGain*Stall*(Field+.63*Valve+Mechanical*.61+Crackle)+Road*.7*Ambient+Squeal*CamGain+Transient+Downpour;
+        const double EngineMix=Finish?0.:CamGain*Stall*((Field+.63*Valve)*(1.-.70*SparkLoss)+Mechanical*.61+Crackle+Bark)+Road*.7*Ambient+Squeal*CamGain+Transient+Downpour;
         Filter+=(EngineMix-Filter)*(Cockpit?.21:.62);
         Low+=(Filter-Low)*.019;
         GridBed+=(PackTarget-GridBed)*.00044;

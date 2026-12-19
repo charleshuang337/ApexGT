@@ -3,6 +3,7 @@ import {LEN,clamp,lerp,mod,pitLane,mergeStart,pitExit,pitOffset,ramp,pitCenter,p
 import {wheelHubs} from './ground.js';
 import {spec} from './vehicles.js';
 import {rainfall} from './conditions.js';
+import {dryByService} from './radar.js';
 import {chassis,damageLevel,rainTyre} from './physics.js';
 
 export {pitLane,pitExit,mergeStart};
@@ -10,13 +11,21 @@ export let pitEntry,pitCommit,pitBox,pitLimit;
 export const stall=id=>LEN-circuit.stall-id*circuit.pitch;
 export const stallOffset=id=>pitOffset(stall(id)-LEN)+circuit.side*5.87;
 export const stallNumber=id=>id===0?'16':String(id).padStart(2,'0');
-const shiftLength=10.4,headway=7.45,launch=8.4,turnSpeed=8.6;
+const shiftLength=10.4,stallSnap=.012,headway=7.45,launch=8.4,turnSpeed=8.6;
+const boxBrake=9.5,entryBrake=29;
 const parked=car=>car.pit.stage==='box'||car.pit.stage==='waiting';
 export function pitState(compound){
   return {planned:false,wingRequested:false,unscheduled:false,gateHold:false,phase:'',delay:0,join:0,weatherChoice:null,proposal:null,adviceId:0,weatherLap:-1,fitAt:0,advised:-1,cancelled:-1,next:compound,stage:'',start:0,stop:0,remain:0,duration:0,count:0,queue:false};
 }
 // Hysteresis keeps one shower near a crossover from producing alternate calls.
 export function strategyTyre(c,climate,time,length){
+  const dryChoice=length-c.s>3*LEN?'hard':'medium';
+  if(climate.dynamic&&climate.rain<.2){
+     const toGate=mod(pitCommit-c.s);
+     const inLane=Math.max(0,laneMetres(stall(c.id)-LEN)-laneMetres(-circuit.commit));
+     const lead=clamp(toGate/Math.max(25,c.v)+inLane/Math.max(12,pitLimit),8,45);
+     if(dryByService(climate,time,lead))return dryChoice;
+  }
   const bias=c.id?((c.id%5)-2)*.017:0;
   const ahead=climate.dynamic?rainfall(climate.pattern,(time+Math.min(36,climate.duration*.085))/climate.duration):climate.rain;
   const trend=clamp(ahead-climate.rain,-.5,.5);
@@ -25,7 +34,7 @@ export function strategyTyre(c,climate,time,length){
   if(ahead>.72&&climate.rain>.28&&water>.31)return 'wet';
   if(water>=(c.compound==='wet'?.49:.61))return 'wet';
   if(water>=(rainTyre(c.compound)?.15:.235))return 'inter';
-  return length-c.s>3*LEN?'hard':'medium';
+  return dryChoice;
 }
 export function weatherStop(c,climate,time,length){
   const p=c.pit,lap=Math.floor(c.s/LEN);
@@ -135,9 +144,11 @@ export function enterPit(c,time=0,direct=false){
   const lap=Math.floor(c.s/LEN)*LEN;
   const join=direct?mouths[circuit.id].span:0,late=direct&&!pit.planned;
   Object.assign(pit,{stage:'entry',start:c.s,from:c.x,stop:lap+stall(c.id),
-    planned:false,queue:false,arrival:time,arrivalS:c.s,join,entryYaw:c.yaw,
+    planned:false,queue:false,afterBox:0,previousCompound:c.compound,arrival:time,arrivalS:c.s,join,entryYaw:c.yaw,
     unscheduled:late,delay:late?crewDelay(c,time):0,phase:'',replacingWing:false,duration:0,remain:0});
-  c.angle=c.steer=c.lateral=c.rate=c.side=c.shunt=c.tow=c.turbulence=0;
+  // Take ownership of the visual steering axis at the actual gate.
+  c.handwheel=clamp(c.handwheel??c.angle*6.8,-1.31,1.31);
+  c.lateral=c.rate=c.side=c.shunt=c.tow=c.turbulence=0;
   c.boost=c.off=c.curb=c.blocked=false;c.skid=0;
   if(direct)c.yaw=0;
 }
@@ -216,9 +227,90 @@ export function servicePhase(p){
   if(work<5.45)return 'remove';
   return work<8.97?'replace':'lock';
 }
+
+// Evaluate the path rendered by vehicleFrame, including the curved physical
+// pit-mouth join and the lateral offset to the team's stationary work bay.
+function lanePath(c,metres,depart){
+  const p=c.pit,station=laneStation(metres);
+  const s=c.s+station-localStation(c);
+  const box=laneMetres(mod(p.stop+1000)-1000),lane=pitOffset(station);
+  let x=lane;
+  if(p.stage==='entry'){
+    const distance=p.join||(circuit.id==='daytona'?74:circuit.id==='sarthe'?48:26);
+    x=lerp(p.from,lane,ramp(p.start,p.start+distance,s));
+  }else{
+    const u=clamp(1-(depart?metres-box:box-metres)/shiftLength);
+    x+=circuit.side*5.87*ease(u);
+  }
+  return vehicleFrame({s,x,pit:p});
+}
+function centreWheel(c){
+  c.angle=0;c.steer=0;
+  if(!c.id||c.handwheel!=null)c.handwheel=0;
+}
+function laneWheel(c,dt){
+  const p=c.pit;
+  if(p.stage==='box'||p.stage==='waiting'||!p.stage){centreWheel(c);return}
+  const m=laneMetres(localStation(c));
+  const depart=p.stage==='out'||p.stage==='lane'||p.stage==='exit';
+  const look=clamp(.7+.025*c.v,.75,2.1);
+  const a=lanePath(c,m-1.9,depart),b=lanePath(c,m+look*.36,depart),d=lanePath(c,m+2.6+look,depart);
+  const ux=b.x-a.x,uz=b.z-a.z,vx=d.x-b.x,vz=d.z-b.z;
+  const divisor=Math.max(.03,Math.hypot(ux,uz)*Math.hypot(vx,vz)*Math.hypot(ux+vx,uz+vz));
+  const k=2*(ux*vz-uz*vx)/divisor;
+  const mounts=wheelHubs(c),span=mounts[0][0]-mounts[2][0];
+  const s=localStation(c);
+  const stop=laneMetres(mod(p.stop+1000)-1000)-m;
+  const unwind=depart?1-ramp(pitExit-12,pitExit-2,s):ramp(.18,2.65,stop);
+  const road=clamp(Math.atan(span*k),-.372,.372)*unwind;
+  const target=clamp(road*6.8,-1.31,1.31);
+  const prev=c.handwheel??clamp(c.angle*6.8,-1.31,1.31);
+  const ease=1-Math.exp(-dt*17.);
+  c.handwheel=prev+clamp((target-prev)*ease,-8.9*dt,8.9*dt);
+  c.angle+=clamp((road-c.angle)*ease,-2.3*dt,2.3*dt);
+  c.steer=clamp(c.angle/.37,-1,1);
+}
+// This is a fixed world-space service location. The pit crew must not move
+// with the car while the driver is approaching the stall or pulling away.
+export function pitStopView(c){
+  const p=c.pit;
+  if(c.id||!p.stage)return;
+  const stop=mod(p.stop+1000)-1000,centre=laneMetres(stop);
+  const remaining=centre-laneMetres(localStation(c));
+  const distance=Math.max(0,remaining);
+  const arriving=p.stage==='in'||p.stage==='approach'||p.stage==='entry';
+  // Integrate the same speed envelope as service(). The approach is
+  // already braking at turn-in, then takes a short distance to reach the
+  // lower turning speed. Treating either transition as instantaneous made
+  // the runners change pace for a few frames as the driver entered the box.
+  const slowing=turnSpeed**2/(2*boxBrake);
+  const atTurn=Math.min(pitLimit,Math.sqrt(2*boxBrake*shiftLength));
+  const before=Math.max(0,distance-shiftLength);
+  const approach=Math.min(pitLimit,Math.sqrt(atTurn**2+2*boxBrake*before));
+  const cruise=Math.max(0,before-(pitLimit**2-atTurn**2)/(2*boxBrake));
+  const into=Math.min(distance,shiftLength);
+  const turning=Math.sqrt(Math.max(turnSpeed**2,atTurn**2-2*entryBrake*(shiftLength-into)));
+  const seconds=cruise/pitLimit+(approach-atTurn)/boxBrake+
+    turnSpeed/boxBrake+(into-slowing)/turnSpeed-(turning-turnSpeed)**2/(2*entryBrake*turnSpeed);
+  // Parking snaps the final few millimetres to the wheel marks. Subtract
+  // that remaining brake time from the approach so the crew clock cannot
+  // skip a step on the frame the car stops. Track stations are not metres.
+  const finalMetres=Math.max(0,centre-laneMetres(stop-stallSnap));
+  const eta=Math.max(0,(distance<=slowing?Math.sqrt(2*distance/boxBrake):seconds)-Math.sqrt(2*finalMetres/boxBrake));
+  const elapsed=arriving?-eta:p.stage==='box'?p.duration-p.remain:p.duration+(p.afterBox||0);
+  const work=elapsed-p.delay;
+  // Stage the crew beyond the close camera's range even without a booking.
+  // The delay changes when they run out, never when they become visible.
+  if(arriving?distance>132:p.stage!=='box'&&work>6.1&&remaining< -66)return;
+  const b=vehicleFrame({pit:{stage:'box'},s:p.stop,x:stallOffset(0)});
+  return {work,approach:arriving,distance,xyz:[-b.z*100,b.x*100,b.y*100+.8],pose:[Math.atan2(b.dx,-b.dz),Math.atan(b.grade),b.bank,0]};
+}
+
 export function service(c,dt,cars=[c]){
   const pit=c.pit;
   pit.queue=false;
+  if(['waiting','out','lane','exit'].includes(pit.stage))pit.afterBox=(pit.afterBox||0)+dt;
+  if(pit.stage==='box'||pit.stage==='waiting')centreWheel(c);
   if(pit.stage==='box'){
     c.brake=1;c.gas=0;c.v=0;c.acc=0;
     pit.remain=Math.max(0,pit.remain-dt);
@@ -262,9 +354,9 @@ export function service(c,dt,cars=[c]){
     else if(le)laneSpeed+=21*ramp(circuit.limitEnd,pitExit,station);
     else laneSpeed+=14*ramp(mergeStart,pitExit,station)-11.7*ramp(161,214,station)*(1-ramp(248,288,station));
   }
-  const desired=Math.min(laneSpeed,Math.sqrt(toStop*19),Math.sqrt(free*27+speed*speed),Math.sqrt(exitGap*27),
+  const desired=Math.min(laneSpeed,Math.sqrt(toStop*2*boxBrake),Math.sqrt(free*27+speed*speed),Math.sqrt(exitGap*27),
     pit.stage==='in'||pit.stage==='out'?turnSpeed:Infinity);
-  c.v=clamp(desired,Math.max(0,c.v-dt*29),c.v+dt*launch);
+  c.v=clamp(desired,Math.max(0,c.v-dt*entryBrake),c.v+dt*launch);
   if(station<circuit.limitEnd&&laneMetres(station)+c.v*dt>=laneMetres(circuit.limitStart)){
     c.v=Math.min(c.v,pitLimit);
   }
@@ -289,7 +381,7 @@ export function service(c,dt,cars=[c]){
   }else if(turningIn){
     const t=clamp(1-(toStop-ds)/shiftLength);
     c.x=lane+side*5.87*ease(t);
-    if(pit.stop-c.s<.012){
+    if(pit.stop-c.s<stallSnap){
       c.s=pit.stop;c.x=stallOffset(c.id);c.v=0;c.brake=1;pit.stage='box';
       pit.replacingWing=wingService(c);pit.cooling=coolingJob(c);
       pit.duration=pit.remain=stopDuration(c);pit.phase=servicePhase(pit);
@@ -302,7 +394,7 @@ export function service(c,dt,cars=[c]){
     c.x=lane;
     if(pos>=mergeStart)pit.stage='exit';
     if(pos>=pitExit){
-      pit.stage='';pit.join=0;pit.delay=0;pit.unscheduled=false;c.aim=c.x;c.yaw=0;c.angle=0;c.contact=.25;return;
+      pit.stage='';pit.join=0;pit.delay=0;pit.unscheduled=false;c.aim=c.x;c.yaw=0;centreWheel(c);c.contact=.25;return;
     }
   }
   const lateral=joining?0:c.x-oldX-(lane-pitOffset(station));
@@ -311,5 +403,5 @@ export function service(c,dt,cars=[c]){
   for(let i=0;i<4;i++){const t=c.wheels[i];t.spin+=step/(t.radius||hubs[i][2]);t.surface='apron';t.temp=Math.max(48,t.temp-dt*.205)}
   if(ds>0)c.yaw=pit.join&&pit.stage==='entry'?0:Math.atan2(lateral,ds);
   if(pit.stage==='box')c.yaw=0;
-  c.angle=c.yaw*.18;
+  laneWheel(c,dt);
 }

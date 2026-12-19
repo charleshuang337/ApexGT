@@ -54,6 +54,19 @@ inline FLinearColor RGB(uint32 Value,float Alpha=1.f) {
     C.A=Alpha;return C;
 }
 inline FLinearColor Blend(FLinearColor A0,FLinearColor B,float T){return FMath::Lerp(A0,B,T);}
+// Both the physical cabin material and the outside dial follow the same
+// simulation-time light pattern. Only the small LED cells change luminance.
+inline FLinearColor RevLamp(int Index,double Ratio,int Band,bool Bright){
+    if(Band==2){
+        const bool Peak=Bright==(Index<5||Index>=10);
+        return Peak?RGB(0x71e5ff):RGB(0x2851bc);
+    }
+    if(Band==1){
+        if(Index<5)return RGB(0x35dbab);
+        return Bright?RGB(Index<10?0xff5e3e:0xffd861):RGB(Index<10?0xaf2735:0x6c512d);
+    }
+    return (Index+1)/15.>Ratio?RGB(0x202832):RGB(Index<5?0x32f3b7:Index<10?0xff3043:0x3e8eff);
+}
 inline FString DataPath(const FString& File){return FPaths::ProjectContentDir()/TEXT("Drive")/File;}
 inline double Sat(double X){return FMath::Clamp(X,0.,1.);}
 inline double Deg(double X){return FMath::RadiansToDegrees(X);}
@@ -167,7 +180,11 @@ struct FMix
     bool Capture=false,MeasureMix=false;
     int64 MixedSamples=0;
     struct FClip { int At=0, Length=0; double Head=0; };
-    FClip Tracks[29];
+    FClip Tracks[30];
+    J RevBank;
+    FString RevModel;
+    int RevStart=0,RevSamples=0;
+    double CutRate=11.,CutDuty=.42,Ignitions=3.,LimiterMix=0.,LimiterPhase=0.,CutSmooth=1.;
     double Bed[2][6]={},RattlePhase=0,TyreBeat=0;
     bool TrackAudio=false;
     bool FieldLoaded=false;
@@ -192,7 +209,7 @@ struct FMix
 };
 struct FRunCheck
 {
-    bool Active=false,Done=false;
+    bool Active=false,Done=false,QuitAccepted=false;
     bool ProfileFrame=false,SkipFogSprites=false,SkipGlints=false,SkipRain=false,SkipRainFX=false,SkipTrail=false;
     bool SkipFloods=false,SkipRoadWater=false,NoRoadReflections=false;
     double FrameSim=0,FrameScene=0,FrameWater=0;
@@ -228,6 +245,7 @@ struct FApexSession
     FApexG920 G920;
     bool WheelPanel=false,ReleaseThrottle=false;
     int WheelRow=0,WheelRadio=0,WheelChoice=0;
+    bool ExitPrompt=false,ExitYes=false;
     bool WheelMenu=false,BlockWheelB=false;
     bool RimOverlay() const;
     struct FRimCommand { FString Caption,Action; };

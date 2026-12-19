@@ -1,4 +1,4 @@
-APEX GT • 赛道极速 • Windows v2.3.1
+APEX GT • 赛道极速 • Windows v2.4.0
 Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.
 Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States and elsewhere.
 Unofficial simulation. Manufacturer and team names identify vehicle configurations. No endorsement is implied.

@@ -1,3 +1,5 @@
+import {sampleRevs,revView} from '../Simulation/rev-cue.js';
+import {radarView} from '../Simulation/radar.js';
 import {advisory} from '../Simulation/grip-guide.js';
 import {tractionView} from '../Simulation/formula.js';
 import {scatter} from '../Simulation/failures.js';
@@ -21,7 +23,7 @@ import {mod,clamp,frame,vehicleFrame,LEN,point,corners,circuit,circuits} from '.
 import {advanceClimate,applyClimate} from '../Simulation/conditions.js';
 import {offset,racingLine,guideScale,guideColor} from '../Simulation/sprint.js';
 import {starGuide,followStar} from '../Simulation/optimal.js';
-import {pitEntry} from '../Simulation/pit.js';
+import {pitEntry,pitStopView} from '../Simulation/pit.js';
 import {teamRadio,call} from '../Simulation/radio.js';
 
 // Snapshots consist of numbers, arrays and plain objects. Do not stringify away Infinity
@@ -91,7 +93,7 @@ function reset(next=mode,opts=race.options){
     for(const o of race.cars)if(o.id&&spec(o).category==='f1')equip(o,spec(o),tuneOptions({sim:true}));
   }
   ui='';radio=tele=false;rate=1;showLine=true;acc=0;voice=[];subtitle='';until=-1;summary=null;
-  table=false;standingsAt=-1;engineer=teamRadio(race,{say,get busy(){return race.time<until},stopRadio(){until=-1;subtitle='';voice=[]}});prevState='';recordSet=false;
+  table=false;standingsAt=-1;engineer=teamRadio(race,{say,get choosing(){return radio},get busy(){return race.time<until},stopRadio(){until=-1;subtitle='';voice=[]}});prevState='';recordSet=false;
   lineKey='';guide=null;draft={...race.options,tuning:{...race.options.tuning}};lesson=1;numBuffer='';changed=true;
 }
 function say(text,words){
@@ -418,7 +420,7 @@ function act(a){
   if(key==='E'||key==='Z')gearRequest(race.me,spec(race.me),key==='E'?1:-1);
   if(key==='X'){race.recover();if(!race.me.v&&(race.me.rig||race.me.box))(race.me.rig||race.me.box).ratio=1}
   if(key==='T')radio=!radio;
-  if(/^[1-5]$/.test(key)||key==='6'&&radio)engineer.request(+key);
+  if(/^[1-5]$/.test(key)||radio&&(key==='6'||key==='7'&&race.climate.dynamic))engineer.request(+key);
   if(key==='B'&&!race.me.pit.stage){
     race.togglePit();if(race.me.pit.planned)say(...call(race,4));else say('取消进站，留在赛道。',['cancel']);
   }
@@ -545,7 +547,7 @@ function renderCar(c,packed=false){
     base.shatter=c.shatter;
     base.shards=scatter(c.shatter);
   }
-  if(!c.id)base.mechanical=c.mechanical;
+  if(!c.id){base.mechanical=c.mechanical;base.bay=pitStopView(c)}
   if(!visible)return base;
   const p=vehicleFrame(beyond?{...c,s:c.s+beyond}:c);
   const rolling=(race.state==='running'||race.state==='retiring'||race.state==='countdown')&&!race.history.active;
@@ -623,6 +625,7 @@ function tick(msg){
       race.step(command);acc-=STEP;
       if(race.state==='running'&&!race.history.active){
         const c=race.me;
+        sampleRevs(c,spec(c),race.time);
         driverTick(c,race.time,before,spec(c).manualERS&&(race.demo?c.boost||coach&&boost:command.boost));
         if(drill){
           const g=c.goal;
@@ -657,7 +660,7 @@ function tick(msg){
     best:race.laps.length?Math.min(...race.laps.map(t=>t.time)):0,previous:race.laps.at(-1)?.time||0}:null;
   const chapters=ui==='chapters'?academy.topics.map(([id,,title])=>({id,title,passed:learnedSet.has(id),
     description:goalSummary(id,spec(race.me))})):null;
-  const info={state:race.state,session,chapters,drill:goalView(drill,race,rim),music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&!race.me.goal?.wait&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
+  const info={state:race.state,revCue:revView(c,model,renderTime,race.state==='running',race.history.active),radar:!coach&&!moment&&race.climate.dynamic?radarView(race):null,session,chapters,drill:goalView(drill,race,rim),music:deckView(deck,race),venue:raceWeekend(race,renderTime),feedback:steeringFeel(race,controls,rim&&!ui&&!race.me.goal?.wait&&(!moment||moment.drive)),controls:{...controls,...axis,prompts:rim,present:!!data.wheelConnected,active:controls[controls.mode]},moment:momentView(moment,race),tutorial:coachView(coach,rim),pitWindow:engineer.window,ui,menu,homeIndex,forecast,mode:race.mode,cam:handsView?1:cam,handsView,hands:handsView||cam===1?grip(c,race.time):undefined,muted,quality,tele,radio,rate,subtitle,voice,showLine,lesson,
     trackCam:handsView?null:broadcast(viewed[0]),climate:{label:skyLabel(race.climate),screen:c.screen||0,spray:c.spray||0,streak:c.streak||0,sweep:wiperTurns(race.climate,renderTime,race.count),rain:c.rain,water:c.water,mean:race.climate.mean,cloud:c.cloud,tick:race.climate.tick,rows:race.climate.rows,
       line:race.climate.line,edge:race.climate.edge,dynamic:race.climate.dynamic,duration:race.climate.duration},
     traction:tele&&c.rig&&model.category==='f1'?tractionView(c):undefined,

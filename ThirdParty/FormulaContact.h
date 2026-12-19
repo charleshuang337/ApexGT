@@ -33,7 +33,7 @@ typedef struct {
     double stiffness, coreFlux, travel, load;
     double mu, rolling, contactAngle, locked;
     double fx, fy, drive, rotorWork;
-    double coastWork, sideScale, cap, spareA;
+    double coastWork, sideScale, cap, adhesion;
 } F23Wheel;
 typedef struct { F23Car car; F23Wheel corner[4]; } F23Contact;
 _Static_assert(sizeof(F23Car)==56*sizeof(double), "F1 car header");
@@ -91,6 +91,7 @@ static void f23_prepare(F23Car* c,F23Wheel* t,int front){
     t->mu=compound*w_aquaplaning((int)c->tread,t->water,v,t->wet)*c->grip*loadScale;
     if(!t->flat)t->mu*=t->inflation;
     t->cap=t->mu*t->load;
+    t->adhesion=t->mu/loadScale;
     t->rolling=v-c->rate*t->offset;
     t->contactAngle=(front?c->angle:0.)-atan2(c->lateral+(front?c->armF:-c->armR)*c->rate,w_max(6.,t->rolling));
     t->sideScale=t->stiffness/((front?.097:.093)*pow(w_clamp(t->load/2.45,.23,6.),.063));
@@ -109,8 +110,10 @@ static void f23_drive(F23Car* c,F23Wheel* a,F23Wheel* b){
     const double leftShare=.5-(power?1.:-1.)*transfer,rightShare=1.-leftShare;
     double drive=c->throttle;
     if(power&&c->tc){
-        const double left=a->cap*f23_room(a,a->contactAngle)*.982;
-        const double right=b->cap*f23_room(b,b->contactAngle)*.982;
+        // TC-only torque reserve. Neither the contact force limit nor ABS
+        // changes. Remove the normal-load effect before estimating adhesion.
+        const double left=a->cap*f23_room(a,a->contactAngle)*.982*(1.-.38*w_ramp(0.,.90,1.45-a->adhesion));
+        const double right=b->cap*f23_room(b,b->contactAngle)*.982*(1.-.38*w_ramp(0.,.90,1.45-b->adhesion));
         const double cap=w_min(left/leftShare,right/rightShare);
         const double cut=w_sat(1.-cap/w_max(.001,drive));
         const double recent=c->tcHold;

@@ -77,6 +77,16 @@ void FRig::Clear()
     if(Root)Root->Destroy();
     *this=FRig();
 }
+static bool InServiceView(const Apex::J& Current)
+{
+    using namespace Apex;
+    const auto Bay=Obj(Current,"bay");
+    if(!Bay)return false;
+    const auto Phase=Str(Current,"stage");
+    if(Yes(Bay,"approach"))return Num(Bay,"distance")<=24.;
+    return Phase=="box"||((Phase=="waiting"||Phase=="out")&&Num(Obj(Current,"pit"),"afterBox")<.92);
+}
+
 void FRig::Show(bool Visible)
 {
     if(Root&&Root->IsHidden()==Visible)Root->SetActorHiddenInGame(!Visible);
@@ -719,7 +729,7 @@ void FApexSession::UpdateScene(float Dt)
     if(!LoadRig(Road,TEXT("track_")+Track))return;
     if(!LoadRig(PitShop,TEXT("pitshop"))||!LoadRig(EventSite,TEXT("event_")+Track))return;
     EventSite.Show(!Podium&&!StudioView);
-    if(Podium||StudioView||Str(Car,"stage")!="box")PitShop.Show(false);
+    if(Podium||StudioView||!Obj(Car,"bay"))PitShop.Show(false);
     Road.Show(!Podium&&!StudioView);LightCircuit();
     Stage.Show(Podium);DisplayCar.Show(StudioView);
     if(StudioView||Podium){
@@ -762,7 +772,7 @@ void FApexSession::UpdateScene(float Dt)
         }
     }
     const int Anchor=I(Obj(F,"trackCam"),"station",INDEX_NONE);
-    const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0)|(Str(Car,"stage")=="box"?8:0);
+    const int ViewContext=(LookRear?1:0)|(State=="ready"?2:0)|(Obj(Car,"crash")?4:0)|(LastCam==0&&InServiceView(Car)?8:0);
     if(ShotAnchor!=Anchor||LastViewContext!=ViewContext)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     LastViewContext=ViewContext;
     if((ShotAnchor==INDEX_NONE)!=(Anchor==INDEX_NONE)){
@@ -927,17 +937,26 @@ void FApexSession::Camera(float Dt)
     // No valid shutter interval bridges two camera poses. With TSR and
     // sharpening, requesting the blur input here can expose the old view.
     Post.MotionBlurAmount=PC->PlayerCameraManager->bGameCameraCutThisFrame?0.f:State=="ready"?.06f:float(.13+.16*Speed);
-    if(Str(Car,"stage")=="box"&&LastCam==0&&!LookRear){
+    if(const auto Bay=Obj(Car,"bay"); LastCam==0&&!LookRear&&InServiceView(Car)){
         const auto Pit=Obj(Car,"pit");
-        const double Work=Num(Pit,"duration")-Num(Pit,"remain")-Num(Pit,"delay");
+        const double Work=Num(Bay,"work");
+        const auto& R=Arr(Bay,"pose");
+        const FRotator Rot(Deg(D(R,1)),Deg(D(R,0)),-Deg(D(R,2)));
+        const FQuat Anchor=Rot.Quaternion();
+        const FVector BayF=Anchor.GetForwardVector(),BayS=Anchor.GetRightVector(),BayU=Anchor.GetUpVector();
+        const FVector Station=Vec(Arr(Bay,"xyz"));
+        const double Gather=Sat((.26-Work)/2.2),Wide=Gather*Gather*(3.-2.*Gather);
+        const double Depart=Sat(Num(Pit,"afterBox")/.92);
+        const double Outlook=Depart*Depart*(3.-2.*Depart);
         const double Approach=Sat((Work-1.79)/1.28),Set=Sat((Work-9.3)/1.03);
         const double K=Yes(Pit,"replacingWing")?Approach*Approach*(3.-2.*Approach)*(1.-Set*Set*(3.-2.*Set)):0;
         const double SideSign=Str(F,"track")=="daytona"?1.:-1.;
         const double ServiceT=Sat((Work-(Yes(Pit,"replacingWing")?9.65:2.1))/1.28);
         const double Tech=Yes(Pit,"cooling")?ServiceT*ServiceT*(3.-2.*ServiceT)*(1.-Sat((.82-Num(Pit,"remain"))/.82)):0.;
-        const auto Eye=Base+FW*(449-97*K-253*Tech)+Side*SideSign*(481-44*K-97*Tech)+Up*(204+47*K+69*Tech);
-        const auto Aim=Base+FW*(35+222*K-71*Tech)+Up*(59-10*K)+Side*SideSign*49*Tech;
-        SetMatrix(Cam,Eye,Aim,Up,HFOV(World,float(47-9*K)));
+        const auto Eye=Station+BayF*(449-97*K-253*Tech+133*Wide+91*Outlook)
+            +BayS*SideSign*(481-44*K-97*Tech+188*Wide+110*Outlook)+BayU*(204+47*K+69*Tech+99*Wide+53*Outlook);
+        const auto Aim=Station+BayF*(35+222*K-71*Tech-112*Wide+82*Outlook)+BayU*(59-10*K+15*Wide)+BayS*SideSign*(49*Tech-44*Wide);
+        SetMatrix(Cam,Eye,Aim,BayU,HFOV(World,float(47-9*K+10*Wide+8*Outlook)));
         return;
     }
     if(auto Incident=Obj(Car,"crash")){
@@ -990,10 +1009,13 @@ void FApexSession::Camera(float Dt)
             }
         }
         const double Sway=FMath::Clamp(Num(Car,"lat")*.036,-1.6,1.6);
-        const FVector Pos=Base+Q.RotateVector(Cars[0].Eye)+Up*Jitter*.18-Side*Sway;
-        const double Pitch=(CloseHands?.304:.161)+Num(Car,"acc")*(CloseHands?.00013:.00047);
+        const auto BodyStyle=Str(Model,"body");
+        const bool RoadRim=!Open&&BodyStyle!="prototype"&&BodyStyle!="stock";
+        const FVector DriverEye=Cars[0].Eye+FVector(0.,0.,CloseHands?0.:RoadRim?2.6:BodyStyle=="stock"?1.6:0.);
+        const FVector Pos=Base+Q.RotateVector(DriverEye)+Up*Jitter*.18-Side*Sway;
+        const double Pitch=(CloseHands?(RoadRim?.419:BodyStyle=="stock"?.388:.304):(RoadRim?.132:BodyStyle=="stock"?.15:.161))+Num(Car,"acc")*(CloseHands?.00013:.00047);
         const FVector Focus=Pos+FW*100-Up*FMath::Tan(Pitch)*100;
-        SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,CloseHands?52.5f:float(70+4*LensSpeed)));
+        SetMatrix(Cam,Pos,Focus,Up+Side*(Num(Car,"lat")*.00067),HFOV(World,CloseHands?52.5f:float((RoadRim?72.:70.)+4*LensSpeed)));
         if(VisorGlass&&!Open&&Num(Obj(F,"climate"),"screen")>.005){
             // Project the same pivot, normal and focal length used by the solid blade.
             const double Focal=.5/FMath::Tan(FMath::DegreesToRadians(Cam->GetCameraComponent()->FieldOfView*.5));

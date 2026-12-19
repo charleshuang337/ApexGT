@@ -271,6 +271,7 @@ TArray<FApexSession::FRimCommand> FApexSession::WheelCommands() const
         Out.Add({TEXT("重新发车"),"N"});
         Out.Add({TEXT("返回发车区"),"home"});
     }
+    if(Grid)Out.Add({TEXT("退出游戏"),"exit"});
     return Out;
 }
 void FApexSession::SelectRimCommand(int Index)
@@ -279,6 +280,7 @@ void FApexSession::SelectRimCommand(int Index)
     if(!List.IsValidIndex(Index))return;
     const auto Key=List[Index].Action;
     const bool Paused=Str(F,"state")=="paused";
+    if(Key=="exit"){WheelMenu=false;WheelChoice=0;Dispatch("exit");return;}
     if(Key=="resume"){
         WheelMenu=false;WheelChoice=0;if(Paused)Pending.Add("P");
     }else if(Key=="dock"){
@@ -294,6 +296,25 @@ void FApexSession::SelectRimCommand(int Index)
 void FApexSession::Dispatch(const FString& Key)
 {
     if(Key.IsEmpty())return;
+    // A modal owns every input edge. Only an explicit second action quits.
+    if(ExitPrompt){
+        if(Key=="Left"||Key=="Right"||Key=="Up"||Key=="Down"){ExitYes=!ExitYes;return;}
+        if(Key=="Escape"||Key=="quitCancel"||Key=="P"||Key=="Enter"||Key=="quitAccept"){
+            const bool Confirm=Key=="quitAccept"||(Key=="Enter"&&ExitYes);
+            ExitPrompt=false;ExitYes=false;ReleaseThrottle=true;
+            if(Confirm){
+                if(Test.Active)Test.QuitAccepted=true;
+                else UKismetSystemLibrary::QuitGame(PC,PC,EQuitPreference::Quit,false);
+            }
+        }
+        return;
+    }
+    if(!Photo.Active&&!WheelPanel&&!WheelMenu&&!Yes(Obj(F,"music"),"open")&&
+       Str(F,"state")=="ready"&&(Str(F,"ui").IsEmpty()||Str(F,"ui")=="welcome")&&
+       (Key=="exit"||Key=="Q"||(Key=="Escape"&&Str(F,"ui").IsEmpty()))){
+        ExitPrompt=true;ExitYes=false;ReleaseThrottle=true;HideUI=false;
+        return;
+    }
     if(!WheelPanel&&!Photo.Active&&(Key=="F10"||Yes(Obj(F,"music"),"open"))){
         if(Key=="F10"||Key=="musicClose"||Key=="Escape")ReleaseThrottle=Str(F,"state")=="ready";
         HideUI=false;Pending.Add(Key);return;
@@ -345,7 +366,7 @@ void FApexSession::Dispatch(const FString& Key)
             Settings->ConfirmVideoMode();Settings->SaveSettings();
         }
     }
-    else if(Key=="exit")UKismetSystemLibrary::QuitGame(PC,PC,EQuitPreference::Quit,false);
+    else if(Key=="exit")return;
     else if(Key=="rotate")Rotating=!Rotating;
     else if(Key=="F2")HideUI=!HideUI;
     else Pending.Add(Key);
@@ -426,6 +447,13 @@ void FApexSession::SampleWheel()
     // menu or confirming a radio question must never rewind the car.
     if(!(Held&2))BlockWheelB=false;
     if(Pressed(1)&&(!Driving||Yes(F,"radio")||Photo.Active))BlockWheelB=true;
+    if(ExitPrompt){
+        if(Pressed(1)||System)Dispatch("quitCancel");
+        else if(Pressed(0))Dispatch("Enter");
+        else for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(Nav[K]);
+        return;
+    }
+    if(Ui=="welcome"&&Pressed(7)){Dispatch("exit");return;}
     if(Photo.Active){
         if(Pressed(7)){Dispatch("F3");return;}
         if(Pressed(1)||System){Dispatch("Escape");return;}
@@ -502,6 +530,7 @@ void FApexSession::SampleWheel()
         return;
     }
     if(State=="ready"){
+        if(Pressed(1)&&Wheel){Dispatch("exit");return;}
         for(int K=0;K<4;K++)if(Pressed(12+K))Dispatch(K?Nav[K]:TEXT("Left"));
         if(Pressed(6))Dispatch("F9");
         if(Pressed(0))Dispatch("Enter");
@@ -546,7 +575,7 @@ void FApexSession::SampleWheel()
     const bool RadioPanel=(Driving||Coach)&&Yes(F,"radio");
     if(!RadioPanel)WheelRadio=0;
     if(RadioPanel){
-        const int Count=Coach?5:6;
+        const int Count=Coach?5:Obj(F,"radar")?7:6;
         if(Pressed(0))Dispatch(Dig(WheelRadio+1));
         if(Pressed(1)&&!Coach)Dispatch("Escape");
         for(int K=0;K<4;K++)if(Pressed(12+K))
@@ -635,7 +664,7 @@ void FApexSession::Sample()
     }
     TouchMask=Now;
     if(!Active){Gas=Brake=Steer=0;Boost=Rewind=Dragging=false;}
-    if(WheelPanel||WheelMenu||ReleaseThrottle||Str(F,"ui")=="chapters"||Yes(Obj(F,"music"),"open")){
+    if(ExitPrompt||WheelPanel||WheelMenu||ReleaseThrottle||Str(F,"ui")=="chapters"||Yes(Obj(F,"music"),"open")){
         if(!WheelPanel&&!WheelMenu&&Gas<.045&&(!G920.Connected||G920.Gas<.045))ReleaseThrottle=false;
         Gas=Brake=Steer=0.;Boost=Rewind=LookRear=Dragging=false;
         return;

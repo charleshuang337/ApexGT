@@ -161,7 +161,14 @@ export function splitDrive(c,demand,dt){
  // cornering use. With TC off, surplus torque spins the wheel.
  let drive=demand;
  if(power&&p.tc){
-   const wheel=t=>t.mu*t.load*capacity(t,t.contactAngle)*.982;
+   // Under very low adhesion a small change of wheel speed can exhaust
+   // lateral support before a large slide is detected. Budget a reserve by
+   // compound and surface grip, independent of normal load or car position.
+   const wheel=t=>{
+      const adhesion=t.mu/loadResponse(t);
+      const reserve=1.-.38*smooth((1.45-adhesion)/.90);
+      return t.mu*t.load*capacity(t,t.contactAngle)*.982*reserve;
+   };
    const room=Math.min(wheel(a)/leftShare,wheel(b)/rightShare);
    const cut=limit(1-room/Math.max(.001,demand));
    const recent=p.tcHold||0;

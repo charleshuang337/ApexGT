@@ -1,3 +1,4 @@
+import {radarView,radarCall,noteRadar,radarAuto} from './radar.js';
 import {paceCall,updateTiming,orderOf} from './radio-timing.js';
 import {tyres,damageLevel,wheelNames,gripLoss} from './physics.js';
 import {mod,LEN,circuit} from './track.js';
@@ -68,6 +69,7 @@ function weatherCall(race){
   return [condition+'，赛车线积水 '+pc(race.climate.line)+'%。建议本圈进站换'+tyres[key].name+'。'+hint,words];
 }
 export function call(race,topic){
+  if(topic===7)return radarCall(race);
   if(topic===5)return lapRadio(race);
   if(topic===3||topic===4||topic===1){
     const status=tyreStatus(race.me);
@@ -135,6 +137,11 @@ export function teamRadio(race,sound){
   let weatherId=0,weatherTime=-30,lastAdvice=-1,retiredCall=false,critical=false,alertLevel=0,lastFlat='0000',lastBlue=-20,wasBlue=false,lowSince=0;
   function say(line,words){until=race.time+Math.max(5.4,line.length*.15);sound.say(line,words)}
   function request(n){
+    if(n===7){
+      if(race.state!=='running'||!race.climate.dynamic||race.demo||race.history.active)return;
+      const q=radarView(race);noteRadar(race,q);
+      return say(...radarCall(race,q));
+    }
     if(n===6){
       if(race.demo||race.me.retired||race.state!=='running')return;
       const c=race.me,p=c.pit;
@@ -220,7 +227,7 @@ export function teamRadio(race,sound){
           [wheelVoice[i],'gripLoss',loss,'forecast',pit.next,'cancelBox']);
         alertLevel=status.stage;weatherId=pit.adviceId;
       }else if(pit.weatherChoice&&pit.adviceId!==weatherId&&!pit.stage&&pit.cancelled!==Math.floor(p.s/LEN)
-        &&mod(p.s)<pitCommit&&race.time-weatherTime>9&&(race.time>=until||pitCommit-mod(p.s)<520)){
+        &&mod(p.s)<pitCommit&&race.time-weatherTime>9&&((race.time>=until&&!sound.busy)||pitCommit-mod(p.s)<520)){
         say(...weatherCall(race));weatherId=pit.adviceId;weatherTime=race.time;
       }else if(p.blue&&(!wasBlue||race.time-lastBlue>12)&&race.time-lastBlue>5){
         lastBlue=race.time;wasBlue=true;say('蓝旗，#'+p.blue.number+' 即将套圈。保持一侧，松油让行。',['blue']);
@@ -228,8 +235,8 @@ export function teamRadio(race,sound){
         say(status.line,status.voice);alertLevel=status.stage;
       }else if(!critical&&Math.max(p.damage.rear,p.damage.body)>=CAUTION)say('车损严重，请尽快进站维修。',['critical']);
       else if(race.lastHit>lastHit&&damageLevel(p)>.18&&race.time>until+1)request(1);
-      else if(!sound.busy&&race.time>=until&&!pit.stage){
-        const line=paceCall(race,window);
+      else if(!sound.busy&&race.time>=until&&!pit.stage&&!sound.choosing){
+        const line=(!sound.choosing&&radarAuto(race))||paceCall(race,window);
         if(line)say(...line);
       }
       if(!p.blue)wasBlue=false;

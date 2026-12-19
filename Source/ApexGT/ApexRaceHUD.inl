@@ -63,6 +63,16 @@ void FBoard::DrawWheel(){
         Label(Dig(FMath::RoundToInt(Speed))+TEXT(" KM/H"),X-99,Y+11,24,White,3);
         Label(TEXT("GEAR  ")+GearName(F),X+103,Y+11,19,Green,1,1);
     }
+    if(const auto Cue=Obj(F,"revCue");Cue&&I(Cue,"band")>0){
+        const bool Bright=Yes(Cue,"bright");
+        const int StageNow=I(Cue,"band");
+        const double W=Seat?6.8:9.2,TopLamp=Seat&&!ERS?Y-33:Y-103*ScaleDial;
+        Box(X-W*7.5-6,TopLamp-8,W*15+12,16,Fade(Ink,.97));
+        for(int j=0;j<15;j++){
+            const auto Light=RevLamp(j,Rev,StageNow,Bright);
+            Box(X+(j-7.5)*W,TopLamp-4,W-1.5,8,Light);
+        }
+    }
     const double Y0=Seat?(ERS?Y+104:Y+65):Y+128;
     const double Level=ERS?Charge:Rev;
     const Col Tone=ERS?Flow?Arc:Green:Rev>.91?Red:Blue;
@@ -158,7 +168,7 @@ void FBoard::DrawTelemetry(){
     const bool ShowWater=Yes(Obj(F,"climate"),"dynamic")||Num(Obj(F,"climate"),"mean")>.003;
     // A single scale for the four contact patches. Side force points to the
     // left/right, drive up, braking down. The ring is the current tyre limit.
-    if(const auto Gauge=Obj(F,"traction")){
+    if(const auto Gauge=Obj(F,"traction"); Gauge&&!(Yes(F,"radio")&&Obj(F,"radar"))){
         const auto& Forces=Arr(Gauge,"wheels");
         if(Forces.Num()==4){
             const auto Sky=Obj(F,"climate");
@@ -370,14 +380,15 @@ void FBoard::DrawStatus(){
         const bool Auto=Num(Obj(C,"damage"),"front")>=.25;
         const bool Locked=Stage=="box"||Stage=="waiting"||Stage=="out"||Stage=="lane"||Stage=="exit";
         const TCHAR* Titles[]={TEXT("车辆损伤"),TEXT("前后车差距"),TEXT("轮胎状态"),TEXT("进站策略"),TEXT("上圈对比"),
-            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼")};
-        const int Count=Obj(F,"tutorial")?5:6;
+            Locked?TEXT("维修已锁定"):Auto?TEXT("确认更换前翼"):Yes(Pit,"wingRequested")?TEXT("取消换翼"):TEXT("要求更换前翼"),TEXT("天气雷达")};
+        const int Count=Obj(F,"tutorial")?5:Obj(F,"radar")?7:6;
+        const double RadioOffset=Count==7?-49.:0.;
         const double Rx=(Yes(F,"tele")||Arr(F,"order").Num())?615:46;
         if(Rim()){
-            Box(Rx,426,250,36,Panel);
-            Label(TEXT("十字键选择   /   A 确认   /   B 返回"),Rx+12,444,15,Soft,0,0,226);
+            Box(Rx,426+RadioOffset,250,36,Panel);
+            Label(TEXT("十字键选择   /   A 确认   /   B 返回"),Rx+12,444+RadioOffset,15,Soft,0,0,226);
         }
-        for(int i=0;i<Count;i++)Button(Rx,467+49*i,250,45,Titles[i],Dig(i+1),Dig(i+1),false,Rim()&&S.WheelRadio==i);
+        for(int i=0;i<Count;i++)Button(Rx,467+RadioOffset+49*i,250,45,Titles[i],Dig(i+1),Dig(i+1),false,Rim()&&S.WheelRadio==i);
     }
 }
 
@@ -550,11 +561,62 @@ void FBoard::DrawRace(){
         Label(Str(Tunes,"station"),97,Bar+23,15,Green,0,0,84);
         Label(Str(Tunes,"title"),299,Bar+23,16,White,0,1,115);
     }
-    const auto Sky=Obj(F,"climate");
-    if(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01){
+    const auto Sky=Obj(F,"climate"),Radar=Obj(F,"radar");
+    const bool ShowRadar=Radar&&Yes(F,"radio");
+    auto WeatherTime=[](double Seconds){
+        if(Seconds<0.)return Cn(TEXT("—"));
+        const int Value=FMath::Max(1,FMath::RoundToInt(Seconds));
+        return Value>=60?Dig(Value/60)+TEXT(" 分 ")+Two(Value%60)+TEXT(" 秒"):Dig(Value)+TEXT(" 秒");
+    };
+    const auto Kind=Str(Radar,"kind");
+    const auto SkyTitle=Kind=="on"?TEXT("预计下雨"):Kind=="off"?TEXT("预计停雨"):Kind=="heavy"?TEXT("预计转大雨"):
+        Kind=="continues"?TEXT("降雨持续"):Kind=="stopped"?TEXT("雨已停"):TEXT("暂无新雨");
+    const double AirETA=Kind=="on"||Kind=="off"||Kind=="heavy"?Num(Radar,Kind,-1.):-1.;
+    const bool Drying=Kind=="off"||Kind=="stopped";
+    const double Damp=Num(Radar,"damp",-1.),Deep=Num(Radar,"deep",-1.),Dry=Num(Radar,"dry",-1.);
+    const auto RoadTitle=Drying?TEXT("赛车线转干"):Damp>0?TEXT("赛车线湿滑"):Deep>0?TEXT("积水加深"):TEXT("赛车线");
+    const double RoadETA=Drying?Dry:Damp>0?Damp:Deep;
+    if(ShowRadar){
+        const double X1=1198,Y1=256,W=362;
+        Box(X1,Y1,W,244,Fade(Ink,.95));Box(X1,Y1,5,42,Blue);
+        Label(TEXT("天气雷达"),X1+16,Y1+21,19);
+        Label(Str(Sky,"label")+TEXT("   /   ")+Pct(Num(Sky,"rain")),X1+W-15,Y1+21,16,Blue,0,1,194);
+        Label(TEXT("雨量"),X1+17,Y1+52,14,Blue);
+        Label(TEXT("赛车线积水"),X1+78,Y1+52,14,Green);
+        Label(TEXT("未来 ")+WeatherTime(Num(Radar,"span")),X1+W-15,Y1+52,14,Muted,0,1,146);
+        const double L=X1+18,T0=Y1+71,PlotW=W-36,PlotH=64;
+        Box(L,T0,PlotW,PlotH,RGB(0x162436));
+        for(int i=0;i<=4;i++)Line({L+PlotW*i/4.,T0},{L+PlotW*i/4.,T0+PlotH},1,Stroke);
+        for(int i=0;i<=2;i++)Line({L,T0+PlotH*i/2.},{L+PlotW,T0+PlotH*i/2.},1,Stroke);
+        const auto& Curve=Arr(Radar,"plot");
+        for(int j=0;j<2;j++){
+            Pt PrevPoint(0,0);
+            for(int k=0;k<Curve.Num();k++){
+                const Pt P0(L+PlotW*k/FMath::Max(1,Curve.Num()-1),T0+PlotH*(1.-Sat(D(Curve[k]->AsArray(),j))));
+                if(k>0)Line(PrevPoint,P0,2.6,j?Green:Blue);
+                if(!k)Disk(P0,3.4,j?Green:Blue,10);
+                PrevPoint=P0;
+            }
+        }
+        auto Row=[&](double Y2,const FString& Caption,const FString& Value,Col Tint){
+            Label(Caption,X1+17,Y1+Y2,16,Soft,0,0,149);
+            Label(Value,X1+W-15,Y1+Y2,16,Tint,0,1,175);
+        };
+        Row(158,SkyTitle,AirETA>0?TEXT("约 ")+WeatherTime(AirETA)+TEXT(" 后"):Cn(TEXT("当前趋势")),Blue);
+        Row(189,RoadTitle,RoadETA>0?TEXT("约 ")+WeatherTime(RoadETA)+TEXT(" 后"):Pct(Num(Sky,"line")),Green);
+        Box(L,Y1+207,PlotW,1,Stroke);
+        Label(TEXT("线外 ")+Pct(Num(Sky,"edge"))+TEXT("   ·   轮下 ")+Pct(Num(Sky,"water")),X1+18,Y1+224,14,Muted);
+        Label(TEXT("从现在起算"),X1+W-15,Y1+224,14,Muted,0,1);
+    }else if(Yes(Sky,"dynamic")||Num(Sky,"rain")>.01){
         const bool Compact=Obj(F,"traction").IsValid()&&!Arr(F,"order").Num();
         const double W=Compact?338:261,X1=1560-W,Y1=Compact?258:I(F,"cam")==1?426:267;
-        Box(X1,Y1,W,Compact?66:124,Fade(Ink,.86));
+        Box(X1,Y1,W,Compact?66:Radar?154:124,Fade(Ink,.86));
+        if(Radar&&!Compact){
+            const bool RoadFirst=RoadETA>0&&(AirETA<0||RoadETA<AirETA);
+            const double Soon=RoadFirst?RoadETA:AirETA;
+            Label(RoadFirst?RoadTitle:SkyTitle,X1+16,Y1+136,15,Soft);
+            Label(Soon>0?TEXT("约 ")+WeatherTime(Soon)+TEXT(" 后"):Cn(TEXT("—")),X1+W-17,Y1+136,15,Green,0,1,127);
+        }
         Label(Str(Sky,"label"),X1+16,Y1+21,17,White);
         Label(TEXT("雨量  ")+Pct(Num(Sky,"rain")),X1+W-17,Y1+21,16,Blue,0,1);
         const TCHAR* Names[]={TEXT("赛车线"),TEXT("线外"),TEXT("轮下")};
