@@ -2,7 +2,11 @@
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
 
-[下载 Windows 版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)　·　[操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+**[下载 Windows 版 v2.8.4](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.4/ApexGT-v2.8.4-Win64.zip)**　·　[下载 66 页版本演进 PPTX](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.4/ApexGT-History-v2.8.4.pptx)　·　[本版更新与校验值](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.4)
+
+**交叉线攻防**　发车区按 F7，选择第 4 项。红车先在外侧制动，等前车跑宽，再从车尾后方切回内侧。按回车观看或接管，按空格从头驾驶。七条赛道的建议线和 AI 都会根据弯心及下一弯的位置选择路线。
+
+[历史版本 2.7.0 至 2.8.1](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-03)　·　[旧版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)　·　[v2.6.0 操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)
 
