@@ -1,12 +1,41 @@
-# 赛道极速 · APEX GT
+# 赛道极速 / APEX GT
+
+**[下载 Windows 游戏 v2.8.5（1.72 GB）](undefinedApexGT-v2.8.5-Win64.zip)**　·　[下载 71 页版本演进 PPTX](undefinedApexGT-History-v2.8.5.pptx)　·　[发行说明和 SHA-256](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.5)
+
+UE5 单机赛车游戏，内含 7 条赛道和 57 辆赛车。支持简体中文、中文车队电台、键盘、手柄和 G920 方向盘。
+
+完整解压 Win64 压缩包，运行顶层的 `ApexGT.exe`。首次进入可跟随示范练习，也可以直接选车和赛道。[快速开始](Docs/v2.8.5/快速开始.txt)　·　[G920 操作指南](Docs/v2.8.5/G920操作指南.txt)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+
+## v2.8.5 新增 14 套赛道调校
+
+| 赛前先套用，再微调 | 练习赛回到 P 房，直接换方案 |
+| --- | --- |
+| ![蒙扎干地推荐调校与参数](Images/Setup285-Monza.jpg) | ![新加坡小雨，G920 在 P 房选择湿地调校](Images/Setup285-Singapore.jpg) |
+| 按 **G** 打开赛前设置，再按 **Y** 进入驾驶调校。确认参数后返回赛前设置保存。 | P 房底部的按钮会立即应用并保存，赛车仍留在车位。排位赛开始后调校锁定。 |
+
+选干地或湿地，键盘用 **1 / 2**，G920 用 **LSB / RSB**，手柄用 **LB / RB**。套用后启用模拟驾驶，换挡和驾驶辅助偏好保持不变。轮胎需单独选择。
+
+## AI 过弯和用电有何变化？
+
+AI 入弯时逐渐松刹车，出弯时根据后轮滑移补油。长直道前会考虑晚弯心，额外放电也会参考下一处制动点和剩余电量。积水、胎温和磨耗会影响 AI 与玩家看到的建议线。
+
+| 专业难度，晴天硬胎 | v2.8.4 | v2.8.5 | 单圈缩短 |
+| --- | ---: | ---: | ---: |
+| 斯帕 | 2:04.666 | 2:03.171 | 1.495 秒 |
+| 蒙扎 | 1:37.938 | 1:36.357 | 1.581 秒 |
+| 上海 | 1:50.431 | 1:48.917 | 1.514 秒 |
+| 铃鹿 | 1:49.534 | 1:47.030 | 2.504 秒 |
+| 新加坡 | 1:53.977 | 1:52.678 | 1.299 秒 |
+
+本年 F1 迈凯伦使用默认调校，关闭磨耗与损伤，无其他赛车干扰。离线仿真排除起步圈，每条赛道取连续三个飞驰圈。五条赛道等权平均，AI 每圈快 **1.679 秒**。成绩因难度和车况而异。湿地调校优先考虑稳定性，未必能缩短圈速。
+
+## v2.8.4 交叉线攻防
+
+在斯帕一号弯，红车先在外侧制动，等前车跑宽，再从车尾后方切回内侧。发车区按 **F7** 选择第 4 项，按回车观看或接管，按空格从头驾驶。
+
+[上一版 v2.8.4](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.4)　·　[历史版本 2.8.2 和 2.8.3](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-04)　·　[历史版本 2.7.0 至 2.8.1](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-03)
 
 **一条直道，极速争锋。** 在斯帕沿赛车线贴近前车，借尾流缩短距离，向右抽头。等车身完全领先，再回到绿色赛车线。
-
-**[下载 Windows 版 v2.8.4](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.4/ApexGT-v2.8.4-Win64.zip)**　·　[下载 66 页版本演进 PPTX](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.4/ApexGT-History-v2.8.4.pptx)　·　[本版更新与校验值](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.4)
-
-**交叉线攻防**　发车区按 F7，选择第 4 项。红车先在外侧制动，等前车跑宽，再从车尾后方切回内侧。按回车观看或接管，按空格从头驾驶。七条赛道的建议线和 AI 都会根据弯心及下一弯的位置选择路线。
-
-[历史版本 2.7.0 至 2.8.1](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-03)　·　[旧版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)　·　[60 秒实机宣传片](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)　·　[v2.6.0 操作指南](快速开始.txt)　·　[历代画质对比](Images/History/)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
 
 [![斯帕直道。座舱跟车，抽头超越，再回到赛车线](Images/slipstream.webp)](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4)
 
@@ -200,7 +229,7 @@ Windows 发行版离屏运行。斯帕整圈、车外视角、12 辆 F1、全程
 |:---:|:---:|
 | ![时钟与最近单圈](Images/stinttable.jpg) | ![练习成绩和分段时间](Images/stintdone.jpg) |
 
-G920 在示范中按 **A** 接手，**VIEW** 选关。选关时 **X** 观看。实操时 **LSB** 重试，**Xbox** 或 **MENU** 暂停，练习赛中 **RSB** 查圈速。
+G920 在示范中按 **A** 接手，**VIEW** 选关。选关时 **X** 观看。实操时 **LSB** 重试，**MENU** 暂停，练习赛中 **RSB** 查圈速。
 
 ## 看出抓地变化，处理碰撞后的故障
 
@@ -230,7 +259,7 @@ G920 在示范中按 **A** 接手，**VIEW** 选关。选关时 **X** 观看。�
 |:---:|:---:|
 | ![波形与曲目选择](Images/jukeboxmenu.jpg) | ![驾驶电台与曲目列表](Images/jukeboxrace.jpg) |
 
-驾驶时用 `[` 或 `]` 切歌，反斜杠键开关音乐。**M** 切换总静音。G920 在发车区按 **RSB** 打开音乐页，行驶中按 **Xbox** 或 **MENU**，选择「音乐与电台」。
+驾驶时用 `[` 或 `]` 切歌，反斜杠键开关音乐。**M** 切换总静音。G920 在发车区按 **RSB** 打开音乐页，行驶中按 **MENU**，选择「音乐与电台」。
 
 ## 看台与赛道工作站
 
@@ -277,7 +306,7 @@ G920 在示范中按 **A** 接手，**VIEW** 选关。选关时 **X** 观看。�
 
 [下载 2.2 版 G920 离线转向预览](https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-G920.zip)，解压后用浏览器打开 `index.html`。选车后拖动虚拟方向盘的角度滑块，比较 360° 和 320° 的前轮响应。页面下方可以按帧对照晴雨回正信号、车速和横向位置。全程不连接设备，也不会更改硬件或游戏设置。
 
-启动时识别到 G920，主菜单、驾驶提示、教学语音和电台会使用方向盘按键。中央 **Xbox 键** 或 **MENU** 打开比赛菜单。部分驱动或系统可能拦截 Xbox 键，这种情况可使用 MENU。**VIEW** 打开控制设置。反馈强度可调至零。前轮滑移、载荷减轻、积水和单侧驶上草地都会改变手感。
+启动时识别到 G920，主菜单、驾驶提示、教学语音和电台会使用方向盘按键。中央 **Xbox 键** 切换建议走线，**MENU** 打开比赛菜单。若系统拦截标志键，可用键盘 I 切换走线。**VIEW** 打开控制设置。反馈强度可调至零。前轮滑移、载荷减轻、积水和单侧驶上草地都会改变手感。
 
 | G920 比赛菜单 | 车队电台 |
 |:---:|:---:|
@@ -295,8 +324,8 @@ G920 在示范中按 **A** 接手，**VIEW** 选关。选关时 **X** 观看。�
 
 F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°。转向幅度太大时可以选 320°。页面中的 G HUB 总转角请与驱动设置保持一致。两种驾驶模型均可选择手动换挡。默认右拨片升挡，左拨片降挡，支持交换。
 
-- 驾驶中按住 **B** 回溯。菜单里按 B 返回。按住 **X** 部署主动 ERS，放电时仪表外缘出现蓝色电弧。绿条是油门，红条是制动。
-- 按 **Y** 切换视角，按 **Xbox** 或 **MENU** 暂停。十字键上打开 TR，左右选择问题，A 确认。十字键右查看数据，下预约进站，左选胎。
+- 驾驶中按住 **B** 回溯。菜单里按 B 返回。按住 **X** 后视，按住 **A** 部署主动 ERS，放电时仪表外缘出现蓝色电弧。绿条是油门，红条是制动。
+- 按 **Y** 切换视角，按 **MENU** 暂停。十字键上打开 TR，左右选择问题，A 确认。十字键右查看数据，下预约进站，左选胎。
 - 按 **F8** 观察拇指如何按键、食指怎样配合拨片。手部近景为临时机位，再按一次即可返回。
 
 | 手部近景 | 拨片背面 | 车手与头盔 |
@@ -331,7 +360,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](undefinedApexGT-v2.8.5-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入可以观看示范、直接实操、选择关卡或跳过。**Esc** 返回发车区，**U** 重新进入。教学会临时启用辅助转向和自动换挡，退出后恢复正式比赛设置。
 
@@ -386,6 +415,8 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 下载历史版本
 
+[旧版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/tag/v2.6.0)　·　[历代画质对比](Images/History/)
+
 [2.5.0 · 夜赛、随机天气与策略](https://github.com/charleshuang337/ApexGT/releases/tag/v2.5.0) · [2.4.0 · 座舱、天气雷达和进站](https://github.com/charleshuang337/ApexGT/releases/tag/v2.4.0) · [2.3.0 实机片](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Gameplay-60s.mp4) · [2.3.1 · 满编优化](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.1) · [2.3.0 · F1 抓地与空气动力](https://github.com/charleshuang337/ApexGT/releases/tag/v2.3.0) · [2.2.0 · 驾驶学院与练习赛](https://github.com/charleshuang337/ApexGT/releases/tag/v2.2.0)
 
 [23 版还原工具](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-Restore-23.zip) · [单独下载各版游戏](Archive/README.md) · [历史校验值](Archive/SHA256SUMS.txt)
@@ -396,7 +427,9 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[v2.8.5 游戏完整性校验](undefinedApexGT-v2.8.5-Win64.zip.sha256)
+
+公开源码与配套资源的构建说明对应 v2.6.0。要游玩 v2.8.5，请使用页面顶部的 Win64 包。
 
 配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.6.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.6.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
