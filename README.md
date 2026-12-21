@@ -1,6 +1,6 @@
 # 赛道极速 / APEX GT
 
-**[下载 Windows 游戏 v2.8.5（1.72 GB）](undefinedApexGT-v2.8.5-Win64.zip)**　·　[下载 71 页版本演进 PPTX](undefinedApexGT-History-v2.8.5.pptx)　·　[发行说明和 SHA-256](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.5)
+**[下载 Windows 游戏 v2.8.5（1.72 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip)**　·　[下载 71 页版本演进 PPTX](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[发行说明和 SHA-256](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.5)
 
 UE5 单机赛车游戏，内含 7 条赛道和 57 辆赛车。支持简体中文、中文车队电台、键盘、手柄和 G920 方向盘。
 
@@ -360,7 +360,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 ## 从这里发车
 
-下载 **[Win64.zip](undefinedApexGT-v2.8.5-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
+下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
 首次进入可以观看示范、直接实操、选择关卡或跳过。**Esc** 返回发车区，**U** 重新进入。教学会临时启用辅助转向和自动换挡，退出后恢复正式比赛设置。
 
@@ -427,7 +427,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
-[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[v2.8.5 游戏完整性校验](undefinedApexGT-v2.8.5-Win64.zip.sha256)
+[画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[v2.8.5 游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip.sha256)
 
 公开源码与配套资源的构建说明对应 v2.6.0。要游玩 v2.8.5，请使用页面顶部的 Win64 包。
 
