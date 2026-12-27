@@ -2,15 +2,21 @@
 
 ![V3.0 · 红牛 RB9 的斯帕实机画面](Images/V300/ApexGT-3.jpg)
 
-## Windows 版 V3.0
+## Windows 版 V3.0.1
 
 UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中文、中文车队电台、键盘、手柄和 G920 方向盘。
 
-**[下载 1/2（1.46 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-1of2.zip)　·　[下载 2/2（2.08 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-2of2.zip)**　·　[完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-SHA256.txt)　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v3.0.0)
+**[下载 V3.0.1 更新包（68.6 MB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.1/ApexGT-v3.0.1-Win64-Update.zip)**　·　[SHA-256](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.1/ApexGT-v3.0.1-Win64-SHA256.txt)　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v3.0.1)
 
-**两个游戏包都要下载。** 将两个 ZIP 解压到同一个位置。解压完成后，在 `ApexGT-v3.0.0-Win64` 文件夹里打开 `ApexGT.exe`。完整游戏约 4.51 GB，需要 Windows x64、Microsoft Visual C++ x64 运行库和支持 DirectX 12、Shader Model 6 的显卡。
+已安装 V3.0 的玩家只需下载更新包。请先退出游戏，将更新包中的 `ApexGT-v3.0.0-Win64` 与原来的同名文件夹合并，允许替换文件。游戏仍由原来的 `ApexGT.exe` 启动，首页左下角显示 **PC 3.0.1**。
 
-[只看实机图册（48.5 MB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Guide.zip)　·　[快速开始](Docs/v3.0.0/快速开始.txt)　·　[G920 方向盘](Docs/v3.0.0/G920操作指南.txt)　·　[完整更新说明](Docs/v3.0.0/升级记录-v3.0.0.md)　·　[试玩协议](Player-Terms.txt)
+第一次安装请先把两个 V3.0 基础包解压到同一位置，最后解压 V3.0.1 更新包。三个 ZIP 要合并成同一个 `ApexGT-v3.0.0-Win64` 文件夹。
+
+[基础包 1/2（1.46 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-1of2.zip)　·　[基础包 2/2（2.08 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-2of2.zip)　·　[基础包校验](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-SHA256.txt)
+
+完整游戏约 4.51 GB，需要 Windows x64、Microsoft Visual C++ x64 运行库和支持 DirectX 12、Shader Model 6 的显卡。
+
+[只看实机图册（48.5 MB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Guide.zip)　·　[快速开始](Docs/v3.0.1/快速开始.txt)　·　[G920 方向盘](Docs/v3.0.1/G920操作指南.txt)　·　[V3.0 主要功能](Docs/v3.0.0/升级记录-v3.0.0.md)　·　[试玩协议](Player-Terms.txt)
 
 首次驾驶可以跟随教程学习，也可以先选车。想看实机画面，下载图册并完整解压，打开里面的 `实机图册.html`。265 张游戏画面涵盖座舱、车尾、湿地和分站实测，还可拖动比较修改前后的效果。车载参考视频需要联网。
 
@@ -30,6 +36,18 @@ UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中
 | ![固定仪表和三辐方向盘](Images/V300/Cockpit.jpg) | ![中央雨灯和轮胎水雾](Images/V300/Monza.jpg) |
 
 全系 F1 重新调整了后轮、底板与扩散器的间隙。四台传奇车保留中央雨灯，较新的车还有随尾翼弯折或脱落的端板灯。[车型参数与实车资料](Docs/v3.0.0/Credits/LegendEngineering.md) 中列出公开规格和模拟取舍。[查看 RB9 的 KERS 余量与数据页示例](Images/V300/Energy.jpg)
+
+### 直接回到车位，回程计入比赛时间
+
+在练习赛或排位赛中按 **T → 4 → 5**，或暂停后按 **B**。G920 按 **MENU**，选择「返回 P 房」再按 **A**。画面直接切到车位，比赛计时按 AI 模拟的回程推进。其他赛车可以继续做成绩，天气、积水与胎况同步变化。
+
+错过入口需要再绕到下一次进站。已在维修通道时只算剩余路程，开始作业后只算剩余工时。当前未完成圈不计成绩，保留已有有效圈。想自己开回去，选择「本圈回 P 房」。正赛仍须实际进站。
+
+| 车队电台 · 选择回站方式 | 斯帕练习 · 错过入口再回站 |
+| --- | --- |
+| ![进站策略中选择立即返回](Images/V301/Radio.jpg) | ![P 房左上角的用时与行驶距离](Images/V301/Return.jpg) |
+
+[排位赛与方向盘界面](Images/V301/Qualifying.jpg)　·　[查看回站用时的实测对照](Docs/v3.0.1/升级记录-v3.0.1.md)
 
 ### 一个周末，自定义七节
 
@@ -53,7 +71,7 @@ UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中
 | --- | --- |
 | ![本圈剩余秒数与电池余量分别显示](Images/V300/KersRadio.jpg) | ![雨天湿地与前车水雾](Images/V300/Rain.jpg) |
 
-### 20 车实测
+### V3.0 基础版的 20 车实测
 
 测试电脑为 i5-10400F、RTX 3060 12 GB、32 GB 内存，输出 1920 × 1080，极致画质、自适应稳帧、离屏渲染，关闭垂直同步及音频输出。测试程序负责驾驶输入。连续驾驶 12 圈，第十圈后转雨，后两圈平均为上海 113.6 FPS、斯帕 118.9 FPS，最慢连续 60 帧折算为上海 91.7 FPS、斯帕 101.3 FPS。个别帧可能较慢，实际体验随硬件、设置和比赛情况变化。G920 做过控制与力反馈信号检查，实体方向盘手感未经本次测试。
 
@@ -65,7 +83,7 @@ UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中
 
 [v2.8.8 和 v2.9.0 游戏包及 V3.0 实机素材](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-06)　·　[全部发行与归档](https://github.com/charleshuang337/ApexGT/releases)　·　[v2.8.6 和 v2.8.7](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-05)　·　[截至 v2.8.5 的演进演示](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[宣传片与图片恢复](https://github.com/charleshuang337/ApexGT/releases/tag/test-captures-260)
 
-GitHub 自动附带的 Source code 为仓库源码。公开构建说明对应 v2.6.0。游玩 V3.0 请选择上面的两个 Windows 下载包。
+GitHub 自动附带的 Source code 为仓库源码。公开构建说明对应 v2.6.0。新玩家请按页首顺序安装两个 Windows 基础包和更新包。
 
 <details>
 <summary>展开历史版本的实机画面、驾驶手册和性能测试</summary>
@@ -499,7 +517,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[v2.8.5 游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip.sha256)
 
-以下构建说明和公开源码配套资源对应 v2.6.0。游玩 V3.0 请下载首页顶部的两份 Windows 游戏包。
+以下构建说明和公开源码配套资源对应 v2.6.0。游玩 V3.0.1 请使用页面顶部的基础包和更新包。
 
 配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.6.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.6.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
