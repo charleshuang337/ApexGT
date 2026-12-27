@@ -1,10 +1,76 @@
 # 赛道极速 / APEX GT
 
-**[下载 Windows 游戏 v2.8.5（1.72 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip)**　·　[下载 71 页版本演进 PPTX](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[发行说明和 SHA-256](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.5)
+![V3.0 · 红牛 RB9 的斯帕实机画面](Images/V300/ApexGT-3.jpg)
 
-UE5 单机赛车游戏，内含 7 条赛道和 57 辆赛车。支持简体中文、中文车队电台、键盘、手柄和 G920 方向盘。
+## Windows 版 V3.0
 
-完整解压 Win64 压缩包，运行顶层的 `ApexGT.exe`。首次进入可跟随示范练习，也可以直接选车和赛道。[快速开始](Docs/v2.8.5/快速开始.txt)　·　[G920 操作指南](Docs/v2.8.5/G920操作指南.txt)　·　[全部版本](https://github.com/charleshuang337/ApexGT/releases)
+UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中文、中文车队电台、键盘、手柄和 G920 方向盘。
+
+**[下载 1/2（1.46 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-1of2.zip)　·　[下载 2/2（2.08 GB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-2of2.zip)**　·　[完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-SHA256.txt)　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v3.0.0)
+
+**两个游戏包都要下载。** 将两个 ZIP 解压到同一个位置。解压完成后，在 `ApexGT-v3.0.0-Win64` 文件夹里打开 `ApexGT.exe`。完整游戏约 4.51 GB，需要 Windows x64、Microsoft Visual C++ x64 运行库和支持 DirectX 12、Shader Model 6 的显卡。
+
+[只看实机图册（48.5 MB）](https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Guide.zip)　·　[快速开始](Docs/v3.0.0/快速开始.txt)　·　[G920 方向盘](Docs/v3.0.0/G920操作指南.txt)　·　[完整更新说明](Docs/v3.0.0/升级记录-v3.0.0.md)　·　[试玩协议](Player-Terms.txt)
+
+首次驾驶可以跟随教程学习，也可以先选车。想看实机画面，下载图册并完整解压，打开里面的 `实机图册.html`。265 张游戏画面涵盖座舱、车尾、湿地和分站实测，还可拖动比较修改前后的效果。车载参考视频需要联网。
+
+### 四代传奇赛车
+
+按 **J** 打开车库，依次选「F1 历代最强年车型」和「传奇车系列」。可以切换历史车号，也可以自定义号码。四款车可以同场比赛。
+
+| 车型 | 历史车号 | 驾驶特点 |
+| --- | --- | --- |
+| 1988 迈凯伦 MP4/4 | 12 塞纳、11 普罗斯特 | 1.5 L 双涡轮 V6，六速右手换挡，出弯要给增压留时间 |
+| 2004 法拉利 F2004 | 1 舒马赫 | 自吸 V10、七速变速箱、四沟槽干胎 |
+| 2013 红牛 RB9 | 1 维特尔 | 自吸 V8、自动 DRS。KERS 每圈最多 400 kJ，右下角显示剩余可用秒数 |
+| 2018 法拉利 SF71H | 5 维特尔 | 八速涡轮混动、120 kW MGU-K、MGU-H 与自动 DRS |
+
+| MP4/4 驾驶舱 | F2004 蒙扎雨战 |
+| --- | --- |
+| ![固定仪表和三辐方向盘](Images/V300/Cockpit.jpg) | ![中央雨灯和轮胎水雾](Images/V300/Monza.jpg) |
+
+全系 F1 重新调整了后轮、底板与扩散器的间隙。四台传奇车保留中央雨灯，较新的车还有随尾翼弯折或脱落的端板灯。[车型参数与实车资料](Docs/v3.0.0/Credits/LegendEngineering.md) 中列出公开规格和模拟取舍。[查看 RB9 的 KERS 余量与数据页示例](Images/V300/Energy.jpg)
+
+### 一个周末，自定义七节
+
+从「赛道学习准备」进入「比赛模式确认」，选「完整比赛」。按 **F2** 或 G920 的 **LSB**。三节练习、三轮排位每节可设 1 到 90 分钟，正赛可设 1 到 100 圈。3 到 19 名对手只需选一次，排位逐轮淘汰，正赛全员按排位成绩发车。也可以单独玩练习、排位或正赛。[查看雪邦的自定义日程与发车页](Images/V300/Start.jpg)
+
+| 分节设置 | 中途保存与继续 |
+| --- | --- |
+| ![练习与排位分别设定，正赛单独调圈数](Images/V300/Schedule.jpg) | ![发车区读取上次存档](Images/V300/Continue.jpg) |
+
+在暂停菜单或 P 房选择「保存并退出游戏」，也可按 **F11**。重启后在首页选「继续比赛」或按 **R**。中途存档只有一份，下次手动保存会覆盖。读档后从暂停或 P 房继续，回溯画面重新积累。第三页的「继续周末」则回到该节开始时。
+
+### 31 条赛道布局
+
+按 **K**，按地区选赛道。2022 至 2026 年的 F1 赛历共覆盖 26 处场地。雪邦以马来西亚大奖赛单独加入，另有滨海湾 2022、巴塞罗那 2022 两套历史布局，以及萨尔特与戴通纳。可选四种固定天气或动态天气，支持夜间驾驶。
+
+| 斯帕 · 红河弯 | 滨海湾 2022 · 浮台 |
+| --- | --- |
+| ![斯帕红河弯坡度和看台](Images/V300/Spa.jpg) | ![滨海湾夜赛看台、浮台和金沙酒店](Images/V300/Bay.jpg) |
+
+| 2013 · RB9 的剩余放电提示 | 2018 · SF71H 新加坡夜雨 |
+| --- | --- |
+| ![本圈剩余秒数与电池余量分别显示](Images/V300/KersRadio.jpg) | ![雨天湿地与前车水雾](Images/V300/Rain.jpg) |
+
+### 20 车实测
+
+测试电脑为 i5-10400F、RTX 3060 12 GB、32 GB 内存，输出 1920 × 1080，极致画质、自适应稳帧、离屏渲染，关闭垂直同步及音频输出。测试程序负责驾驶输入。连续驾驶 12 圈，第十圈后转雨，后两圈平均为上海 113.6 FPS、斯帕 118.9 FPS，最慢连续 60 帧折算为上海 91.7 FPS、斯帕 101.3 FPS。个别帧可能较慢，实际体验随硬件、设置和比赛情况变化。G920 做过控制与力反馈信号检查，实体方向盘手感未经本次测试。
+
+[分站实测记录](Docs/v3.0.0/Credits/实机验证.md)　·　[场地资料与车载视频索引](Docs/v3.0.0/Credits/Circuit-References.json)　·　[资料来源和模拟范围](Docs/v3.0.0/Credits/WorldData-300.txt)
+
+本项目为独立制作的非官方赛车模拟。车手姓名标示历史号码，使用通用车手模型。比赛沿用常规大奖赛周末流程。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，按 ODbL 1.0 提供。
+
+### 其他版本
+
+[全部发行与归档](https://github.com/charleshuang337/ApexGT/releases)　·　[v2.8.6 和 v2.8.7](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-05)　·　[截至 v2.8.5 的演进演示](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[宣传片与图片恢复](https://github.com/charleshuang337/ApexGT/releases/tag/test-captures-260)
+
+GitHub 自动附带的 Source code 为仓库源码。公开构建说明对应 v2.6.0。游玩 V3.0 请选择上面的两个 Windows 下载包。
+
+<details>
+<summary>展开历史版本的实机画面、驾驶手册和性能测试</summary>
+
+下列操作和数据对应各自版本。V3.0 的按键、完整比赛与存档方式请参阅[快速开始](Docs/v3.0.0/快速开始.txt)。
 
 ## v2.8.5 新增 14 套赛道调校
 
@@ -358,7 +424,7 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 |:---:|:---:|:---:|
 | ![超越前车](Images/momentpass.jpg) | ![留出一辆车的空间](Images/momentbank.jpg) | ![紧跟前车冲线](Images/momentfinish.jpg) |
 
-## 从这里发车
+## 从这里发车（v2.8.5）
 
 下载 **[Win64.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip)**，完整解压后打开顶层的 `ApexGT.exe`。请保留同级的 ApexGT 和 Engine 目录。需要 Windows x64、支持 DirectX 12 和 Shader Model 6 的显卡，以及 Microsoft Visual C++ x64 运行库。解压后可以离线游玩。
 
@@ -413,7 +479,11 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 [放大比较树木、看台、车身、水雾和轮胎](Images/History/ApexGT-Details.jpg)　·　[按版本查看完整截图](Images/History/)　·　[下载离线滑动对比页](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-Visual-History-v2.6.0.zip)
 
+</details>
+
 ## 下载历史版本
+
+[v2.8.5 · 赛道调校](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.5)　·　[v2.8.4 · 交叉线攻防](https://github.com/charleshuang337/ApexGT/releases/tag/v2.8.4)　·　[v2.8.2 和 v2.8.3](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-04)　·　[v2.7.0 至 v2.8.1](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-03)
 
 [旧版 v2.6.0](https://github.com/charleshuang337/ApexGT/releases/tag/v2.6.0)　·　[历代画质对比](Images/History/)
 
@@ -423,13 +493,13 @@ F1 与 F2 默认有效总转角为 **360°**，从中心向左或向右各 180°
 
 从 1.0.0 到 2.5.0 的历史游戏包都经过回下载、逐文件比对和离线启动检查。解压还原工具并运行 `Restore.cmd`，选择编号即可。它只下载选中的版本，不覆盖已有的还原目录。分享时也可以直接把对应的 Win64 链接发给朋友。
 
-## 开发与测试
+## 公开源码的开发与测试（v2.6.0）
 
 [物理模型与公开资料](Grip.md) · [完整复现步骤](Testing.md)
 
 [画面与驾驶研究](Driving.md)　·　[发行版实测](Testing.md)　·　[v2.8.5 游戏完整性校验](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-v2.8.5-Win64.zip.sha256)
 
-公开源码与配套资源的构建说明对应 v2.6.0。要游玩 v2.8.5，请使用页面顶部的 Win64 包。
+以下构建说明和公开源码配套资源对应 v2.6.0。游玩 V3.0 请下载首页顶部的两份 Windows 游戏包。
 
 配套工程包含 Unreal Engine 5.8 C++ 模块、竞赛逻辑、材质代码、QuickJS-ng 依赖和回归测试。开发者下载 [v2.6.0 源码](https://github.com/charleshuang337/ApexGT/archive/refs/tags/v2.6.0.zip)，将 [Content.zip](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Content.zip) 解压到工程根目录。确认 `ApexGT.uproject` 同级有 `Content/Drive/simulation.js`。资源包包括已经生成的赛道、赛车、声音和材质。原始建模输入、开发者个人文件、游戏存档与网页项目不在仓库内。
 
@@ -445,7 +515,7 @@ powershell -ExecutionPolicy Bypass -File Tools/ue.ps1 play
 
 离屏测试在独立环境里运行。用场景 `controls` 检查键盘、手柄和模拟 G920 导航，`qrun260` 自动跑完整场排位，`qrun260_knockout` 检查被淘汰后能否按名次进入正赛。更多测试请看 [实测报告](Testing.md)。
 
-修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示、策略、失控恢复和排位。存档在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json`，多个 PC 版本共用。
+修改 `Simulation/` 源码时可用 Node.js 22.15 或更新版本安装开发依赖，运行 `npm run build` 重新生成运行时脚本，`npm test` 检查车辆、天气、教程、实战演示、策略、失控恢复和排位。此版本在 `%LOCALAPPDATA%\ApexGT\Saved\Driver.json` 读写。V3.0 使用同目录的 `Driver-v3.0.json`，首次启动时可继承旧版设置与成绩。
 
 这是一款独立制作的非官方赛车模拟。赛车、赛道与性能是游戏近似值。项目和厂商、车队、赛事组织没有官方合作关系。
 

@@ -1,0 +1,16 @@
+赛道极速 / APEX GT  —  Windows PC 免费试玩协议
+
+下载并运行此版本前请阅读以下内容。如果不同意，请勿使用。
+
+本版本提供给玩家免费在个人电脑上安装和游玩。可在运行本游戏所必需的范围内随本游戏使用内置的虚幻引擎技术。各独立素材的使用遵循 Credits 中列明的各自许可，其许可授予的权利不受本文件限制。车辆、车队及场地名称仅用于标识游戏中的模拟配置。本项目由个人独立开发，未经相关厂商、车队或赛事组织官方认证。
+
+在适用法律允许的最大范围内，所有与内置的 Unreal Engine 授权技术有关的明示、默示或法定陈述、保证、条件及责任均明确排除，包括有关适销性、特定用途适用性、权属及不侵权的保证。适用法律规定不得排除的消费者权利不受影响。
+
+APEX GT / Windows PC — End user license
+
+Read before use. If you do not agree, do not use this build.
+Permission is granted to install and play this build free of charge on personal computers. Use of the embedded Unreal Engine Licensed Technology is permitted only as necessary to use the game. Independently licensed components retain their respective licenses and rights as detailed in Credits.
+To the fullest extent permitted by applicable law, all representations, warranties, conditions and liabilities relating to the embedded Unreal Engine Licensed Technology, whether express, implied or statutory, are expressly disclaimed, including merchantability, fitness for a particular purpose, title and noninfringement. Nothing here limits mandatory rights under applicable law.
+
+Apex GT uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine © 1998–2026, Epic Games, Inc. All rights reserved.

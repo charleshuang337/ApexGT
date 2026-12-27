@@ -1,0 +1,526 @@
+{
+ "spa": {
+  "name": "斯帕",
+  "id": "spa",
+  "km": 7.004,
+  "bends": 19,
+  "country": "BELGIUM",
+  "event": "BELGIAN GRAND PRIX",
+  "locationSession": [
+   9935,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=dO7UdNWjtsw",
+  "observations": "0:12 下坡左侧阶梯与右侧旧楼，0:17 红河弯左侧两层坡地和高挑长檐，右侧贴近深蓝墙。0:25 凯梅尔有白色汇入线，0:38 外侧灰铺装。0:50 下山远处林丘、右侧米灰缓冲带与层叠车道。1:29 绿墙草坡，1:41 起点棚影。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_belgian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/belgium",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/spa-francorchamps"
+ },
+ "singapore": {
+  "name": "新加坡滨海湾",
+  "id": "singapore",
+  "km": 4.927,
+  "bends": 19,
+  "country": "SINGAPORE",
+  "event": "SINGAPORE GRAND PRIX",
+  "locationSession": [
+   9892,
+   63
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=UsYE6ctkLEg",
+  "observations": "2025 车载 0:16 左墙亮黄、原道路虚线，0:23 直道跨线桥及窄近网；0:35 黑色刹车痕，0:47 紫色内护墙。0:52 桥旁弯道下方不连续白线，0:57 One Fullerton 低矮暖色招牌。0:59–1:04 两道白色车道线、蓝墙和右侧细密水平网。1:11 黄色内带，1:23 黄色左缘与蓝墙，1:34 红色城市横幅。2026 车载 0:24、0:48、1:01、1:13、1:25 同段墙体配色有变化，但高楼大部远离路肩，主要照明跟着护栏。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_singapore_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_map_and_quarantine_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/singapore",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/singapore",
+  "additionalVisits": {
+   "sgdrive": "https://www.youtube.com/watch?v=4CpCGraYCow",
+   "sgfly": "https://www.youtube.com/watch?v=z61n9wXwF5k",
+   "sg2026": "https://www.youtube.com/watch?v=mQmE1m5Vz2c"
+  }
+ },
+ "monza": {
+  "name": "蒙扎",
+  "id": "monza",
+  "km": 5.793,
+  "bends": 11,
+  "country": "ITALY",
+  "event": "ITALIAN GRAND PRIX",
+  "locationSession": [
+   9908,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=wgZdpFRpZCs",
+  "observations": "0:11 两侧高网、右看台与窄黄墙，0:23 内外侧鲜绿草带。0:46 右侧带白盖的赛道岗位、左浅砂石。1:09 左侧金属护栏、混凝土拱桥和色带；1:21 右侧虚线与看台远端横桥。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_monza_event_-_circuit_map_-_monza_2025.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/italy",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/monza"
+ },
+ "suzuka": {
+  "name": "铃鹿",
+  "id": "suzuka",
+  "km": 5.807,
+  "bends": 18,
+  "country": "JAPAN",
+  "event": "JAPANESE GRAND PRIX",
+  "locationSession": [
+   10002,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=puWsv5-4ELg",
+  "observations": "0:11 左侧长看台和绿色外带，右侧干草，0:23 斜坡上人群。0:35 外侧白色带、红白路肩、绿白锯齿与砂石。0:40 桥侧混凝土高网，0:46 坡上看台。1:10 右侧白虚线和金属波纹栏，1:21 左见摩天轮，右侧双层蓝色板。",
+  "fia": "https://www.fia.com/system/files/decision-document/2026_japanese_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_battery_containment_area_and_red_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/japan",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/suzuka"
+ },
+ "shanghai": {
+  "name": "上海国际赛车场",
+  "id": "shanghai",
+  "km": 5.451,
+  "bends": 16,
+  "country": "CHINA",
+  "event": "CHINESE GRAND PRIX",
+  "locationSession": [
+   9994,
+   81
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=MPFukXWjzDw",
+  "observations": "0:12 旋转右弯外侧红墙及黑色路缘，0:24 左侧坡地观众，0:36 远看主楼、近处干黄草。0:48 内侧红白路肩加绿色岛。1:12 右伞顶、左侧深色网架；1:19 发夹弯制动区有黄墙与前方绿色过渡，1:24 出弯两侧看台，1:36 终点遮阳。",
+  "fia": "https://www.fia.com/system/files/decision-document/2026_chinese_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_battery_containment_area_and_red_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/china",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/shanghai"
+ },
+ "melbourne": {
+  "name": "阿尔伯特公园",
+  "id": "melbourne",
+  "km": 5.278,
+  "bends": 14,
+  "country": "AUSTRALIA",
+  "event": "AUSTRALIAN GRAND PRIX",
+  "locationSession": [
+   9689,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=DwEPWRAFcn0",
+  "observations": "0:10 初段黄墙加高防护网、绿黄交替内缘与车道虚线。0:30 米白砂石直抵绿黄路肩，外沿棕榈。0:41 湖岸快弯右排棕榈、弯中有多道白线，远楼与临时看台。0:51 近楼群夹路，1:11 起终点斜兜网、长看台与车房。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_australian_grand_prix_-_event_notes_-_circuit_map_pit_lane_and_quarantine_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/australia",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/melbourne"
+ },
+ "bahrain": {
+  "name": "萨基尔 · 巴林大奖赛",
+  "id": "bahrain",
+  "km": 5.412,
+  "bends": 15,
+  "country": "BAHRAIN",
+  "event": "BAHRAIN GRAND PRIX",
+  "locationSession": [
+   10010,
+   81
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=9eqwVgd65Fc",
+  "observations": "0:12 T1 红白内路肩，0:24 砂黄外带与黑底制动牌；0:36 淡蓝大缓冲区，0:48 展宽紫色入口与蓝色分层塔，1:00 交错蓝白阻墙。1:12 土堤低矮少树，1:36 左草带和护栏、右侧亮蓝塔与建筑。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_bahrain_grand_prix_-_event_notes_-_circuit_map_v4.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2025/bahrain",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/bahrain"
+ },
+ "jeddah": {
+  "name": "吉达滨海",
+  "id": "jeddah",
+  "km": 6.174,
+  "bends": 27,
+  "country": "SAUDI ARABIA",
+  "event": "SAUDI ARABIAN GRAND PRIX",
+  "locationSession": [
+   10018,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=yArPBLg2ZKI",
+  "observations": "0:12 绿白路肩外接蓝线；0:24 弯外沙色宽带，墙边无草。0:36 近距窄网，0:48 紫色内墙、亮黄逃生区。1:00 跨道桥，1:12 右侧沿弧线排列的紫蓝色发光立柱。1:37 紫色低墙与暖色水平线。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_saudi_arabian_grand_prix_-_event_notes_-_circuit_map_pit_lane_and_quarantine_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2025/saudi-arabia",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/jeddah"
+ },
+ "miami": {
+  "name": "迈阿密",
+  "id": "miami",
+  "km": 5.412,
+  "bends": 19,
+  "country": "UNITED STATES",
+  "event": "MIAMI GRAND PRIX",
+  "locationSession": [
+   10029,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=UrjQlZEgW1M",
+  "observations": "0:11 橙白路肩外是青蓝主色，0:23 两侧临时钢架看台、亮黄过街桥。0:35 树与直道右墙，0:47 大屏与远处高架，0:58 桥影、黄墙和蓝带。1:10 两侧对比色护墙，1:22 转向连片观众，1:34 远处白色窗格。",
+  "fia": "https://api.fia.com/system/files/decision-document/2026_miami_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/miami",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/miami"
+ },
+ "imola": {
+  "name": "伊莫拉",
+  "id": "imola",
+  "km": 4.909,
+  "bends": 19,
+  "country": "ITALY",
+  "event": "EMILIA-ROMAGNA GRAND PRIX",
+  "locationSession": [
+   9983,
+   81
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=ccWPAckvLPk",
+  "observations": "0:08 发车道左看台、右侧多层圆弧计时塔；0:10 林荫入弯；0:21、0:32 山坡观众和出弯红白肩接绿色白三角，护网后的坡道上有白色斜分区。0:43 右侧淡绿挡墙、左侧树阵。0:54 左侧高树和100米牌。1:04 黄桥及三色边线，1:15 右侧入站分隔口，1:26 终点塔。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_emilia_romagna_grand_prix_-_race_director_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2025/emiliaromagna",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/imola"
+ },
+ "monaco": {
+  "name": "摩纳哥",
+  "id": "monaco",
+  "km": 3.337,
+  "bends": 19,
+  "country": "MONACO",
+  "event": "MONACO GRAND PRIX",
+  "locationSession": [
+   9975,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=_5Lr6fDIZG8",
+  "observations": "0:09 上坡近墙、左楼右网；0:19 人行斑马线与两侧楼影。0:29 左侧高石壁、右窄红白路肩和树下观众。0:39 暗隧道两列顶灯、左侧透光与连续白线。0:48 游艇在左、楼群贴右。0:58 白色矮墙和狭窄过道，1:08 发车格。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_monaco_event_-_circuit_map_-_monaco_2025_revised.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/monaco",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/monaco"
+ },
+ "barcelona": {
+  "name": "巴塞罗那",
+  "id": "barcelona",
+  "km": 4.657,
+  "bends": 14,
+  "country": "SPAIN",
+  "event": "BARCELONA-CATALUNYA GRAND PRIX",
+  "locationSession": [
+   9967,
+   81
+  ],
+  "layoutSource": "mit",
+  "video": "https://www.youtube.com/watch?v=pZnBbzUuJmQ",
+  "observations": "0:10 T1 左看台与红色外带，0:20 外侧宽铺装，右有观众草坡，0:30 坡地看台下部留空，0:40 绿色与黄色后沿。0:50 后直道 150 米牌旁的红檐双层廊桥。1:00 外侧看台，1:11 右车房与左高挑棚。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_spanish_grand_prix_-_race_director_event_notes_-_circuit_map_pit_lane_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/barcelona-catalunya",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/barcelona"
+ },
+ "barcelona22": {
+  "name": "巴塞罗那 2022",
+  "id": "barcelona22",
+  "km": 4.675,
+  "bends": 16,
+  "country": "SPAIN",
+  "event": "SPANISH GRAND PRIX",
+  "locationSession": null,
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=Hfh9vSZlSyY",
+  "observations": "0:12 末弯外白旗杆，0:37 绿色边带和双百米板。1:18 坡地铁架观众区。1:23 慢速减速弯入口黑色门架，左侧铺绿、白红齿板外加黄线。1:28 白棚、看台和外侧砂石。",
+  "fia": "https://www.fia.com/sites/default/files/decision-document/2022%20Spanish%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map%20v2.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2022/spain",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/barcelona"
+ },
+ "montreal": {
+  "name": "吉尔·维伦纽夫",
+  "id": "montreal",
+  "km": 4.361,
+  "bends": 14,
+  "country": "CANADA",
+  "event": "CANADIAN GRAND PRIX",
+  "locationSession": [
+   9959,
+   63
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=-Ya90uFjYEE",
+  "observations": "0:20 林下右弯贴近红黑墙，0:40 两侧绿篱、窄草与高网。0:50 发夹弯前蓝色墙，直前方看台中间有白色步道。1:05 右弯红白路肩后有绿岛与白棚，1:10 左车房右看台、黄墙、路中有纵向胎痕。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_canadian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_map_ers_battery_containment_area_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/canada",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/montreal"
+ },
+ "spielberg": {
+  "name": "红牛环",
+  "id": "spielberg",
+  "km": 4.326,
+  "bends": 10,
+  "country": "AUSTRIA",
+  "event": "AUSTRIAN GRAND PRIX",
+  "locationSession": [
+   9951,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=nEWdQ4QeF5w",
+  "observations": "0:09 左边蓝绿涂色、黄条防切，坡地观众区和远处深色山谷。0:19 上坡入口左白板和右红墙。0:28 黄桥、高密针叶林。0:38 远处金属拱，右侧近草坡；0:47 左弯浅砂石外缘，0:57 宽外边线和蓝带，1:06 起点前方陡升。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_spielberg_event_-_circuit_map_-_spielberg_2025_0.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/austria",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/red-bull-ring"
+ },
+ "silverstone": {
+  "name": "银石",
+  "id": "silverstone",
+  "km": 5.891,
+  "bends": 18,
+  "country": "UNITED KINGDOM",
+  "event": "BRITISH GRAND PRIX",
+  "locationSession": [
+   9943,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=ooeujTa2-k8",
+  "observations": "0:11 黑白路肩延伸至白色尖角，草带与50米牌；0:22 DRS 白牌和低矮天际线；0:34 外侧大屏、摩天轮，内缘蓝带。0:45 紫色铺装区与黑色双塔；1:08 黄色墙、远处草坡。1:20 斜顶看台、浅蓝尖顶临时帐篷。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_v2.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/great-britain",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/silverstone"
+ },
+ "hungaroring": {
+  "name": "亨格罗林",
+  "id": "hungaroring",
+  "km": 4.381,
+  "bends": 14,
+  "country": "HUNGARY",
+  "event": "HUNGARIAN GRAND PRIX",
+  "locationSession": [
+   9924,
+   16
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=t0STbmZj1pM",
+  "observations": "0:10 主直道左侧草坡与沿坡围栏；0:21 右侧高大的红白绿弧形图案护挡，左侧棚区及摩天轮。0:32 两侧树列和右金属栏，0:43 草坡与黄色门架。1:11 左弯后右高墙，1:16 末弯外侧一整片分级观众区。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_hungarian_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_map_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/hungary",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/hungaroring"
+ },
+ "zandvoort": {
+  "name": "赞德沃特",
+  "id": "zandvoort",
+  "km": 4.259,
+  "bends": 14,
+  "country": "NETHERLANDS",
+  "event": "DUTCH GRAND PRIX",
+  "locationSession": [
+   9916,
+   81
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=QGIEhlHEUKI",
+  "observations": "0:10 橙白弯内路肩、近墙和坡顶竖旗；0:21 蓝色外铺装与高倾角，0:32 外侧大面积浅砂石、坡顶观众，右有吊车。0:42 蓝色100米牌与黄色门架。0:53 双侧高观众坡；1:04 倾角右弯内绿外砂，1:15 左侧橙色看台和右侧维修楼。",
+  "fia": "https://www.fia.com/system/files/decision-document/2026_dutch_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_and_emergency_exits_map.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/netherlands",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/zandvoort"
+ },
+ "baku": {
+  "name": "巴库市街",
+  "id": "baku",
+  "km": 6.003,
+  "bends": 20,
+  "country": "AZERBAIJAN",
+  "event": "AZERBAIJAN GRAND PRIX",
+  "locationSession": [
+   11373,
+   63
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=eRWzYPUJsvc",
+  "observations": "0:13 斑马线及双实线。0:26 黄色和浅色墙体配深色网。0:48–0:53 车道虚线、路旁较低古典房屋。0:58 古城坡顶左侧黄土色塔、红棕墙前窄绿带，右侧红色墙和高网。1:07 右侧连续红白路肩，1:20 蓝色护墙外有看台。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_azerbaijan_grand_prix_-_event_notes_-_circuit_map_pit_lane_quarantine_zone_and_red_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/azerbaijan",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/baku"
+ },
+ "austin": {
+  "name": "美洲赛道",
+  "id": "austin",
+  "km": 5.513,
+  "bends": 20,
+  "country": "UNITED STATES",
+  "event": "UNITED STATES GRAND PRIX",
+  "locationSession": [
+   9884,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=lqDFtwA7EKQ",
+  "observations": "0:12 坡顶右手灰白棚屋和宽广刹车痕，0:24 折角白红路肩和蓝色大块铺装，左有两层临时看台。0:36 黄草坡与右侧观众。0:49 后直道盲坡。1:13 T15 黄色凸台，1:18 连续右弯的内肩和远侧红白大旗纹，1:26 远处可见过山车轨架。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_united_states_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_map_red_zones_map.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/united-states",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/circuit-of-the-americas"
+ },
+ "mexico": {
+  "name": "罗德里格斯兄弟",
+  "id": "mexico",
+  "km": 4.304,
+  "bends": 17,
+  "country": "MEXICO",
+  "event": "MEXICO CITY GRAND PRIX",
+  "locationSession": [
+   9873,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=1ML-7FvHcYk",
+  "observations": "0:10 长直道左看台右树影，0:21 红白路肩外铺绿与深蓝带；0:42 右临时看台、沿路亮黄墙。0:53 S 弯红白内缘和蓝墙。1:03 进棒球场时正面是看台，1:08 蓝色内带与看台出口阴影，1:14 沿末弯左侧屋棚加速。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_mexico_city_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_quarantine_zone_area.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/mexico",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/mexico-city"
+ },
+ "interlagos": {
+  "name": "英特拉格斯",
+  "id": "interlagos",
+  "km": 4.309,
+  "bends": 15,
+  "country": "BRAZIL",
+  "event": "SÃO PAULO GRAND PRIX",
+  "locationSession": [
+   9865,
+   4
+  ],
+  "layoutSource": "mit",
+  "video": "https://www.youtube.com/watch?v=4Z3y6mYDJgM",
+  "observations": "0:10 塞纳弯为黄绿蓝相间的路肩、鲜绿色铺装和外侧白顶。0:20 左侧大屏，远处浅色住宅天际线，右侧绿色挡墙。0:40 深蓝弯外墙，0:50 下坡可见更高处的白棚与人群。1:00 绿墙与绿桥；1:10 发车区左高墙、右侧连续看台。",
+  "fia": "https://www.fia.com/system/files/decision-document/2026_sao_paulo_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/brazil",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/interlagos"
+ },
+ "vegas": {
+  "name": "拉斯维加斯",
+  "id": "vegas",
+  "km": 6.201,
+  "bends": 17,
+  "country": "UNITED STATES",
+  "event": "LAS VEGAS GRAND PRIX",
+  "locationSession": [
+   9854,
+   4
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=wtXxkGvrokA",
+  "observations": "0:14 红白路肩贴右护网、左侧紫屏反光。0:28 醒目玫红发光条，0:42 蓝色弧形内场。0:56 黄紫橙拼色照明。1:10–1:24 赤色及白色发光牌，右侧网墙延伸。1:38 墙体投下蓝紫色光斑，白虚线。1:52 顶灯与末弯高墙。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_las_vegas_grand_prix_-_event_notes_-_circuit_map_v2_pit_lane_drawing_emergency_map_exits_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/las-vegas",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/las-vegas"
+ },
+ "lusail": {
+  "name": "卢赛尔",
+  "id": "lusail",
+  "km": 5.419,
+  "bends": 16,
+  "country": "QATAR",
+  "event": "QATAR GRAND PRIX",
+  "locationSession": [
+   9846,
+   81
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=j63gdbihAF8",
+  "observations": "0:11 T1 白与酒红路肩、内侧橙带、外侧紫红缓冲区和黄阶梯。0:23、0:33蓝紫色外带与蓝绿、橙色内区。0:44一线高杆成排、外侧青蓝横带。1:17 左侧黄红蓝多色弧线，直道两侧蓝色照明与右侧多层白色维修楼。",
+  "fia": "https://www.fia.com/system/files/decision-document/2025_qatar_grand_prix_-_event_notes_-_circuit_map._pit_lane_drawing_emergency_exits_map_ers_battery_containment_area_red_zones_map.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/qatar",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/losail"
+ },
+ "yas": {
+  "name": "亚斯码头",
+  "id": "yas",
+  "km": 5.281,
+  "bends": 16,
+  "country": "UNITED ARAB EMIRATES",
+  "event": "ABU DHABI GRAND PRIX",
+  "locationSession": [
+   9835,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=_cc-TFhBZSw",
+  "observations": "0:11 左侧金属墙红白路肩，外侧青绿；0:22 发夹弯外侧连排白色看台和青色铺装。0:34 窄蓝边线。0:45 银白曲面跨道楼，1:08 左上可见酒店菱形格栅下缘，1:13 直道两侧白色护栏，1:19 暖色会所与蓝色灯带。",
+  "fia": "https://api.fia.com/system/files/decision-document/2025_abu_dhabi_grand_prix_-_event_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_quarantine_zone_and_red_zones.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/united-arab-emirates",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/yas-marina"
+ },
+ "ricard": {
+  "name": "保罗·里卡尔 2022",
+  "id": "ricard",
+  "km": 5.842,
+  "bends": 15,
+  "country": "FRANCE",
+  "event": "FRENCH GRAND PRIX",
+  "locationSession": null,
+  "layoutSource": "mit",
+  "video": "https://www.youtube.com/watch?v=smp_EABcsTw",
+  "observations": "0:12 宽红白路肩与蓝黑条纹。0:25 右侧看台和弯中软桩，0:38 直道左侧摩天轮、右松林，0:50 外侧蓝黑平行带和林下矮棚。1:03 蓝底100米板，1:16 蓝近红远的分层宽带，1:29 右侧显示塔与维修楼、远处浅色山脊。",
+  "fia": "https://www.fia.com/sites/default/files/decision-document/2022%20French%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2022/france",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/paul-ricard"
+ },
+ "madrid": {
+  "name": "马德里",
+  "id": "madrid",
+  "km": 5.414,
+  "bends": 22,
+  "country": "SPAIN",
+  "event": "SPANISH GRAND PRIX",
+  "locationSession": [
+   11365,
+   1
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=c54YIyy1r7w",
+  "observations": "0:12 两侧近墙，左窄树右高网。0:25 红黄路肩及蓝色内缘，转向蓝墙灯带下穿段。0:38 出桥有近左墙和日光。0:51 红桥左侧看台。1:04 红色缓冲区外圈与围网。1:17 黄墙沿展馆、廊桥在上。1:30 右侧窄高网，1:42 红黄内缘和独立屏。",
+  "fia": "https://www.fia.com/system/files/decision-document/2026_madrid_event_-_circuit_map_-_madrid_2026.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/spain",
+  "contextSource": "https://overpass-api.de/"
+ },
+ "sepang": {
+  "name": "雪邦 · 马来西亚大奖赛",
+  "id": "sepang",
+  "km": 5.543,
+  "bends": 15,
+  "country": "MALAYSIA",
+  "event": "MALAYSIAN GRAND PRIX",
+  "locationSession": [
+   11730,
+   16
+  ],
+  "layoutSource": "osm",
+  "video": "https://www.youtube.com/watch?v=q7iVFMM0XQA",
+  "observations": "0:12 青绿白交替路肩与蓝白细线。0:24 双侧高密棕榈、左黑色接浅砂，0:37 右侧远景折波形看台顶。0:49 左山坡、右长檐；1:02 草坡椰树，1:14 红色棚与灰高台，1:27 末弯左侧弧形扇顶，1:39 起终点左顶棚右房。",
+  "fia": "https://www.fia.com/sites/default/files/2017_malaysian_preview_1.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2026/bahrain",
+  "contextSource": "https://overpass-api.de/",
+  "eventLabel": "游戏将雪邦单列为马来西亚大奖赛。外部链接按资料发布方原始赛事名称显示。"
+ },
+ "singapore22": {
+  "name": "滨海湾 2022",
+  "id": "singapore22",
+  "km": 5.063,
+  "bends": 23,
+  "country": "SINGAPORE",
+  "event": "SINGAPORE GRAND PRIX",
+  "locationSession": null,
+  "layoutSource": "mit",
+  "video": "https://www.youtube.com/watch?v=CtDsC-R381c",
+  "observations": "0:29 灯带照出的旧车道虚线与过街高架，0:44–0:58 通透性较低的护网与绿蓝外墙，1:13 制动牌与红色墙，1:33 狭长通道。1:43 黄黑横梁下方的折弯和黄色内岛，1:48 高网与右侧黄线，1:57 桥身下方通道。",
+  "fia": "https://www.fia.com/sites/default/files/2022_singapore_gp_preview_0.pdf",
+  "distanceReference": "https://www.formula1.com/en/racing/2022/singapore",
+  "contextSource": "https://github.com/tobi/track-atlas/tree/main/tracks/singapore",
+  "additionalVisits": {
+   "sgdrive": "https://www.youtube.com/watch?v=4CpCGraYCow",
+   "sgfly": "https://www.youtube.com/watch?v=z61n9wXwF5k",
+   "sg2026": "https://www.youtube.com/watch?v=mQmE1m5Vz2c"
+  }
+ }
+}

@@ -1,0 +1,81 @@
+APEX GT     /     赛道极速     /     3.0.0
+赛道与车辆资料说明
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+游戏采用本作的车辆曲线、碰撞边界、结构模型、路面、天气和比赛程序。
+各站场景按公开地理数据、赛会图示和车载画面制作。建筑高度、没有公开尺寸的立面、临时设施、地貌衔接和材质存在估算。路面宽度、出入口与安全设施经过游戏适配。
+车型、车手、车队、赛事和地名用于说明车辆配置与比赛地点。本作为独立的非官方模拟项目，人物采用本作的通用车手模型。
+
+01    OpenStreetMap
+© OpenStreetMap contributors, licensed under the Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+部分道路、城市建筑轮廓、桥梁、地表边界、水系和周边设施来自 OpenStreetMap。部分图层经由 Track Atlas 取得，另有部分来自 Overpass API。已转为赛道局部坐标，经过平移、旋转、尺度校正、简化和安全区裁切。
+https://github.com/tobi/track-atlas
+https://github.com/tobi/track-atlas/blob/main/ATTRIBUTION.md
+https://overpass-api.de/
+
+随附 Circuit-Geodata.zip 的 ODbL 目录提供本作使用的 OSM 数据与衍生数据库，可按 ODbL 1.0 条款使用。该许可范围是指定的数据层。独立的资料层及其署名见同一压缩包的 Sources 与 Elevation 目录。
+The OSM extracts and the adapted database are supplied in machine-readable form in the ODbL directory of Circuit-Geodata.zip. That database is available under ODbL 1.0. Separate data layers retain their own notices and licenses. The original game, code, artwork, and audio have their own terms.
+
+02    赛道平面与地形
+F1-Circuits © Tomislav Bacinger, MIT. See F1-Circuits-License.txt.
+https://github.com/bacinger/f1-circuits
+国家与地区图标来自 flag-icons，按 MIT 许可使用。详见 Flag-Icons-MIT.txt。
+https://github.com/lipis/flag-icons
+
+Terrain Tiles by Mapzen / Tilezen, hosted on AWS Open Data
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/tilezen/joerd/blob/master/docs/formats.md
+https://elevation-tiles-prod.s3.amazonaws.com/
+Terrain tiles, height contours and selected Skadi samples were decoded, resampled in local metres, levelled against the road and simplified into a variable spacing grid. Credits for the original contour areas are retained in Elevation/attribution.json. The broad terrain credits also apply to the Madrid, Sepang and alternate layouts.
+Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers.
+United States 3DEP (formerly NED), GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+Global ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration (DOC/NOAA/NESDIS/NCEI).
+France · IGN elevation data, Licence Ouverte / Open Licence Etalab 2.0.
+https://geoservices.ign.fr/services-geoplateforme-altimetrie
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+Belgium · Service public de Wallonie (SPW), CC BY 4.0. The close Spa terrain and forest masks use the source and processing described in Spa-Terrain-Credits.txt.
+
+03    地表覆盖
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+ESA WorldCover 10 m 2021 v200, CC BY 4.0. Local 10 m resampling, surrounding vegetation classes and smoothed tree density by Apex GT.
+https://esa-worldcover.org/en/data-access
+https://doi.org/10.5281/zenodo.7254221
+https://creativecommons.org/licenses/by/4.0/
+
+04    赛历与参考资料
+参照 2022 至 2026 年 F1 赛事、FIA 赛事地图、公开位置资料和实车车载视频。雪邦在游戏中单列为马来西亚大奖赛，巴林大奖赛仍在萨基尔。历史变体采用单独的道路几何和起终点。车载录像仅用于观察与记录。游戏里展示的是 UE5 实时渲染画面。
+https://www.formula1.com/en/results/2022/races
+https://www.formula1.com/en/results/2023/races
+https://www.formula1.com/en/results/2024/races
+https://www.formula1.com/en/results/2025/races
+https://www.formula1.com/en/results/2026/races
+https://openf1.org/
+https://www.fia.com/
+各站资料索引和观察记录见 Circuit-References.json。赛车数据和游戏估算说明见 LegendEngineering.md。
+
+场馆外观参考
+滨海湾金沙空中花园采用地图数据中的平台边界。下方承托、屋顶花园和泳池按公开图片与尺寸估算。艺术科学博物馆按十个展厅和中央天井构建，展厅外壳曲率与朝向为游戏估算。2022 浮台按 15 组浮箱、三座通道和 120 × 83 米外形构建。新版保留建设期的场景。工地机械、屋顶设备和临时设施位置均为示意。
+滨海湾花园的 18 处树形建筑和 OCBC 空中步道采用地图轮廓定位。树冠、灯光色彩和缺失的高度为估算，未收录灯光秀或现场音乐。
+https://www.gardensbythebay.com.sg/en/things-to-do/attractions/supertree-grove.html
+https://www.gardensbythebay.com.sg/en/plan-your-visit/itinerary-planner/best-of-both-worlds.html
+https://www.safdiearchitects.com/projects/marina-bay-sands-artscience-museum
+https://www.marinabaysands.com/attractions/infinity-pool.html
+https://floatingsolutions.org/wp-content/uploads/2019/12/Floating-platform-stage.pdf
+https://www.safdiearchitects.com/projects/marina-bay-sands-hotel-and-skypark
+https://www.safdiearchitects.com/projects/marina-bay-sands-public-realm-and-retail-galleria
+https://www.sg101.gov.sg/resources/archives/infrastructure-float-marina-bay/
+https://www.mindef.gov.sg/about-us/community-engagement/ns-square/
+https://perkinswill.com/project/jeddah-shangri-la-tower/
+https://www.madring.com/hospitality
+https://circuitoftheamericas.com/blog/2024/2/20/all-about-the-cota-tower/
+https://media.miamidolphins.com/wp-content/uploads/2016/09/Hard-Rock-Stadium-Modernization.pdf
+https://www.f1lasvegasgp.com/
+https://oversteer48.com/grandstand-14-f1-mexico/
+https://f1miamigp.com/news/press-release/neighborhood-inspired-campus-2026/
+
+05    还原范围
+使用现代赛道、现行游戏比赛机制与历史车型组合参赛。比赛采用常规三节练习、三轮排位和正赛的结构。短程与半程供自定义。单场最多 20 辆车。历史车型的传动、扭矩、下压力、动力回收、温度及胎耗按照本作模拟。早期赛车未配备混合动力，仍可使用本作的驾驶辅助和天气轮胎选项。
