@@ -63,7 +63,7 @@ UE5 单机赛车游戏，收录 61 辆车、31 条赛道布局。支持简体中
 
 ### 其他版本
 
-[全部发行与归档](https://github.com/charleshuang337/ApexGT/releases)　·　[v2.8.6 和 v2.8.7](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-05)　·　[截至 v2.8.5 的演进演示](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[宣传片与图片恢复](https://github.com/charleshuang337/ApexGT/releases/tag/test-captures-260)
+[v2.8.8 和 v2.9.0 游戏包及 V3.0 实机素材](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-06)　·　[全部发行与归档](https://github.com/charleshuang337/ApexGT/releases)　·　[v2.8.6 和 v2.8.7](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-05)　·　[截至 v2.8.5 的演进演示](https://github.com/charleshuang337/ApexGT/releases/download/v2.8.5/ApexGT-History-v2.8.5.pptx)　·　[宣传片与图片恢复](https://github.com/charleshuang337/ApexGT/releases/tag/test-captures-260)
 
 GitHub 自动附带的 Source code 为仓库源码。公开构建说明对应 v2.6.0。游玩 V3.0 请选择上面的两个 Windows 下载包。
 
