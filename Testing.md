@@ -74,7 +74,7 @@ Windows 实机对照从 178 km/h、7° 侧滑和每秒 1.1 弧度的初始横摆
 
 ## 斯帕连续六圈，黄昏进入林区
 
-[下载交互曲线与三次逐帧记录](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Spa-Frames.zip) · [查看六圈对比图](Images/ApexGT-Spa-260.jpg)
+[下载 v2.6.0 逐帧记录及参考数据](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Telemetry.zip)
 
 斯帕 499P 座舱、6 辆标准对手、经典驾驶、手动挡、全程建议线、极致画质、自动光照与动态阵雨。在 i5-10400F、RTX 3060、32 GB 内存的电脑上按实际时间离屏渲染。物理以 120 Hz 运行，计入 48 kHz 混音，关闭声卡播放和垂直同步。程序模拟驾驶员和换挡操作，没有连接实体方向盘。
 
@@ -130,7 +130,7 @@ Windows 实机对照从 178 km/h、7° 侧滑和每秒 1.1 弧度的初始横摆
 
 ## 座舱视野、进站与换挡
 
-[查看座舱前后对照](Images/ApexGT-Cockpit-240.jpg) · [下载离线试听](https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Engines.zip) · [录音来源与许可](Credits/Limiter-Credits.txt)
+[引擎测试数据与 37 段声样本](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Telemetry.zip)　·　[录音来源与许可](Credits/Limiter-Credits.txt)
 
 在 16∶9 驾驶视角中，提取实际方向盘与手套网格，按 9 个转角投影到画面中央的驾驶视野。16 辆公路车和 3 辆 NASCAR 共检查 171 个姿态。GT86 回正时上沿距屏幕顶部从 39.0% 变为 54.7%。另用 37 辆车各自的三种姿态检查实机画面。
 
@@ -158,7 +158,7 @@ Windows 实机对照从 178 km/h、7° 侧滑和每秒 1.1 弧度的初始横摆
 
 ## F1 模拟驾驶与完整车阵
 
-[查看空气动力、制动和抓地对照](Grip.md) · [整圈及可选中文字幕](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Spa.mp4) · [互动曲线及原始游戏数据](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Grip.zip)
+[查看空气动力、制动和抓地对照](Grip.md)　·　[原始测试记录](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Telemetry.zip)
 
 Windows 发行版收到 6814 组相同的转向、油门、制动与主动放电输入。斯帕全长 7004 米，计时 113.551831 秒，峰值 331.7 km/h，最大横向加速度 4.94 g，最大车身侧滑角 5.67°。这一圈采用 225 km/h 初速、暖胎、手动转向、自动挡、TC 和 ABS 关闭。60 Hz 轨迹重放用于复现物理响应。
 
@@ -315,18 +315,6 @@ Windows 发行程序在 RTX 3060 12 GB、32 GB 内存的电脑上运行。离屏
 
 另有 7 组车外镜头测试，合计 2786 个采样区间。固定 90 Hz 输入时，中位车速 341 km/h。跟车镜头移动速度相对车速的均方根误差为 0.059%。
 
-## 本版一分钟实机片段
-
-[下载 1080p60 视频](https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Gameplay-60s.mp4) · [声音署名](Credits/ApexGT-v2.6.0-Gameplay-60s-Credits.txt)
-
-Windows 发行程序以固定时间步离屏录制，剪取 58 秒实机画面，再接两秒片尾。影像和声音来自游戏，另加原创配乐和字幕。天气、车位、损伤和驾驶操作均为演示预设。超车段在名次变化的第 205 帧切到车外视角，萨尔特终点相差 0.095 秒。视频帧率独立于上方实测。
-
-## 历史对照 · v2.3.0 一分钟实机片段
-
-画面由 v2.3.0 Windows 游戏的固定时间步录制，每秒 60 帧，输出 1920 × 1080。为复现超车和故障，使用预设发车位置、磨损和接近速度，再由游戏计算轮胎、车损、名次和冲线时差。
-
-斯帕直道对齐了车鼻、座舱和车外三个机位。超车源片第 205 帧切到车外，车手名次由第二变成第一。弯中并排来自戴通纳。萨尔特冲线相差 0.095 秒，玩家仍排第二。维修镜头剪取实际工序，包含换胎、拆翼与检修。
-
 ## 经典驾驶的 12 车起步
 
 每项记录 274 帧，除戴通纳外均在斯帕。混音组启用游戏的实时混音并输出至内存。
@@ -366,4 +354,4 @@ node Tools/frame-profile.mjs fulllap fulllapstorm fulllapoval fulllaplong
 
 模拟程序 SHA-256 为 `adfb5feee1a24f5988a8280829f15169444097058270d31a6ae3a537268f4a79`。
 
-[返回项目](README.md) · [版本画质对照](Images/History/) · [实景和驾驶研究](Driving.md)
+[返回项目](README.md) · [版本画质对照](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-PC-v1.0.0-to-v3.1.0.html) · [实景和驾驶研究](Driving.md)

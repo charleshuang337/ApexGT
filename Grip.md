@@ -2,9 +2,8 @@
 
 在斯帕一号弯把车头转向弯心后，试着在方向还没回正时给足油门。关闭牵引力控制后，后轮会先空转，车尾随后开始向外滑。换到普洪双左弯，保持较小的转角，注意前轮的余量会怎样随气流和速度变化。
 
-[下载可交互的离线对照页与遥测表](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Grip.zip)　·　[斯帕实机整圈，带可选中文字幕](https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Spa.mp4)　·　[录像署名](Credits/ApexGT-v2.3.0-Spa-Credits.txt)
+[下载抓地与制动遥测数据](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Telemetry.zip)　·　[全版本实机讲解](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-PC-v1.0.0-to-v3.1.0.html)
 
-![模拟驾驶中的四轮抓地与下压力显示](Images/force23pouhon.jpg)
 
 ## 先看哪一项
 

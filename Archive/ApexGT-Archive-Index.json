@@ -1,232 +1,417 @@
 [
-  {
-    "version": "v1.0.0",
-    "title": "首版",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.0.0-Win64.zip",
-    "bytes": 513731070,
+ {
+  "version": "v1.0.0",
+  "title": "从斯帕的发车格起步",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.0.0-Win64.zip",
     "sha256": "90a03d80da3e06e007d3a359a8b4e1114fac073e849ddf8d918262d6d76eca9c",
-    "exe": "a3f4275b7e9b9c7f17542ca9627c085f351e09c7dd7890890916a1895fd3756a",
-    "files": 42
-  },
-  {
-    "version": "v1.1.0",
-    "title": "高速镜头",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.1.0-Win64.zip",
-    "bytes": 512673547,
+    "size": 513731070,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.0.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 42,
+  "exe": "a3f4275b7e9b9c7f17542ca9627c085f351e09c7dd7890890916a1895fd3756a",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 653127201
+ },
+ {
+  "version": "v1.1.0",
+  "title": "稳住高速跟车镜头",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.1.0-Win64.zip",
     "sha256": "b7a94ed664a4d1e7698a46051d85659e79aefe46d5ed50acb9ea86b3e98f9a09",
-    "exe": "5f3c92dd8aae93c2b5271579cd5e67791ea1442093147209217c3c46a1aaa883",
-    "files": 40
-  },
-  {
-    "version": "v1.2.0",
-    "title": "天气与雨胎",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.2.0-Win64.zip",
-    "bytes": 756104656,
+    "size": 512673547,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.1.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 40,
+  "exe": "5f3c92dd8aae93c2b5271579cd5e67791ea1442093147209217c3c46a1aaa883",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 647737379
+ },
+ {
+  "version": "v1.2.0",
+  "title": "下雨以后，哪条线更快",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.2.0-Win64.zip",
     "sha256": "5b3b9e511d2e39c502eae13cc6d0c41607f9f13008f4bce0769d4cda99949138",
-    "exe": "794d30904d048054bb7ee7f01c9cac323c84214ba04975a5275ea8a3152ef85d",
-    "files": 40
-  },
-  {
-    "version": "v1.3.0",
-    "title": "轮组与悬挂",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.3.0-Win64.zip",
-    "bytes": 857462852,
+    "size": 756104656,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.2.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 40,
+  "exe": "794d30904d048054bb7ee7f01c9cac323c84214ba04975a5275ea8a3152ef85d",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 891248064
+ },
+ {
+  "version": "v1.3.0",
+  "title": "把镜头放到轮胎旁边",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.3.0-Win64.zip",
     "sha256": "666ffee727643ec9b8f65eb8dc876fdd004f9c18cab2ee1e69876cf916c210ac",
-    "exe": "8c46e48b97218c65f59f8cae38bc331152a9b32e0f0fdbfd3253823a4ecef266",
-    "files": 40
-  },
-  {
-    "version": "v1.4.0",
-    "title": "车体与摄影",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.4.0-Win64.zip",
-    "bytes": 926852113,
+    "size": 857462852,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.3.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 40,
+  "exe": "8c46e48b97218c65f59f8cae38bc331152a9b32e0f0fdbfd3253823a4ecef266",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 992959092
+ },
+ {
+  "version": "v1.4.0",
+  "title": "用近景检验车身",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.4.0-Win64.zip",
     "sha256": "645e02e4b3202787434179c9fdcc30b8cc1c4efca8b24794a04f084531905ba1",
-    "exe": "e68cbdf803574279a7e7c47af2bd72f5e766c3ca492cfee28bfabd60d08d6c38",
-    "files": 40
-  },
-  {
-    "version": "v1.4.1",
-    "title": "景深与声音",
-    "tag": "v1.4.1",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.4.1/ApexGT-v1.4.1-Win64.zip",
-    "bytes": 927787370,
-    "sha256": "5d589c48646079cf006d77c98375589c2f7de3f6514f5fd4634c346d360e56af",
-    "exe": "dd4f8c77b34ea93b7aa543446efe9cde4425dc944384a8d42b84e4b1d8b4af6d",
-    "files": 48
-  },
-  {
-    "version": "v1.5.0",
-    "title": "接地与车损",
-    "tag": "v1.5.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip",
-    "bytes": 986235333,
+    "size": 926852113,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.4.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 40,
+  "exe": "e68cbdf803574279a7e7c47af2bd72f5e766c3ca492cfee28bfabd60d08d6c38",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1062421828
+ },
+ {
+  "version": "v1.5.0",
+  "title": "当右轮压上草地",
+  "tag": "v1.5.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.5.0-Win64.zip",
     "sha256": "23d067cede51853c97df7f76c736b3071c64d2eccb736156e960ec1f1d227325",
-    "exe": "d38b715838a2ef55e0797ff78bab33ece548e88b4f13f52ee7e04b5a6ecef854",
-    "files": 56
-  },
-  {
-    "version": "v1.5.1",
-    "title": "实战演示",
-    "tag": "v1.5.1",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.5.1/ApexGT-v1.5.1-Win64.zip",
-    "bytes": 1039631750,
-    "sha256": "f6e5183e5f61a66d92bf40658ae9986cf25a2cf463e13d6f7d60599563aaa49a",
-    "exe": "21486c67866adcfdf798f5a157f47c0bb311d7c1fc7819aa25120407f5b66695",
-    "files": 56
-  },
-  {
-    "version": "v1.6.0",
-    "title": "斯帕与转播",
-    "tag": "v1.6.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip",
-    "bytes": 1051755763,
+    "size": 986235333,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.5.0/ApexGT-v1.5.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 56,
+  "exe": "d38b715838a2ef55e0797ff78bab33ece548e88b4f13f52ee7e04b5a6ecef854",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1122106269
+ },
+ {
+  "version": "v1.6.0",
+  "title": "让红河弯真正爬上山坡",
+  "tag": "v1.6.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.6.0-Win64.zip",
     "sha256": "c0239c6091f56a32c186912abe1a9030568fed54988cb72f90e8faff58a1b157",
-    "exe": "d9c3039e8546027d52c3f67e21aa9f806f6957e8158db66ac9b31036363bde17",
-    "files": 57
-  },
-  {
-    "version": "v1.7.0",
-    "title": "车手与座舱",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.0-Win64.zip",
-    "bytes": 1150389872,
+    "size": 1051755763,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.6.0/ApexGT-v1.6.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 57,
+  "exe": "d9c3039e8546027d52c3f67e21aa9f806f6957e8158db66ac9b31036363bde17",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1187710006
+ },
+ {
+  "version": "v1.7.0",
+  "title": "车手第一次握紧方向盘",
+  "tag": "archive-win64-01",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.7.0-Win64.zip",
     "sha256": "f787f35a7e4f06a314d4b42b4fb7a7a21380efbeb214857d8524e0cd6a5ec7f9",
-    "exe": "3fa622a6f65ac6f7a3926894328b93ef82d95bb7d73a5eec1c4b1ca84b7d4f8f",
-    "files": 57
-  },
-  {
-    "version": "v1.7.1",
-    "title": "手套与电能仪表",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.1-Win64.zip",
-    "bytes": 1105096836,
-    "sha256": "8d9eb28dabba7f4b818c0f59f640be0a990b846183b9a614c6af987f244aa577",
-    "exe": "bdf61973ec83f29c2be38e514979c6a2367a238c925563c49eb4a0c25ddf2291",
-    "files": 57
-  },
-  {
-    "version": "v1.7.2-G920",
-    "title": "G920 专版",
-    "tag": "archive-win64-01",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.2-G920-Win64.zip",
-    "bytes": 1105107497,
-    "sha256": "1b8008cd23d277c7cbb05ec8a37340301903023d6203e55862e2e517a86f7491",
-    "exe": "621fa74530445cbccb8ce17b9cbf6c655b8da17453ce26c37c02f58cb9b51fab",
-    "files": 58
-  },
-  {
-    "version": "v1.7.3",
-    "title": "方向盘设置与手动挡",
-    "tag": "v1.7.3",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.7.3/ApexGT-v1.7.3-Win64.zip",
-    "bytes": 1105129523,
-    "sha256": "5e7fdf7579bcf539d341a462b2830f02cbe516aa699629575a9e6dfeee07ed9a",
-    "exe": "9b57585bdeaed4dd6ae3252add530aa97e2b62bdf951ec792ba36caab3a33ceb",
-    "files": 58
-  },
-  {
-    "version": "v1.8.0",
-    "title": "雨战与轮下排水",
-    "tag": "archive-win64-02",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.8.0-Win64.zip",
-    "bytes": 1105175898,
+    "size": 1150389872,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-01/ApexGT-v1.7.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 57,
+  "exe": "3fa622a6f65ac6f7a3926894328b93ef82d95bb7d73a5eec1c4b1ca84b7d4f8f",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1286560202
+ },
+ {
+  "version": "v1.8.0",
+  "title": "在水雾里寻找前车",
+  "tag": "archive-win64-02",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.8.0-Win64.zip",
     "sha256": "daae549c8982dfb30ef89812d034b302e1f63cee3225f345603b68ae485790f3",
-    "exe": "b8a2a5d326088678e5c5ffebaf50e5dd913d67c320f457bf94fd2fe933e8cb54",
-    "files": 58
-  },
-  {
-    "version": "v1.8.1",
-    "title": "进站和方向盘反馈",
-    "tag": "v1.8.1",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v1.8.1/ApexGT-v1.8.1-Win64.zip",
-    "bytes": 1133997470,
-    "sha256": "7c8e059a3e400192d542cf6adf6c189784cb4bc9ef57ee9c4f900b57c2f7b038",
-    "exe": "a7d10761c574a65577521a59418eae63e36762492b1e2dec2c70273032f16aee",
-    "files": 58
-  },
-  {
-    "version": "v1.9.0",
-    "title": "赛场与看台",
-    "tag": "archive-win64-02",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.9.0-Win64.zip",
-    "bytes": 1163722177,
+    "size": 1105175898,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.8.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 58,
+  "exe": "b8a2a5d326088678e5c5ffebaf50e5dd913d67c320f457bf94fd2fe933e8cb54",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1241382123
+ },
+ {
+  "version": "v1.9.0",
+  "title": "把镜头转向看台",
+  "tag": "archive-win64-02",
+  "downloads": [
+   {
+    "name": "ApexGT-v1.9.0-Win64.zip",
     "sha256": "3830742e715d57af9f6295a7781a7d6b4b0bd59974d76b440675bca1599277b2",
-    "exe": "a28a3fbc53a5e1fa2ac284b0575c316bdd2cbe731699e51136691798e10e3237",
-    "files": 59
-  },
-  {
-    "version": "v2.0.0",
-    "title": "视听与界面",
-    "tag": "v2.0.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.0.0/ApexGT-v2.0.0-Win64.zip",
-    "bytes": 1200293051,
+    "size": 1163722177,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v1.9.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 59,
+  "exe": "a28a3fbc53a5e1fa2ac284b0575c316bdd2cbe731699e51136691798e10e3237",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1300047667
+ },
+ {
+  "version": "v2.0.0",
+  "title": "发车区也有自己的声音",
+  "tag": "v2.0.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.0.0-Win64.zip",
     "sha256": "131910486659f17683cbe8392723c8d6f8cf57b6c2d3da48d63fb2647a06f7aa",
-    "exe": "73bdacce39cf088991b073a6772fb2d84c51b0f1c86f61ac606ded5d013a130c",
-    "files": 60
-  },
-  {
-    "version": "v2.1.0",
-    "title": "驾驶反馈",
-    "tag": "archive-win64-02",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v2.1.0-Win64.zip",
-    "bytes": 1200298595,
+    "size": 1200293051,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.0.0/ApexGT-v2.0.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 60,
+  "exe": "73bdacce39cf088991b073a6772fb2d84c51b0f1c86f61ac606ded5d013a130c",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1336647294
+ },
+ {
+  "version": "v2.1.0",
+  "title": "用胎压和载荷读懂赛车",
+  "tag": "archive-win64-02",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.1.0-Win64.zip",
     "sha256": "83d3635af7fc2804159757b972be91ef608269832bf42d7a6190f735107e39d8",
-    "exe": "6e6e889f548587c489ab742805e6e7b900fd7cd124d70afa812386e1e74f4010",
-    "files": 60
-  },
-  {
-    "version": "v2.2.0",
-    "title": "教学与限时练习",
-    "tag": "v2.2.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-Win64.zip",
-    "bytes": 1201235364,
+    "size": 1200298595,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-02/ApexGT-v2.1.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 60,
+  "exe": "6e6e889f548587c489ab742805e6e7b900fd7cd124d70afa812386e1e74f4010",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1336659051
+ },
+ {
+  "version": "v2.2.0",
+  "title": "先看示范，再自己开",
+  "tag": "v2.2.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.2.0-Win64.zip",
     "sha256": "2f8f811dd14636a4d71388dbedbfc1c04210ec170d1ed2ec2e8f41517b733258",
-    "exe": "f04d2598edbab96eff3669db1a1c8042c0582577022e379ed98e5aadf58a7584",
-    "files": 60
-  },
-  {
-    "version": "v2.3.0",
-    "title": "F1 抓地与过弯",
-    "tag": "v2.3.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip",
-    "bytes": 1207778529,
+    "size": 1201235364,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.2.0/ApexGT-v2.2.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 60,
+  "exe": "f04d2598edbab96eff3669db1a1c8042c0582577022e379ed98e5aadf58a7584",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1337648267
+ },
+ {
+  "version": "v2.3.0",
+  "title": "四条轮胎怎样分配抓地力",
+  "tag": "v2.3.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.3.0-Win64.zip",
     "sha256": "c306c29cbfb7ff1a422c50553198a3f11f91c44f19ec8fe2d77e69b12a0af5f9",
-    "exe": "41ddc6fd16bfb19335e948728653744593a9d1121de2ece926e8281a76c27976",
-    "files": 60
-  },
-  {
-    "version": "v2.3.1",
-    "title": "满编比赛性能",
-    "tag": "v2.3.1",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.3.1/ApexGT-v2.3.1-Win64.zip",
-    "bytes": 1207779606,
-    "sha256": "d3182e5f5698fa1d84e42aeb06067ed7213212b648773cd30bf87152bb9552c9",
-    "exe": "b5f38aad20d9c957c9a7f1d9a77fcceada35645ca7db0c062b2549c9f852b07a",
-    "files": 60
-  },
-  {
-    "version": "v2.4.0",
-    "title": "座舱视野、天气雷达与进站",
-    "tag": "v2.4.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip",
-    "bytes": 1212682567,
+    "size": 1207778529,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.3.0/ApexGT-v2.3.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 60,
+  "exe": "41ddc6fd16bfb19335e948728653744593a9d1121de2ece926e8281a76c27976",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1344205782
+ },
+ {
+  "version": "v2.4.0",
+  "title": "让车手看得见下一处弯心",
+  "tag": "v2.4.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.4.0-Win64.zip",
     "sha256": "00fd913f067dbc59e621fdf1cac4c4f0aea33e14e955f56297c4d9318b5a09df",
-    "exe": "b87ee65d87d294cff0746d5a672f64a53bef64a6cd5c29a195b9f82c4c783706",
-    "files": 61
-  },
-  {
-    "version": "v2.5.0",
-    "title": "夜赛、随机天气与进站策略",
-    "tag": "v2.5.0",
-    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip",
-    "bytes": 1235339606,
+    "size": 1212682567,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.4.0/ApexGT-v2.4.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 61,
+  "exe": "b87ee65d87d294cff0746d5a672f64a53bef64a6cd5c29a195b9f82c4c783706",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1349164443
+ },
+ {
+  "version": "v2.5.0",
+  "title": "夜赛、阵雨和一次持续掉帧",
+  "tag": "v2.5.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.5.0-Win64.zip",
     "sha256": "04f558351ee2d92c2346831df9a70e5796ef8123c9bbc53d6a3fb18fb5cf4fb8",
-    "exe": "7852bcdeecedb2cbbb04e374757d7034d0383e97b4cb1316399b4cee7afb7c55",
-    "files": 61
-  }
+    "size": 1235339606,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.5.0/ApexGT-v2.5.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 61,
+  "exe": "7852bcdeecedb2cbbb04e374757d7034d0383e97b4cb1316399b4cee7afb7c55",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1371902682
+ },
+ {
+  "version": "v2.6.0",
+  "title": "从发车区走到排位赛",
+  "tag": "v2.6.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.6.0-Win64.zip",
+    "sha256": "e66f96c72dd1de914454ca61fa5098c6f00b024e296306461668bccb942e5f66",
+    "size": 1236904481,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v2.6.0/ApexGT-v2.6.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 61,
+  "exe": "d4b043c48549dcd1e64ccfbbf536c644b4cdf5daefa2482ac498204e64ecb63a",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 1373535244
+ },
+ {
+  "version": "v2.7.0",
+  "title": "两代混动赛车，四座新赛场",
+  "tag": "archive-win64-03",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.7.0-Win64.zip",
+    "sha256": "92eb1afc03be2afba84fd9deee8a762ab363f445e99ae925afb03d473b9fc3c8",
+    "size": 1660177868,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-03/ApexGT-v2.7.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 63,
+  "exe": "666ac410830c0b401bf71b7f4a71100e993fe4cb44cb4d6d60f1f646841e22d6",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 2092009428
+ },
+ {
+  "version": "v2.8.0",
+  "title": "从自己的车位开始练习",
+  "tag": "archive-win64-03",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.8.0-Win64.zip",
+    "sha256": "a9cb447ec793dedda771cf29add8b893a8bbfbfbbea227b0387ca27817da9ace",
+    "size": 1727190182,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-03/ApexGT-v2.8.0-Win64.zip"
+   }
+  ],
+  "mode": "single",
+  "files": 63,
+  "exe": "79a11a273e06f4ef0d4537a554e61e4cd6c8641e8672ecb67a3c5e65b74c8aec",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 2161417111
+ },
+ {
+  "version": "v2.9.0",
+  "title": "跨过年代，跑完一个比赛周末",
+  "tag": "archive-win64-06",
+  "downloads": [
+   {
+    "name": "ApexGT-v2.9.0-Win64.zip.001",
+    "sha256": "31914d59c7d5fd6798b9f62c3d1483db1f2ae12f406dd94b85e015d177c6c128",
+    "size": 1887436800,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-06/ApexGT-v2.9.0-Win64.zip.001"
+   },
+   {
+    "name": "ApexGT-v2.9.0-Win64.zip.002",
+    "sha256": "83fbb4c713a01f9b6220f886adc85f7bd196dea4d6559388d7c2531b0e3b299d",
+    "size": 1604667708,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/archive-win64-06/ApexGT-v2.9.0-Win64.zip.002"
+   }
+  ],
+  "mode": "join",
+  "files": 91,
+  "exe": "237be7707164debc14f53ec2cf22617a4db7a333418ee705b28a0037ee896896",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 4446021225,
+  "combinedSha256": "51bea10474c04341a1a78ded834015fe0c313c73a601b5cf275bcfeadf67477e"
+ },
+ {
+  "version": "v3.0.0",
+  "title": "七节日程，一份车手名单",
+  "tag": "v3.0.0",
+  "downloads": [
+   {
+    "name": "ApexGT-v3.0.0-Win64-1of2.zip",
+    "sha256": "f186169eb30a049637be346b6ffb21fc0cc01c299ef0250961a3de43e7a4504f",
+    "size": 1412061998,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-1of2.zip"
+   },
+   {
+    "name": "ApexGT-v3.0.0-Win64-2of2.zip",
+    "sha256": "5fce072e5868d400804d35dda35bd0e6285c452f39f1b4c50a12ec4b7b445061",
+    "size": 2080297564,
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v3.0.0/ApexGT-v3.0.0-Win64-2of2.zip"
+   }
+  ],
+  "mode": "together",
+  "files": 92,
+  "exe": "3742609a9f650e14486eae1c1d1d96a41cbde1db7037569be33c5225d6e33e60",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 4446310455
+ },
+ {
+  "version": "v3.1.0",
+  "title": "下一站，东京",
+  "tag": "v3.1.0",
+  "mode": "together",
+  "downloads": [
+   {
+    "name": "ApexGT-v3.1.0-Win64-1of2.zip",
+    "size": 1520581786,
+    "sha256": "ca1e55d8ac0ee1f99f0ca6c1957af62593d4c74ac9c8921cdca426643d55979b",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-1of2.zip"
+   },
+   {
+    "name": "ApexGT-v3.1.0-Win64-2of2.zip",
+    "size": 2079881224,
+    "sha256": "bbe5ec7583df23083919219aa5f50a21151ea3f03e583a03c5a58691cc4f29de",
+    "url": "https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-2of2.zip"
+   }
+  ],
+  "files": 91,
+  "exe": "ba9fd2bec5ccb9e7901ffa0f2197fafeaddaa7eaa70d27a7ff89d83db4507590",
+  "launcher": "eb074da134a8efcd4703c2e2e8e939f5786193999c201d312a170f1ed064678e",
+  "gameBytes": 4701022088
+ }
 ]

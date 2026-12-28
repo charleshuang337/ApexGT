@@ -1,0 +1,43 @@
+赛道极速 PC 3.1.0   /   道路、地形与发车格说明
+
+东京首都高采用 2025 年 1 月 1 日的关东路网快照，保留八重洲线和东京高速道路 KK 线旧有连接。
+本作按道路中心线、方向、匝道、路口及可用楼宇轮廓生成场景。高程、局部匝道宽度、层间净空、楼高、停车位、交通信号时序和材质由游戏估算或布置。
+28 组线路入口包括同号不同段、分岐及 KK 线，不能直接当成官方路线条数。里程统计中的两幅单向道路各算一次。
+地面范围以与匝道实际连接的路口为起点，通常向外三到五个街区，受大型街区、单行方向、港区和河道影响。
+通行方式、交通和标志仅供游戏使用，不能用于实际导航。
+
+© OpenStreetMap contributors. Adapted Tokyo database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://download.geofabrik.de/asia/japan/kanto/kanto-250101.osm.pbf
+
+The machine-readable Tokyo database, schema and standard-library Python exporter are available at no charge.
+https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Tokyo-2025.01-ODbL.zip
+The above licence covers the derivative geographic database. The other game assets have their own licences.
+
+Mapzen Terrain Tiles on AWS. SRTM and GMTED2010 from the U.S. Geological Survey. ETOPO1 from NOAA.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+首都高路线、停车区、分流指示与历史交通关系参考
+https://www.shutoko.co.jp/activities/database/route/
+https://www.shutoko.jp/driving/navi-map/
+https://www.shutoko.jp/driving/pa/
+https://www.shutoko.jp/driving/convenience/guidance/
+https://www.shutoko.co.jp/-/media/pdf/responsive/corporate/company/press/h26/12/141204_besshi.pdf
+https://www.shutoko.jp/ss/shutokodeikou/blog/2018/11/info.html
+https://www.shutoko.jp/ss/nihonbashi-tikaka/yaesurouteclosed/
+
+东京湾与横滨港
+https://www.shutoko.co.jp/activities/database/bridge/rainbow-bridge/
+https://www.shutoko.co.jp/activities/database/bridge/bay-bridge/
+https://www.shutoko.co.jp/activities/database/bridge/tsubasa/
+https://www.tptc.co.jp/guide/oi/about
+https://www.city.yokohama.lg.jp/kanko-bunka/minato/yokohamako/gaiyo/daikoku.html
+
+发车格
+静止起步的前后相邻名次相差 8 米，同列相差 16 米。各车型按前轴位置对齐横线。
+杆位侧参考赛道许可资料。起跑线和计时线有间距的布局单独处理。实体标线、车辆起始坐标和暖胎后停车共用定位。
+滚动发车使用双列编队。格位宽度、横线退让量和编队间距为游戏适配值。
+https://www.fia.com/sites/default/files/circuits_fia20261104.pdf
+https://api.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_06_-_2026-04-28.pdf#page=34
