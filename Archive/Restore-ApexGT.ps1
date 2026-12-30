@@ -10,9 +10,12 @@ param(
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $indexPath=Join-Path $PSScriptRoot 'ApexGT-Archive-Index.json'
-if((Get-FileHash -LiteralPath $indexPath -Algorithm SHA256).Hash -ne '201c62f45a85375e82715e5582fc7008cae1db348e36a5e353eadee75ed73294'){throw 'Restore index has changed. Use the matching script and index.'}
-$versions=Get-Content -LiteralPath $indexPath -Encoding UTF8 -Raw|ConvertFrom-Json
-if($versions.Count -ne 22){throw 'Expected 22 editions'}
+$index=[IO.File]::ReadAllText($indexPath).Replace([string][char]13,'')
+$hash=[Security.Cryptography.SHA256]::Create()
+try{$identity=[BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($index))).Replace('-','')}finally{$hash.Dispose()}
+if($identity -ne '92dee9d7786ca2098496c1611c0b2f2a5354f51ce3add98f4b7ff33f72f8a357'){throw 'Restore index has changed. Use the matching script and index.'}
+$versions=$index|ConvertFrom-Json
+if($versions.Count -ne 5){throw 'Expected five milestones'}
 if(!$Version){
    for($i=0;$i -lt $versions.Count;$i++){
      Write-Output ("{0,2}. {1}    {2}" -f ($i+1),$versions[$i].version,$versions[$i].title)
@@ -21,18 +24,18 @@ if(!$Version){
    if($selection -lt 1 -or $selection -gt $versions.Count){throw 'Invalid selection'}
    $Version=$versions[$selection-1].version
 }
-if($Version -notmatch '^v?([123]\.\d+)(?:\.0)?$'){throw 'Select a listed x.y version'}
+if($Version -notmatch '^v?([1234]\.\d+)(?:\.0)?$'){throw 'Select a listed x.y version'}
 $Version='v'+$Matches[1]+'.0'
 $rows=@($versions|Where-Object {$_.version -ceq $Version})
 if($rows.Count -ne 1){throw 'Unknown version'}
 $one=$rows[0]
 $stem="ApexGT-$Version-Win64"
 $tag=$one.tag
-if($tag -cnotin @($Version,'archive-win64-01','archive-win64-02','archive-win64-03','archive-win64-06')){throw 'Unsupported release tag'}
+if($tag -cnotin @($Version,'archive-win64-01')){throw 'Unsupported release tag'}
 $prefix="https://github.com/charleshuang337/ApexGT/releases/download/$tag/"
 $names=switch($one.mode){
    'together'{@("$stem-1of2.zip","$stem-2of2.zip")}
-   'join'{@("$stem.zip.001","$stem.zip.002")}
+   'parts'{@("$stem-part1.zip","$stem-part2.zip")}
    'single'{@("$stem.zip")}
    default{throw 'Invalid archive mode'}
 }
@@ -51,6 +54,8 @@ function Test-ApexArchive([string]$Path,[long]$Size,[string]$Hash){
    if($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $f.Length -ne $Size){throw "Wrong file or length in $Path"}
    if($Hash -notmatch '^[a-f0-9]{64}$' -or (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Hash){throw "SHA-256 mismatch in $Path"}
 }
+$offline=Join-Path $PSScriptRoot $Version
+if(!$Source -and (Test-Path -LiteralPath (Join-Path $offline $names[0]) -PathType Leaf)){$Source=$offline}
 $dest=Get-ApexDirectory $Destination $true
 $cache=if($Source){Get-ApexDirectory $Source $false}else{$dest}
 $out=Join-Path $dest $stem
@@ -73,20 +78,6 @@ foreach($part in $one.downloads){
   Test-ApexArchive $path $length $part.sha256
   Write-Output ("Verified "+$part.name)
   $paths+=$path
-}
-if($one.mode -eq 'join'){
-  $combined=Join-Path $dest ($stem+'.zip')
-  if(!(Test-Path -LiteralPath $combined)){
-    $outputFile=[IO.File]::Open($combined,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-    try{
-       foreach($p in $paths){
-          $inputFile=[IO.File]::OpenRead($p)
-          try{$inputFile.CopyTo($outputFile,4194304)}finally{$inputFile.Dispose()}
-       }
-    }finally{$outputFile.Dispose()}
-  }
-  Test-ApexArchive $combined $total $one.combinedSha256
-  $paths=@($combined)
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $known=@{}
