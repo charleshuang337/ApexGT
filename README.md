@@ -1,45 +1,80 @@
 # 赛道极速 / APEX GT
 
-**Windows V3.1.0**　·　[下载分包 1／2 · 1.52 GB](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-1of2.zip)　·　[下载分包 2／2 · 2.08 GB](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-2of2.zip)　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v3.1.0)
+**Windows V4.50.0 · F1 年度大奖赛**　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v4.50.0)
 
-**[下载全版本讲解 HTML · 54.1 MB](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-PC-v1.0.0-to-v3.1.0.html)**　·　[历史版本回滚](Archive/README.md)　·　[快速开始](Docs/v3.1.0/快速开始.txt)　·　[G920 操作](Docs/v3.1.0/G920操作指南.txt)
+[分包 1 / 2 · 1.69 GB](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-part1.zip)　·　[分包 2 / 2 · 2.15 GB](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-part2.zip)
 
-![法拉利 F40 驶向黄昏中的东京彩虹大桥，V3.1.0 游戏实拍](Images/V310/Bridge.webp)
+[年度大奖赛图解手册](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Grand-Prix.html)　·　[校验值](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-SHA256.txt)　·　[文件清单](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-files.json)　·　[试玩协议](Player-Terms.txt)
 
-在斯帕的发车格等五盏红灯熄灭，或从大黑停车区出发，沿着海湾开到天黑。61 辆赛车和公路车可选，支持键盘、手柄和 G920 方向盘。
+![斯帕红河弯前的并排争夺 · V4.50.0 Windows 实机](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Grand-Prix.png)
+
+默认赛历从墨尔本开始。带着第一套动力单元出站，决定把研发点留给更快的底板，还是更可靠的冷却。抵达阿布扎比时，两张积分榜将决定车手和车队的年度冠军。
 
 ## 第一次安装
 
-1. 下载上方**两个 ZIP**。分别解压到同一个新目录，合并同名的 `ApexGT-v3.1.0-Win64` 文件夹。下载约 3.60 GB，安装约 4.70 GB。
-2. 阅读 [试玩协议](Player-Terms.txt)，打开文件夹最外层的 `ApexGT.exe`。首页左下角显示 **PC 3.1.0**。本版包含完整游戏，无需旧版本或另装 UE 编辑器。
-3. 先选车，点「地图选择」或按 **K**。左右选择，回车确认，Esc 逐层返回。方向盘用十字键、A 和 B。
+下载全部 2 个游戏 ZIP，分别解压到同一目录。合并同名的 **ApexGT-v4.50.0-Win64** 文件夹后，双击其中的 **ApexGT.exe**。完整下载约 3.84 GB，安装约 4.99 GB。无需安装旧版或 UE 编辑器。
 
-需要 Windows x64、Microsoft Visual C++ x64 运行库，以及支持 DirectX 12 和 Shader Model 6 的显卡。首次启动可继承旧版设置与成绩。新存档使用 `%LOCALAPPDATA%\ApexGT\Saved\Driver-v3.1.json`。
+需要 Windows x64、Microsoft Visual C++ x64 运行库，以及支持 DirectX 12 和 Shader Model 6 的显卡。首次启动前阅读包内的 Player-Terms.txt。新档使用 Driver-v4.50.json，手动进度与收藏片段有各自的文件。
 
-[SHA-256 校验](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-SHA256.txt)　·　[发行文件清单](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-v3.1.0-Win64-files.json)
+## 从一站到一个赛季
 
-## 地图选择
+标题页按 **Page Up** 或 G920 的 **Y** 打开年度大奖赛。在封闭赛事第三页用 **Page Up / VIEW** 也能进入。选好车队、席位和对手数量后，按 **Y** 进入赛历，选中分站后按回车或方向盘 **A** 编辑，再确认报名。
 
-| 左侧 · 封闭专业赛道 | 右侧 · 开放世界 |
-|---|---|
-| ![地图类型选择页](Images/V310/Maps.webp) | ![东京出发点选择页](Images/V310/Origin.webp) |
-| 原有 31 个布局仍按 6 个地区分组。选好赛道后进入「赛道学习准备」，选择独立练习、排位、正赛或完整比赛。 | 选择「东京」，点地图上的出发位置，或者按 **L** 从 20 处停车区中选一处。选定方向、车流、时段与天气，按回车自由驾驶。 |
+赛历按 [F1 2026 公开日程](https://www.formula1.com/en/racing/2026) 设置 23 站、六个冲刺周末。第 16 站是[在马来西亚雪邦举行的巴林大奖赛](https://www.formula1.com/en/latest/article/formula-1-and-fia-confirm-malaysia-will-join-the-2026-calendar-as-host-venue-for-bahrain-grand-prix.6lL7vjFEM2VVynRHvg1TCf)。可以更换赛道、移动周末、调整天气和时段，逐节修改练习和排位时长、冲刺或正赛圈数。
 
-**东京**采用 2025 年 1 月的路网，保留改建前的八重洲线与东京高速道路 KK 线。地面路网一般覆盖出入口周边三到五个街区。支持在 32,285 个道路点位中选择起点，车流可关闭，密集模式同时模拟 19 辆交通车。按 **Tab** 打开地图选目的地，偏离路线后会重新规划。G920 用 **LSB** 切换停车区，行驶中用 **RSB** 打开地图。
+| 全年赛历 | 车队研发 |
+| --- | --- |
+| ![23 站赛历](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Calendar.png) | ![查看已装车的研发加成](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Research.png) |
 
-| 八重洲线 · 隧道照明 | KK 线 · 夜间跟车 | 湾岸线 · 车外视角 |
-|---|---|---|
-| ![八重洲隧道](Images/V310/Yaesu.webp) | ![东京高速夜间车流](Images/V310/KK.webp) | ![W11 驶上湾岸线](Images/V310/Bay.webp) |
+| 想做什么 | 键盘 | G920 |
+| --- | --- | --- |
+| 标题页打开年度大奖赛 | Page Up | Y |
+| 围场切换栏目 | Z / E | 左右拨片 |
+| P 房右侧打开练习计划 | G | VIEW |
+| 围场检查部件和罚退 | Y | Y |
+| 围场申请模拟本节 | 空格 | X |
+| 打开原有车手生涯 | 第三页 Page Down | 第三页 RSB |
+| 单圈复盘与分弯练习 | 准备页 F12 | 准备页右拨片 |
+| 比赛或东京行驶后回放 | 暂停后 F7 | 暂停后左拨片 |
+| 暂停与手动保存 | P | MENU |
 
-地理数据来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，采用 ODbL 1.0。地形使用 Mapzen Terrain。局部坡度、层间净空、停车位、建筑高度和交通信号由游戏估算，地图仅供模拟驾驶。[路线和数据说明](Docs/v3.1.0/WorldData-310.txt)　·　[下载东京地理数据库与导出工具](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Tokyo-2025.01-ODbL.zip)
+满场 22 辆车，排位按 22、16、10 辆逐节晋级。冲刺和大奖赛分别排位。赛季中研发按站次交付，队友也会获得改进。查看部件的里程与磨耗，换回已使用的旧件时不重复罚退。
 
-**封闭赛道**按车型前轴、发车线与杆位所在侧摆放车辆。静止发车相邻名次错开 8 米，同列相隔 16 米。暖胎圈末段的停车位置和赛道标线共用同一套坐标。滚动发车使用双列编队。
+### 用练习数据改进赛车
 
-| 斯帕 · 前轴对位 | 代托纳 · 双列滚动发车 |
-|---|---|
-| ![W11 对齐发车格](Images/V310/Grid.webp) | ![代托纳滚动起步](Images/V310/Rolling.webp) |
+点击 P 房右侧的“练习计划”，选择长距离、排位模拟或分段采集，确认后自动收起。三项同时记录，回溯也会撤销对应进度。年度练习每节可额外获得最多 30 研发点。以首站投入 210 点研发的低阻套件为例。第 2 站交付时，没有练习数据可降低 0.60% 的阻力，数据完整则可降低 0.75%。
 
-## 从 V1.0 到 V3.1
+排位计时归零时，仍在赛道上就继续驾驶到计时线。冷却圈和出场圈不计成绩。过线后镜头切到车外，赛车由 AI 接管。练习和排位的电台不播报进站窗口。
+
+![年度车手积分榜 · 游戏模拟示例](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Standings.png)
+
+## 其他玩法
+
+单独进入练习、排位、正赛或完整比赛周末。用单圈复盘比较同一弯道的油门、刹车和车速，再从相同位置重练。打开赛事回放，可以切到对手的座舱、切换转播机位或收藏片段。
+
+开放世界从东京地图选出发点。驾驶时按 F12 打开车手手机，去车聚、约战或打卡城市手记。在地图选择住宅和私人车库，停车后按 Y 进入室内。保留自由驾驶，不设强制购买。
+
+本版东京地理数据来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，采用 ODbL 1.0。地形使用 Mapzen Terrain。游戏包中的 `Credits/ApexGT-Tokyo-2025.01-v4.0-Properties-ODbL.zip` 含本版数据和导出工具。坡度、净空、建筑高度与信号灯等由游戏近似模拟，地图仅供游戏使用。
+
+## Windows 实测
+
+UE 5.8 独立程序，i5-10400F、RTX 3060、32 GB，输出 1920×1080，启用自适应渲染比例。年度赛 22 辆车起跑，连续驾驶 12 圈，在第 10 圈后转雨。每条赛道分别开启、关闭车损。下表仅统计第 10 圈后的帧，“在跑”列为仍在比赛的最少车辆数，自动车手控制的离屏结果会随硬件和视角变化。
+
+| 赛道 | 车损 | 在跑 | 平均 FPS | 最慢连续 60 帧 FPS | P99 毫秒 | 最长单帧毫秒 | 渲染比例 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 上海 | 开启 | 19 | 114.0 | 95.4 | 11.04 | 49.62 | 80.2%–100% |
+| 斯帕 | 开启 | 22 | 119.0 | 101.2 | 10.05 | 24.88 | 100% |
+| 上海 | 关闭 | 22 | 113.3 | 94.0 | 11.07 | 37.49 | 84.2%–100% |
+| 斯帕 | 关闭 | 22 | 119.1 | 100.7 | 9.92 | 24.63 | 100% |
+
+方向盘部分通过软件模拟输入和信号检查。实体 G920 力矩和个人手感尚未在本轮复测。
+
+## 历史版本
+
+[V3.1.0 与早期讲解](https://github.com/charleshuang337/ApexGT/releases/tag/v3.1.0)　·　[历代 Windows 版恢复工具](https://github.com/charleshuang337/ApexGT/releases/tag/archive-win64-07)　·　[历史版本](Archive/README.md)
+
+<details>
+<summary>V1.0 到 V3.1 的离线讲解、旧版指南与素材</summary>
 
 [下载单文件 HTML](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-PC-v1.0.0-to-v3.1.0.html)，用浏览器打开即可离线观看。目录收录 **39 个版本、463 张不同的实机图和约 12 分 9 秒中文旁白**。点「画面对比」，拖动中线查看斯帕发车位置、方向盘握姿、雨战和车组动作的变化。目录可搜索版本号，包括 G920 专版和各次补丁。
 
@@ -47,21 +82,13 @@
 
 [讲解选用的原始图片 · 509 MB](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-History-Stills-v3.1.0.zip)　·　[开发测试数据](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Telemetry.zip)
 
-## 东京性能实测
+V3.1 的配套资料　·　[快速开始](Docs/v3.1.0/快速开始.txt)　·　[G920 操作](Docs/v3.1.0/G920操作指南.txt)　·　[路线和数据说明](Docs/v3.1.0/WorldData-310.txt)　·　[下载东京地理数据库与导出工具](https://github.com/charleshuang337/ApexGT/releases/download/v3.1.0/ApexGT-Tokyo-2025.01-ODbL.zip)
 
-| 场景 | 模拟车辆 | 平均 FPS | 第 99 百分位帧时间 | 最慢连续 60 帧折算 |
-|---|---:|---:|---:|---:|
-| 台场线雨夜 | 20 | 120.0 | 8.56 ms | 119.7 FPS |
-| 八重洲线出发 · 雨夜座舱 | 20 | 119.8 | 8.60 ms | 111.3 FPS |
-| KK 线夜间 | 20 | 119.9 | 8.59 ms | 109.1 FPS |
-| 地面街区 | 20 | 119.9 | 8.58 ms | 112.8 FPS |
-| 湾岸线高速车外 | 1 | 119.9 | 8.41 ms | 117.8 FPS |
-
-在 i5-10400F、RTX 3060、32 GB 内存上使用独立版离屏测试，1920 × 1080、100% 渲染比例、实时混音、自动输入，帧率上限 120。表中选取 7 组中的 5 组，最长单帧 23.26 ms。单车实测最高 267.4 km/h，超过 200 km/h 的 11,192 个相机采样未检测到停顿或跳位。硬件、天气与交通情况会影响实际表现。
+</details>
 
 ## 开发与许可
 
-当前公开的工程源码对应 **V2.6.0**，开发资源也使用这一版。V3.1.0 完整 Windows 游戏请使用本页顶部的两个分包。
+当前公开的工程源码对应 **V2.6.0**，开发资源也使用这一版。V4.50.0 提供完整的 Windows 游玩版本，请下载本页顶部的全部游戏分包。
 
 [历代耐久测试](Docs/Telemetry/Endurance302.md)　·　[抓地力模型](Grip.md)　·　[驾驶研究](Driving.md)　·　[复现与测试](Testing.md)
 
