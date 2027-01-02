@@ -1,26 +1,52 @@
 # 赛道极速 / APEX GT
 
-**Windows V4.50.0 · F1 年度大奖赛**　·　[发行页](https://github.com/charleshuang337/ApexGT/releases/tag/v4.50.0)
+**V4.54.1 · Windows x64**　|　UE 5.8　|　61 辆赛车　|　31 种赛道布局　|　东京开放世界
 
-[分包 1 / 2 · 1.69 GB](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-part1.zip)　·　[分包 2 / 2 · 2.15 GB](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-part2.zip)
+[**下载游戏**](https://github.com/charleshuang337/ApexGT/releases/tag/v4.54.1)　·　[**看最新实机回放**](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Cockpit.html)　·　[**浏览历代更新**](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-PC-v1.0.0-to-v4.54.1.html)　·　[历史版本恢复](Archive/README.md)
 
-[全版本实机图册与短片 · 离线 HTML](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-PC-v1.0.0-to-v4.50.0.html)　·　[年度大奖赛图解手册](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Grand-Prix.html)　·　[校验值](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-SHA256.txt)　·　[文件清单](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Win64-files.json)　·　[试玩协议](Player-Terms.txt)
-
-![斯帕红河弯前的并排争夺 · V4.50.0 Windows 实机](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-v4.50.0-Grand-Prix.png)
-
-默认赛历从墨尔本开始。带着第一套动力单元出站，决定把研发点留给更快的底板，还是更可靠的冷却。抵达阿布扎比时，两张积分榜将决定车手和车队的年度冠军。
+![东京湾岸线的星级追捕，V4.54.1 Windows 版实机画面](Images/V4541/pit.jpg)
 
 ## 第一次安装
 
-下载全部 2 个游戏 ZIP，分别解压到同一目录。合并同名的 **ApexGT-v4.50.0-Win64** 文件夹后，双击其中的 **ApexGT.exe**。完整下载约 3.84 GB，安装约 4.99 GB。无需安装旧版或 UE 编辑器。
+| 必需的两个分包 | 大小 |
+| --- | ---: |
+| [ApexGT-v4.54.1-Win64-part1.zip](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Win64-part1.zip) | 1.93 GB |
+| [ApexGT-v4.54.1-Win64-part2.zip](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Win64-part2.zip) | 2.15 GB |
 
-需要 Windows x64、Microsoft Visual C++ x64 运行库，以及支持 DirectX 12 和 Shader Model 6 的显卡。首次启动前阅读包内的 Player-Terms.txt。新档使用 Driver-v4.50.json，手动进度与收藏片段有各自的文件。
+下载两个 ZIP，分别解压到**同一个新建空目录**，允许合并同名文件夹。打开 `ApexGT-v4.54.1-Win64`，双击 **ApexGT.exe**。总下载量约 4.08 GB，安装后约 5.23 GB。可以独立运行，升级时请保留自己的存档。
+
+需要 Windows x64、Microsoft Visual C++ x64 运行库和支持 DirectX 12、Shader Model 6 的显卡。首次启动前请阅读 [试玩协议](Player-Terms.txt)。[分包校验值](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Win64-SHA256.txt) 和 [完整文件清单](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Win64-files.json) 可用于检查下载与解压结果。
+
+## 东京值班
+
+停在路边，按 **F12** 或方向盘 **View** 打开手机。按 **X** 进入城市职业，选择出租车、救护车或交通巡警。结束值班后可以取回自己的车。
+
+| 选择案件 | 接近目标 |
+| --- | --- |
+| ![在辖区巡逻和星级追捕间切换](Images/V4541/menu.jpg) | ![夜间追踪五星目标车](Images/V4541/five.jpg) |
+| 一至二星会配合停车，向右切换到六项三星至五星拒停任务。 | J 或方向盘十字键上开启警报。确认拒停后，可选择封堵或 PIT。 |
+
+防撞架优先承受来自前方的冲击。耐久耗尽后，车头将失去这层保护。靠近目标并停稳，警员会选择有空间的车门下车。遇到路面事故，也可以从手机联系拖车公司。东京地图上的警察署、医院和羽田机场分别提供执勤、转运和赛事入口。
+
+| 并排停车与现场处理 | 拖车经过出租车 |
+| --- | --- |
+| ![车辆间距足够时，警员从内侧接近车窗](Images/V4541/night.jpg) | ![高架桥上的平板拖车](Images/V4541/tow.jpg) |
+
+## 从车窗看转向
+
+22 款非方程式车和安全车重新制作了转向柱、护罩与仪表台。近景轮圈、手套和双臂随转向变化，远处车流使用简化模型。切到驾驶舱仍可操作原来的仪表与拨片。
+
+| 旧版 M5 | V4.54.1 M5 |
+| --- | --- |
+| ![旧转向柱伸向前挡](Images/V4541/before.jpg) | ![新的转向柱收在仪表台下](Images/V4541/after.jpg) |
+
+[下载座舱与追捕互动图册](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-v4.54.1-Cockpit.html)，选择车型查看左转、回正和右转。四段实机回放支持暂停、逐帧、慢放和保存。
 
 ## 从一站到一个赛季
 
 标题页按 **Page Up** 或 G920 的 **Y** 打开年度大奖赛。在封闭赛事第三页用 **Page Up / VIEW** 也能进入。选好车队、席位和对手数量后，按 **Y** 进入赛历，选中分站后按回车或方向盘 **A** 编辑，再确认报名。
 
-赛历按 [F1 2026 公开日程](https://www.formula1.com/en/racing/2026) 设置 23 站、六个冲刺周末。第 16 站是[在马来西亚雪邦举行的巴林大奖赛](https://www.formula1.com/en/latest/article/formula-1-and-fia-confirm-malaysia-will-join-the-2026-calendar-as-host-venue-for-bahrain-grand-prix.6lL7vjFEM2VVynRHvg1TCf)。可以更换赛道、移动周末、调整天气和时段，逐节修改练习和排位时长、冲刺或正赛圈数。
+游戏默认提供 23 站和 6 个冲刺周末。可以更换赛道、调整顺序和各节时长。开启「同一间车库」，在比赛中回应领队的让车和掩护指令，决定你和队友接下来的合作方式。
 
 | 全年赛历 | 车队研发 |
 | --- | --- |
@@ -58,26 +84,19 @@
 
 ## Windows 实测
 
-UE 5.8 独立程序，i5-10400F、RTX 3060、32 GB，输出 1920×1080，启用自适应渲染比例。年度赛 22 辆车起跑，连续驾驶 12 圈，在第 10 圈后转雨。每条赛道分别开启、关闭车损。下表仅统计第 10 圈后的帧，“在跑”列为仍在比赛的最少车辆数，自动车手控制的离屏结果会随硬件和视角变化。
+V4.54.1 在 Core i5-10400F、RTX 3060、32 GB 内存上进行 1080p 离屏测试。Lumen 模式使用动态分辨率。20 车连续夜雨测试持续 10 分钟，平均 105.9 FPS，最低分钟均值 102.7 FPS。实测结果会随硬件与负载变化。G920 本轮使用模拟按键信号，未做实体轮盘手感测试。
 
-| 赛道 | 车损 | 在跑 | 平均 FPS | 最慢连续 60 帧 FPS | P99 毫秒 | 最长单帧毫秒 | 渲染比例 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 上海 | 开启 | 19 | 114.0 | 95.4 | 11.04 | 49.62 | 80.2%–100% |
-| 斯帕 | 开启 | 22 | 119.0 | 101.2 | 10.05 | 24.88 | 100% |
-| 上海 | 关闭 | 22 | 113.3 | 94.0 | 11.07 | 37.49 | 84.2%–100% |
-| 斯帕 | 关闭 | 22 | 119.1 | 100.7 | 9.92 | 24.63 | 100% |
+<details><summary>V4.50.0 年度赛的上海与斯帕雨战记录</summary>
 
-方向盘部分通过软件模拟输入和信号检查。实体 G920 力矩和个人手感尚未在本轮复测。
+
+
+</details>
 
 ## 一条直道，极速争锋
 
-[下载 V1.0.0 至 V4.50.0 全版本讲解 · 142 MB](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-PC-v1.0.0-to-v4.50.0.html)　·　[Windows 历史版本恢复目录](Archive/README.md)
+[下载 V1.0.0 至 V4.54.1 全版本宣传 HTML](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-PC-v1.0.0-to-v4.54.1.html)　·　[查看 Windows 历史恢复目录](Archive/README.md)
 
-从斯帕的一次起步，到东京的第一间车库，再到争夺年度双冠。下载后用浏览器打开 HTML，图片、短片、中文字幕和旁白均已内嵌。
-
-- **60 篇讲解**。在目录中查版本号、车型或功能。19 次补丁各有页面，4 个随合并版交付的开发阶段单独标明画面来源。
-- **850 张实机图，58 组对比**。拖动中线比较方向盘握姿、雨夜反光和练习计划移到 P 房右侧前后的视野。
-- **5 段实机短片**。在 V4.50.0 录制斯帕直道尾流、戴通纳并排、进站换胎与前翼，以及干湿地轮边镜头。短片为无声画面，中文讲解可另行连续播放约 24 分钟。
+下载后用桌面浏览器打开。66 篇讲解保留小版本更新、1,072 张实机图、63 组对比、9 段实机短片和约 27 分钟中文旁白。点击播放才会出声，查阅内容不需要联网。
 
 <details>
 <summary>实机图原件、开发测试与地图许可</summary>
@@ -90,7 +109,7 @@ V3.1 的配套资料　·　[快速开始](Docs/v3.1.0/快速开始.txt)　·　
 
 ## 开发与许可
 
-当前公开的工程源码对应 **V2.6.0**，开发资源也使用这一版。V4.50.0 提供完整的 Windows 游玩版本，请下载本页顶部的全部游戏分包。
+当前公开的工程源码对应 **V2.6.0**，开发资源也使用这一版。V4.54.1 提供完整的 Windows 游玩版本，请下载本页顶部的全部游戏分包。
 
 [历代耐久测试](Docs/Telemetry/Endurance302.md)　·　[抓地力模型](Grip.md)　·　[驾驶研究](Driving.md)　·　[复现与测试](Testing.md)
 

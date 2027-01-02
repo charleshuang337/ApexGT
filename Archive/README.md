@@ -1,8 +1,8 @@
 # 赛道极速 · Windows 恢复目录
 
-[当前正式版](https://github.com/charleshuang337/ApexGT/releases/tag/v4.50.0)　·　[下载全版本讲解与实机短片](https://github.com/charleshuang337/ApexGT/releases/download/v4.50.0/ApexGT-PC-v1.0.0-to-v4.50.0.html)
+[当前正式版](https://github.com/charleshuang337/ApexGT/releases/tag/v4.54.1)　·　[下载全版本讲解与实机短片](https://github.com/charleshuang337/ApexGT/releases/download/v4.54.1/ApexGT-PC-v1.0.0-to-v4.54.1.html)
 
-游戏包只保留下列五个版本。其他小版本的画面、改动和中文旁白仍可在全版本讲解中查找。
+除当前 V4.54.1 游玩版外，公开恢复目录保留以下五个大版本。其他小版本的画面、改动和中文旁白仍可在全版本讲解中查找。
 
 | 版本 | 内容 | 游戏包 | 压缩大小 | 解压大小 | 文件数 |
 | --- | --- | --- | ---: | ---: | ---: |
